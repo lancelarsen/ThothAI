@@ -1,0 +1,28 @@
+import { canonicalJson,contentOf,digestRecord } from "../../contracts/src/reconciliation.js";
+import { requireLifecycleRequest,encodeLifecycleEvent,lifecyclePath,lifecycleReceiptPath,lifecycleCapturePath,lifecycleReceipt,lifecycleAssert,LIFECYCLE_BOUNDS } from "../../contracts/src/learning-lifecycle.js";
+import { scanLearningState } from "./learning-state.js";
+import { openLifecyclePublisher,type LearningCheckpoint } from "./windows-store.js";
+
+/** Append-only retirement/retraction evidence. Governing authorities and content removal are separate. */
+export async function changeLearningLifecycle(projectRoot:string,storageRoot:string,input:unknown,options:{checkpoint?:LearningCheckpoint}={}){
+  const request=requireLifecycleRequest(input),requestDigest=digestRecord(request),bytes=encodeLifecycleEvent(request),path=lifecyclePath(request.target.role,request.eventId),receiptPath=lifecycleReceiptPath(request.target.role,request.operationId),receipt=Buffer.from(canonicalJson(lifecycleReceipt(request))+"\n");
+  const publisher=await openLifecyclePublisher(projectRoot,storageRoot,request,options.checkpoint);
+  try{
+    const previous=await publisher.read(receiptPath);lifecycleAssert(!previous||previous.equals(receipt),"Lifecycle operation ID already binds a different request.");
+    const final=await publisher.read(path);
+    const report=async(replayed:boolean)=>{const state=await scanLearningState(publisher.root,request.projectId,publisher.read,undefined,publisher.guard),entry=state.entries.find(entry=>entry.record.request.role===request.target.role&&entry.record.request.recordId===request.target.recordId&&entry.sha256===request.target.sha256);return {schemaVersion:1,recordType:"learning-lifecycle-report",status:"persisted",operationId:request.operationId,eventId:request.eventId,path,sha256:contentOf(bytes).sha256,requestDigest,action:request.action,target:request.target,replayed,effectiveGuidance:entry?.effectiveGuidance??null,coverage:{complete:state.complete,issues:state.issues},sourceVerification:replayed?"current-provenance-reported-without-reactivation":"matched-at-publication",recordPersistence:"unchanged",authorityWithdrawal:"not-performed",indexes:"not-updated",contentRemoval:"not-performed",retainedStaging:publisher.retainedStaging,limitations:["Lifecycle evidence is not authenticated host history or adopted policy.","Retirement/retraction preserves original learning bytes and historical rationale; no content was deleted.","Governing authorities and index refresh require their own explicit integration outcomes.","Public receipt/event consistency detects missing counterparts only while surviving evidence remains. Explicit content removal uses its separate private replay-suppression procedure."]};};
+    if(final){lifecycleAssert(!!previous&&final.equals(bytes),"Lifecycle event ID is occupied by different or unbound content.");await publisher.verify();return await report(true);}
+    const validate=async()=>{
+      const state=await scanLearningState(publisher.root,request.projectId,publisher.read,{role:request.target.role,operationId:request.operationId,requestDigest},publisher.guard);lifecycleAssert(state.complete,`Incomplete lifecycle/record coverage: ${state.issues.join(" ")}`);
+      const eventUse=state.usage.get(`${request.target.role}:event`)!,receiptUse=state.usage.get(`${request.target.role}:operation`)!,receiptExists=await publisher.read(receiptPath);
+      lifecycleAssert(eventUse.count+1<=LIFECYCLE_BOUNDS.eventsPerRole&&eventUse.bytes+bytes.length<=LIFECYCLE_BOUNDS.bytesPerRole&&receiptUse.count+(receiptExists?0:1)<=LIFECYCLE_BOUNDS.eventsPerRole&&receiptUse.bytes+(receiptExists?0:receipt.length)<=LIFECYCLE_BOUNDS.bytesPerRole,"Lifecycle admission would exceed the complete per-role inventory bound.");
+      const entry=state.entries.find(entry=>entry.record.request.role===request.target.role&&entry.record.request.recordId===request.target.recordId),r=entry?.record.request;
+      lifecycleAssert(entry&&entry.sha256===request.target.sha256&&r?.scopeDirectory===request.scopeDirectory&&r.decisionKey===request.decisionKey&&entry.lifecycle==="current","Lifecycle change requires the exact current record lineage revision, project, scope, and decision.");
+      const heads=state.heads.get(`${request.target.role}:${request.target.recordId}`)??[];
+      if(request.previousEvent)lifecycleAssert(heads.length===1&&heads[0]!.event.request.eventId===request.previousEvent.eventId&&heads[0]!.sha256===request.previousEvent.sha256,"Lifecycle change requires the exact single current event head.");else lifecycleAssert(heads.length===0,"Lifecycle history exists; a null previous event cannot restart it.");
+      for(const ref of request.sources){let source:Buffer|null;try{source=await publisher.read(ref.path);}catch{throw new Error(`Lifecycle source cannot be read: ${ref.path}`);}lifecycleAssert(source&&contentOf(source).sha256===ref.sha256,`Invalid or stale lifecycle source: ${ref.path}`);}
+      if(request.capture){const capture=await publisher.read(lifecycleCapturePath(request.target.role,request.eventId));if(capture)lifecycleAssert(capture.equals(Buffer.from(canonicalJson(request.capture)+"\n")),"Lifecycle capture path contains different evidence.");}
+    };
+    await validate();await publisher.publish(receiptPath,receipt);if(request.capture)await publisher.publish(lifecycleCapturePath(request.target.role,request.eventId),Buffer.from(canonicalJson(request.capture)+"\n"));await publisher.publish(path,bytes,validate);await publisher.verify();return await report(false);
+  }finally{await publisher.close();}
+}

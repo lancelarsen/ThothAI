@@ -1,0 +1,70 @@
+{
+  "name": "thoth-workspace",
+  "version": "0.1.0-dev.32",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "description": "Thoth project coordination foundation",
+  "engines": {
+    "node": ">=24.22.3 <25"
+  },
+  "bin": {
+    "thoth": "dist/packages/cli/src/main.js"
+  },
+  "files": [
+    "dist/packages/cli/src",
+    "dist/packages/contracts/src",
+    "dist/packages/contracts/schemas",
+    "dist/packages/discovery/src",
+    "dist/packages/filesystem/src",
+    "packages/filesystem/native/windows",
+    "skills/thoth-discover",
+    "skills/thoth-plan",
+    "skills/thoth-goal",
+    "skills/thoth-review",
+    "skills/thoth-doctor",
+    "skills/thoth",
+    "agents",
+    "dist/packages/render/src",
+    "dist/packages/codex/src",
+    "dist/packages/reconcile/src",
+    "dist/packages/transactions/src",
+    "dist/packages/binding/src",
+    "dist/packages/setup/src",
+    "README.md",
+    "LICENSE",
+    "skills/thoth-learn",
+    "skills/thoth-recall",
+    "skills/thoth-humanize",
+    "dist/packages/memory/src",
+    "dist/packages/history/src",
+    "dist/packages/sync/src",
+    "release/catalog.json",
+    "skills/thoth-sync",
+    "dist/packages/detach/src",
+    "dist/packages/core-proposals/src",
+    "dist/packages/coordination/src",
+    "THIRD_PARTY_NOTICES.md",
+    "release/notices.json",
+    "release/licenses",
+    "dist/packages/invocation/src",
+    "packages/invocation/native/windows"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test dist/packages/*/test/*.test.js",
+    "thoth": "node dist/packages/cli/src/main.js",
+    "check:docs": "node dist/scripts/check-docs.js"
+  },
+  "dependencies": {
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "ignore": "7.0.16"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "typescript": "7.0.2"
+  },
+  "thothInvocationProtocol": 1
+}

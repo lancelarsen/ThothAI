@@ -1,0 +1,406 @@
+{
+  "compatibility": {
+    "formats": {
+      "adapter": "codex-role-pass-v1",
+      "installation": 2,
+      "journal": 3,
+      "reconciliation": 3,
+      "store": 1
+    },
+    "migrations": [
+      "codex-manifest-4-5-6-7-v3"
+    ],
+    "sourceManifests": [
+      4,
+      5,
+      6,
+      7
+    ]
+  },
+  "modules": [
+    {
+      "assets": [
+        {
+          "destination": ".thoth/helper-pin.json",
+          "id": "control.helper-pin",
+          "merge": "control",
+          "ownership": "managed",
+          "source": null
+        },
+        {
+          "destination": ".thoth/render-manifest.json",
+          "id": "control.render-manifest",
+          "merge": "control",
+          "ownership": "managed",
+          "source": null
+        },
+        {
+          "destination": "$routing",
+          "id": "control.routing",
+          "merge": "routing",
+          "ownership": "mixed",
+          "source": null
+        },
+        {
+          "destination": ".agents/skills/thoth-discover/references/default-skills.md",
+          "id": "skills/thoth-discover/references/default-skills.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-discover/references/default-skills.md"
+        },
+        {
+          "destination": ".agents/skills/thoth-discover/references/discovery-workflow.md",
+          "id": "skills/thoth-discover/references/discovery-workflow.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-discover/references/discovery-workflow.md"
+        },
+        {
+          "destination": ".agents/skills/thoth-discover/references/records.md",
+          "id": "skills/thoth-discover/references/records.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-discover/references/records.md"
+        },
+        {
+          "destination": ".agents/skills/thoth-discover/references/source-backed-research.md",
+          "id": "skills/thoth-discover/references/source-backed-research.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-discover/references/source-backed-research.md"
+        },
+        {
+          "destination": ".agents/skills/thoth-discover/SKILL.md",
+          "id": "skills/thoth-discover/SKILL.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-discover/SKILL.md"
+        },
+        {
+          "destination": ".agents/skills/thoth-doctor/SKILL.md",
+          "id": "skills/thoth-doctor/SKILL.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-doctor/SKILL.md"
+        },
+        {
+          "destination": ".agents/skills/thoth-goal/references/context-continuity.md",
+          "id": "skills/thoth-goal/references/context-continuity.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-goal/references/context-continuity.md"
+        },
+        {
+          "destination": ".agents/skills/thoth-goal/references/coordination.md",
+          "id": "skills/thoth-goal/references/coordination.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-goal/references/coordination.md"
+        },
+        {
+          "destination": ".agents/skills/thoth-goal/references/systematic-debugging.md",
+          "id": "skills/thoth-goal/references/systematic-debugging.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-goal/references/systematic-debugging.md"
+        },
+        {
+          "destination": ".agents/skills/thoth-goal/SKILL.md",
+          "id": "skills/thoth-goal/SKILL.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-goal/SKILL.md"
+        },
+        {
+          "destination": ".agents/skills/thoth-learn/references/core-proposals.md",
+          "id": "skills/thoth-learn/references/core-proposals.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-learn/references/core-proposals.md"
+        },
+        {
+          "destination": ".agents/skills/thoth-learn/references/history.md",
+          "id": "skills/thoth-learn/references/history.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-learn/references/history.md"
+        },
+        {
+          "destination": ".agents/skills/thoth-learn/references/requests.md",
+          "id": "skills/thoth-learn/references/requests.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-learn/references/requests.md"
+        },
+        {
+          "destination": ".agents/skills/thoth-learn/SKILL.md",
+          "id": "skills/thoth-learn/SKILL.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-learn/SKILL.md"
+        },
+        {
+          "destination": ".agents/skills/thoth-plan/SKILL.md",
+          "id": "skills/thoth-plan/SKILL.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-plan/SKILL.md"
+        },
+        {
+          "destination": ".agents/skills/thoth-recall/SKILL.md",
+          "id": "skills/thoth-recall/SKILL.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-recall/SKILL.md"
+        },
+        {
+          "destination": ".agents/skills/thoth-review/references/review-modes.md",
+          "id": "skills/thoth-review/references/review-modes.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-review/references/review-modes.md"
+        },
+        {
+          "destination": ".agents/skills/thoth-review/SKILL.md",
+          "id": "skills/thoth-review/SKILL.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-review/SKILL.md"
+        },
+        {
+          "destination": ".agents/skills/thoth-sync/references/update-workflow.md",
+          "id": "skills/thoth-sync/references/update-workflow.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-sync/references/update-workflow.md"
+        },
+        {
+          "destination": ".agents/skills/thoth-sync/SKILL.md",
+          "id": "skills/thoth-sync/SKILL.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-sync/SKILL.md"
+        },
+        {
+          "destination": ".agents/skills/thoth/references/detach.md",
+          "id": "skills/thoth/references/detach.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth/references/detach.md"
+        },
+        {
+          "destination": ".agents/skills/thoth/SKILL.md",
+          "id": "skills/thoth/SKILL.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth/SKILL.md"
+        }
+      ],
+      "dependencies": [],
+      "id": "core",
+      "required": true,
+      "version": "0.1.0-dev.32"
+    },
+    {
+      "assets": [
+        {
+          "destination": ".thoth/agents/architect/ROLE.md",
+          "id": "agents/architect/ROLE.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "agents/architect/ROLE.md"
+        }
+      ],
+      "dependencies": [
+        "core"
+      ],
+      "id": "role.architect",
+      "required": false,
+      "version": "0.1.0-dev.32"
+    },
+    {
+      "assets": [
+        {
+          "destination": ".thoth/agents/coordinator/ROLE.md",
+          "id": "agents/coordinator/ROLE.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "agents/coordinator/ROLE.md"
+        }
+      ],
+      "dependencies": [
+        "core"
+      ],
+      "id": "role.coordinator",
+      "required": false,
+      "version": "0.1.0-dev.32"
+    },
+    {
+      "assets": [
+        {
+          "destination": ".thoth/agents/designer/ROLE.md",
+          "id": "agents/designer/ROLE.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "agents/designer/ROLE.md"
+        }
+      ],
+      "dependencies": [
+        "core"
+      ],
+      "id": "role.designer",
+      "required": false,
+      "version": "0.1.0-dev.32"
+    },
+    {
+      "assets": [
+        {
+          "destination": ".thoth/agents/developer/ROLE.md",
+          "id": "agents/developer/ROLE.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "agents/developer/ROLE.md"
+        }
+      ],
+      "dependencies": [
+        "core"
+      ],
+      "id": "role.developer",
+      "required": false,
+      "version": "0.1.0-dev.32"
+    },
+    {
+      "assets": [
+        {
+          "destination": ".thoth/agents/documentation/ROLE.md",
+          "id": "agents/documentation/ROLE.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "agents/documentation/ROLE.md"
+        }
+      ],
+      "dependencies": [
+        "core"
+      ],
+      "id": "role.documentation",
+      "required": false,
+      "version": "0.1.0-dev.32"
+    },
+    {
+      "assets": [
+        {
+          "destination": ".thoth/agents/gatekeeper/ROLE.md",
+          "id": "agents/gatekeeper/ROLE.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "agents/gatekeeper/ROLE.md"
+        }
+      ],
+      "dependencies": [
+        "core"
+      ],
+      "id": "role.gatekeeper",
+      "required": false,
+      "version": "0.1.0-dev.32"
+    },
+    {
+      "assets": [
+        {
+          "destination": ".thoth/agents/qa/ROLE.md",
+          "id": "agents/qa/ROLE.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "agents/qa/ROLE.md"
+        }
+      ],
+      "dependencies": [
+        "core"
+      ],
+      "id": "role.qa",
+      "required": false,
+      "version": "0.1.0-dev.32"
+    },
+    {
+      "assets": [
+        {
+          "destination": ".thoth/agents/researcher/ROLE.md",
+          "id": "agents/researcher/ROLE.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "agents/researcher/ROLE.md"
+        }
+      ],
+      "dependencies": [
+        "core"
+      ],
+      "id": "role.researcher",
+      "required": false,
+      "version": "0.1.0-dev.32"
+    },
+    {
+      "assets": [
+        {
+          "destination": ".thoth/agents/scribe/ROLE.md",
+          "id": "agents/scribe/ROLE.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "agents/scribe/ROLE.md"
+        }
+      ],
+      "dependencies": [
+        "core"
+      ],
+      "id": "role.scribe",
+      "required": false,
+      "version": "0.1.0-dev.32"
+    },
+    {
+      "assets": [
+        {
+          "destination": ".thoth/agents/security/ROLE.md",
+          "id": "agents/security/ROLE.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "agents/security/ROLE.md"
+        }
+      ],
+      "dependencies": [
+        "core"
+      ],
+      "id": "role.security",
+      "required": false,
+      "version": "0.1.0-dev.32"
+    },
+    {
+      "assets": [
+        {
+          "destination": ".agents/skills/thoth-humanize/LICENSE.txt",
+          "id": "skills/thoth-humanize/LICENSE.txt",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-humanize/LICENSE.txt"
+        },
+        {
+          "destination": ".agents/skills/thoth-humanize/SKILL.md",
+          "id": "skills/thoth-humanize/SKILL.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-humanize/SKILL.md"
+        }
+      ],
+      "dependencies": [
+        "core"
+      ],
+      "id": "writing",
+      "required": false,
+      "version": "0.1.0-dev.32"
+    }
+  ],
+  "recordType": "thoth-release-catalog",
+  "release": {
+    "canonicalBundleDigest": "39b078b8a32722f3573cc287200277f58b4a1fbd8d041f8793c8f1ccce926f7c",
+    "packageName": "thoth-workspace",
+    "version": "0.1.0-dev.32"
+  },
+  "schemaVersion": 3
+}

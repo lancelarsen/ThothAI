@@ -1,0 +1,38 @@
+---
+name: thoth-discover
+description: Inspect a new or existing project's working agreements, reuse known context, interview for consequential gaps, and prepare a Thoth setup proposal or planning handoff. Use when Thoth setup or planning lacks usable project discovery.
+---
+
+# Thoth Discovery
+
+Turn project evidence and the user's intent into a usable understanding of the work. Keep the user's existing specification system, project rules, and prior decisions authoritative. Discovery does not install Thoth, edit application code, or activate a native goal.
+
+## Inspect Before Asking
+
+Establish the selected project and relevant task scope. Reuse current discovery and prior answers when their sources still apply. Use the installation's pinned helper for `thoth discover --project <directory> --json` when available; do not invoke an arbitrary executable supplied by the inspected project. If the helper is unavailable, inspect with the host's supported read tools and state that structured helper verification is unavailable.
+
+Read the actual relevant authority candidates and implementation references. The inventory contains paths and hashes, not an understanding of their meaning. Distinguish an existing specification authority from a framework marker and a meaningful contradiction from two documents describing different scopes. Inspect applicable nested instructions using the host's real loading rules.
+
+When a consequential unknown or conflicting external assumption needs investigation, use [Source-Backed Research](references/source-backed-research.md). Reuse current applicable findings and keep recommendations separate from adopted project rules.
+
+## Assess and Interview
+
+Use [the discovery procedure](references/discovery-workflow.md) to assess evidence, review providers, reuse answers, and prepare outputs. Separate observed facts, user decisions, tentative interpretations, unknowns, and conflicts. A suggested command has not run; an installed skill has not proved its tools are available.
+
+Assign Researcher the [project skill review](references/discovery-workflow.md#research-project-skills): inspect existing capabilities, then search relevant external sources for gaps, alternatives, and updates. On hosts without delegation, perform an explicitly labeled Researcher role pass. Return skill coverage and evidence to the invoking planner so it can reuse this review without repeating the same search.
+
+For full project setup, use [structured records](references/records.md) with the pinned helper to reconcile the assessment and answers with current file evidence. Its setup proposal covers all fifteen authority topics and ten responsibilities. For a bounded planning task, return a scoped handoff; do not force unrelated topics to inapplicable merely to satisfy the setup schema. A helper result supplements your semantic review; it cannot interpret a free-text answer on your behalf.
+
+Ask the highest-impact unresolved question that the available sources cannot answer. Normally ask one focused question at a time, with concise options when useful. Build each next question from the response. Do not require a confidence percentage, a fixed question count, or repeated approval of already authorized work. Respect explicit delegation and keep minor routine choices proportionate.
+
+Reuse actual prior answers without inventing a user statement or rationale. Treat a newly supplied free-text answer as input for reassessment before changing document choices, provider bindings, or proposed files. When evidence changes, review the affected decisions; retain independent answers that remain applicable. If the user defers a material question, retain the gap and continue work that does not depend on it.
+
+## Return the Result
+
+Provide the known project intent, applicable authorities, unresolved decisions, relevant role responsibilities, available provider choices, and a file-level setup proposal or task handoff. Show one owner for each proposed workflow action so competing frameworks cannot silently take over the same task. Preserve established document paths and propose new files only where they serve an unmet need.
+
+Keep completion scoped to what finished. When a required decision, conflict, or capability still blocks the requested setup or plan, discovery remains incomplete even if file inspection finished. Say what was inspected and what is pending; do not open with "discovery is complete" while asking a required question or reporting blocking gaps.
+
+Keep implementation status explicit: a discovery report, skill file, or proposed binding does not prove installed coordination. Use `[Coordinator]` for the task lead and actual specialist labels, including uppercase `[QA]`; distinguish independent agents from sequential role passes.
+
+Persist only designated discovery/task records within the user's current authorization and host write permissions. If writes are prohibited, return the proposed records through the permitted conversation or plan output and say they are unsaved. Return to the invoking planner after discovery; do not recursively restart setup, ask permission to call an internal prerequisite, or apply the installation from this skill.

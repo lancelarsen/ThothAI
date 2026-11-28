@@ -1,0 +1,60 @@
+---
+name: thoth-goal
+description: Implement authorized project work or resume interrupted work from current source and task evidence. Use for Thoth execution coordination, including native goal requests routed by project instructions; integrate relevant specialists, verification, documentation, and scoped check-ins without replacing the host's goal lifecycle.
+---
+
+# Thoth Goal
+
+Start the first authored progress message, including the message before source inspection or tool calls, with the actual active role in brackets and write in first person. Use [Coordinator] for primary intake or the assigned role for an already delegated specialist.
+
+Use Coordinator to preserve the requested outcome and integrate work; use Developer for implementation and relevant specialists for their actual responsibilities. Carry authorized work through verification and its required handoff/check-in. A successful slice does not complete a larger objective.
+
+## Reconcile Before Acting
+
+Read the request, applicable instructions, plan or clear task brief, acceptance criteria, and existing handoff. Inspect the current project files and identify pre-existing changes to preserve. Establish whether the selected project is inside a Git working tree before requesting branch/revision, staged diff, unstaged diff, or untracked status. Reuse reliable current evidence; otherwise make one bounded repository-context check and inspect its result before issuing Git-specific checks. Confirm the discovered repository scope belongs to the selected project. If Git is unavailable or the project is outside a working tree, use scoped before/after file comparisons and report revision/index evidence as unavailable. Do not repeat failing Git commands or initialize a repository merely to satisfy this procedure. In an established working tree, retain the relevant branch, revision, staged, unstaged, and untracked checks. A handoff records prior observations; it does not prove current state, completed checks, or additional authorization.
+
+Use [Context Continuity](references/context-continuity.md) for a checkpoint, supported interruption, transfer, or resumed task. Keep the existing handoff current without claiming control over native compaction or complete conversation capture.
+
+On resume, distinguish finished work, partial changes, uncertain outcomes, and remaining requirements. Check saved receipts and real process handles when relevant before retrying an interrupted operation. An observation timeout alone does not mean a live job failed. Do not duplicate a write, restart a still-running operation, or discard partial work merely because its prior report is incomplete.
+
+Use [Thoth Plan](../thoth-plan/SKILL.md) when substantial work lacks an applicable plan or consequential context has changed; it calls discovery as needed and returns to the same task. Reuse known answers and existing specification authorities. A clear bounded request can proceed with proportionate inspection and a brief task record.
+
+## Select the Work and Providers
+
+Before any specialist dispatch, read [Visible Coordination](references/coordination.md#visible-coordination). Apply its lightweight visibility rules even to a small review; keep structured briefs and results for substantive work. Honor the installed delegation policy and actual host permissions.
+
+Before material UI changes, have Designer identify the closest production reference and its components, spacing, controls, states, and responsive behavior. Consult Architect before changing shared interfaces, data contracts, migrations, or layer boundaries. Involve Security for affected trust boundaries and Gatekeeper for relevant deployment, monitoring, rollback, or recovery decisions. These consultations can be honest role passes when independent agents are unavailable; role labels grant no permissions.
+
+Read a selected provider's actual skill/source and necessary references before using it. Check compatibility with project rules, current tools, and authorization. Installed or listed availability does not establish execution. Use an alternative only when it supplies the required capability; retain an unmet check when it does not. Missing capabilities do not prevent independent useful work.
+
+For a consequential unknown interface, conflicting source, or stale external assumption, use [Source-Backed Research](../thoth-discover/references/source-backed-research.md) for the affected question, then return to this task.
+
+Delegate only relevant work through available, permitted tools. Give each specialist the objective, current state, applicable contracts, owned paths, dependencies, expected evidence, and stopping condition. Keep write scopes disjoint and serialize shared-file integration and Git operations. Use actual `[Coordinator]`, `[Developer]`, `[Architect]`, `[QA]`, or other role labels and relay specialists' findings accurately.
+
+## Implement, Check, and Review
+
+For substantive delegated work, use [Structured Specialist Coordination](references/coordination.md) to bind assignments and results to the task and reviewed source. Use the actual host for dispatch and a compatible helper for evidence assessment when available; neither structured records nor a readiness result prove native activation or goal completion.
+
+Implement a useful bounded slice that advances the agreed acceptance criteria. Preserve unrelated work and established design/architecture conventions. Inspect unfamiliar commands before running them; do not expand task scope through a provider's installation, deployment, or cleanup instructions. Initial Thoth installation uses its setup workflow, not ad hoc file replacement disguised as application work.
+
+Run meaningful checks against the actual changed source. Record commands, working directories, observed outcomes, and the reviewed revision or relevant working-file hashes. Distinguish baseline failures from task-caused failures using evidence. Empty selections, skipped required cases, or a passing build do not establish the requested behavior. For UI changes, compare with the selected production reference in a real browser at desktop and narrow widths.
+
+Use [Thoth Review](../thoth-review/SKILL.md) for the relevant completion checks. Review returns findings; implementation owns the fixes. Resolve required findings against the governing contracts, then refresh affected tests and review after material edits. Do not relax acceptance to make a failure pass or count evidence from an earlier source state as current.
+
+For a defect, failed check, or unexpected result, use [Systematic Debugging](references/systematic-debugging.md) to reproduce the relevant conditions, test an explanation, and verify the correction. Continue independent work while retaining the exact blocker and evidence needed to resume dependent work.
+
+## Record and Check In the Logical Change
+
+At a meaningful checkpoint, assess whether the work established a new reusable project decision, constraint, or explanation. Compare it with current authorities and relevant existing learning so a routine fix does not produce a duplicate lesson. When new learning is supported and scoped writes are authorized, follow [Thoth Learn](../thoth-learn/SKILL.md) through the bound helper, then verify the saved record and report its index outcome separately. A task handoff preserves continuation state; it does not substitute for saving an identified reusable lesson. Do not require another remember command for this authorized checkpoint. If nothing new is justified, record no lesson; if persistence is unavailable, report the proposed learning as unsaved and name the missing prerequisite.
+
+Update affected project authorities and the task's established handoff with completed work, decisions, evidence, remaining gaps, and next action. If there is no equivalent task record, use `.thoth/changes/<task-id>/handoff.md` within permitted scope. Record meaningful rationale in existing project-owned history/learning locations when authorized; do not invent lessons, inaccessible conversations, or calls to unavailable learn/recall/sync skills. Keep raw history and sensitive local data out of Git. If records cannot be written, report them as unsaved.
+
+Follow the project's authorized logical check-in workflow after the change is verified. Prepare documentation and handoff before committing. Inspect the intended commit snapshot and include only task changes. A path-scoped commit is suitable only when the entire selected file contents are intended; do not use it blindly for mixed staged/unstaged hunks in the same file. Preserve unrelated staged entries as well as unstaged contents, without resetting, stashing, or sweeping them into this commit.
+
+If intended changes cannot yet be isolated safely, retain them and report that specific check-in gap. After committing, inspect the resulting commit and remaining index/worktree to confirm scope and preservation. Associate the commit through Git or existing receipts rather than creating recursive record-only commits just to insert the preceding commit hash. A local commit does not authorize push, publication, or deployment.
+
+## Preserve the Goal and Report the Result
+
+Honor the host's actual goal objective, budget, permissions, pause/stop rules, and continuation controls. Direct use of this skill does not create an unsolicited native goal. A bounded task can execute without persistent goal tracking; report that limit when relevant. Incorporate user corrections without silently replacing the original objective, and never mark the whole goal complete because one slice passed.
+
+Before claiming completion, compare every required outcome with current evidence and retain contradicted, missing, or unverified items. Report what changed, what was checked, any commit, and remaining work or risks. Source availability, installed files, agent narration, and successful command exit are evidence only for what they actually demonstrate.

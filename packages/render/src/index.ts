@@ -1,0 +1,284 @@
+import { readFile } from "node:fs/promises";
+import { join, dirname } from "node:path";
+import { baselineConfiguration, parseBaselineResolution, writingAssetDigest, type BaselineResolutionV1 } from "../../contracts/src/baseline.js";
+import { assertDefaultInputBounds, DEFAULT_CAPABILITY_IDS, defaultBaselineConfiguration, defaultProcedure, parseDefaultBaselineResolution, procedureSourceDigest, type BaselineResolutionV2 } from "../../contracts/src/default-baseline.js";
+import { AGENT_ROLES, type AgentRole, validateProjectRelativePath } from "../../contracts/src/index.js";
+import { canonicalJson, contentOf, digestRecord, validateReconciliationRequest, type FileContent, type ReconciliationRequest } from "../../contracts/src/reconciliation.js";
+import { validateInstallationState } from "../../contracts/src/installation.js";
+import { parseHelperPin } from "../../contracts/src/helper-pin.js";
+import { digestSetupProposal, validateSetupProposal, type SetupProposalV1, type SetupProvider } from "../../contracts/src/setup.js";
+import { DELEGATED_COORDINATION_POLICY, delegatedCoordinationIssues } from "../../contracts/src/setup-workflow.js";
+import { reconcileRoutingArtifact, reconcileSeedArtifact, type PreviewArtifact } from "../../reconcile/src/preview.js";
+import { createRoutingBlock } from "../../reconcile/src/routing-block.js";
+
+export const IMPLEMENTED_SKILLS = ["thoth", "thoth-discover", "thoth-plan", "thoth-goal", "thoth-review", "thoth-doctor", "thoth-learn", "thoth-recall", "thoth-sync"] as const;
+const skillFiles = ["thoth/SKILL.md", "thoth/references/detach.md", "thoth-discover/SKILL.md", "thoth-discover/references/discovery-workflow.md", "thoth-discover/references/default-skills.md", "thoth-discover/references/records.md", "thoth-plan/SKILL.md", "thoth-goal/SKILL.md", "thoth-goal/references/context-continuity.md", "thoth-goal/references/coordination.md", "thoth-goal/references/systematic-debugging.md", "thoth-discover/references/source-backed-research.md", "thoth-review/SKILL.md", "thoth-review/references/review-modes.md", "thoth-doctor/SKILL.md", "thoth-learn/SKILL.md", "thoth-learn/references/requests.md", "thoth-learn/references/history.md", "thoth-learn/references/core-proposals.md", "thoth-recall/SKILL.md", "thoth-sync/SKILL.md", "thoth-sync/references/update-workflow.md"];
+export const OPTIONAL_WRITING_ASSET_PATHS = ["skills/thoth-humanize/SKILL.md","skills/thoth-humanize/LICENSE.txt"];
+const DEFAULT_COMPANION_PATHS = ["skills/thoth-goal/references/systematic-debugging.md","skills/thoth-discover/references/source-backed-research.md"];
+const LEGACY_CANONICAL_ASSET_PATHS = [...skillFiles.map(path=>`skills/${path}`).filter(path=>!DEFAULT_COMPANION_PATHS.includes(path)),...AGENT_ROLES.map(role=>`agents/${role}/ROLE.md`)];
+export const CANONICAL_ASSET_PATHS = [...LEGACY_CANONICAL_ASSET_PATHS,...DEFAULT_COMPANION_PATHS,...OPTIONAL_WRITING_ASSET_PATHS];
+export interface CanonicalBundle {packageName:string;version:string;files:{path:string;content:FileContent}[];digest:string}
+export interface RenderHost {
+  surface:"desktop"|"cli"|"ide";version:string;
+  /** Reviewed claims supplied by the adapter, not evidence authenticated by this pure renderer. */
+  instructionSelection:"reviewed"|"unknown";instructionBudgetBytes:number|null;otherInstructionBytes:number|null;
+  skillCatalogReviewed:boolean;roleCatalogReviewed:boolean;
+  conflictingSkillNames:string[];conflictingRoleNames:string[];
+  nativeRoles:boolean;
+}
+export interface CodexRenderRequestV1 {
+  schemaVersion:1;recordType:"codex-render-request";
+  proposal:SetupProposalV1;expectedBundleDigest:string;host:RenderHost;
+  routing:{path:string;state:"untracked"|"installed"|"removed";baseline:FileContent|null;local:FileContent|null};
+  documents:{path:string;content:FileContent}[];
+}
+export type CodexRenderRequestV2=Omit<CodexRenderRequestV1,"schemaVersion">&{schemaVersion:2;baseline:BaselineResolutionV1};
+export type CodexRenderRequestV3=Omit<CodexRenderRequestV1,"schemaVersion">&{schemaVersion:3;baseline:BaselineResolutionV2};
+export type CodexRenderRequestV4=Omit<CodexRenderRequestV1,"schemaVersion">&{schemaVersion:4;roleMode:"delegated";baseline:BaselineResolutionV2};
+export type CodexRenderRequest=CodexRenderRequestV1|CodexRenderRequestV2|CodexRenderRequestV3|CodexRenderRequestV4;
+export interface RenderedArtifact {path:string;ownership:"managed"|"project";kind:"skill"|"agent"|"document"|"record";content:FileContent;source:string|null}
+export interface CodexRenderResult {
+  schemaVersion:1;recordType:"codex-render-result";status:"rendered"|"needs-review";
+  projectId:string;projectRoot:string;proposalDigest:string;bundleDigest:string;
+  artifacts:RenderedArtifact[];routing:PreviewArtifact|null;issues:string[];limitations:string[];applied:false;
+}
+const manifestPath=".thoth/render-manifest.json";
+const labels:Record<AgentRole,string>={coordinator:"Coordinator",architect:"Architect",designer:"Designer",developer:"Developer",builder:"Developer",qa:"QA",documentation:"Documentation",scribe:"Scribe",scrive:"Scribe",historian:"Scribe",researcher:"Researcher",security:"Security",gatekeeper:"Gatekeeper"};
+const nativeName=(role:AgentRole):string=>role==="researcher"?"research":role;
+function providerConfiguration(provider:SetupProvider|null){
+  if(provider===null)return null;
+  const {evidenceIds:_evidenceIds,...configuration}=provider;
+  // The declared source remains provider identity, including host-event sources.
+  // Do not infer that different observed providers are interchangeable.
+  return configuration;
+}
+function check(condition:unknown,message:string):asserts condition {if(!condition)throw new TypeError(message);}
+function object(value:unknown,keys:string[],label:string):asserts value is Record<string,unknown>{
+  check(value!==null&&typeof value==="object"&&!Array.isArray(value),`${label} must be an object.`);
+  check(Object.keys(value).sort().join(",")===keys.sort().join(","),`${label} has missing or unknown fields.`);
+}
+function text(value:unknown):value is string{return typeof value==="string"&&value.length>0&&value.length<=512&&!/[\u0000-\u001f\u007f]/u.test(value);}
+function snapshot(value:unknown):unknown {assertDefaultInputBounds(value,12*1024*1024);const json=canonicalJson(value);check(Buffer.byteLength(json)<=12*1024*1024,"Render input exceeds 12 MiB.");return JSON.parse(json);}
+function freeze<T>(value:T):T {if(value&&typeof value==="object"){for(const child of Object.values(value))freeze(child);Object.freeze(value);}return value;}
+function checkContent(path:string,value:unknown):asserts value is FileContent {
+  const checked=validateReconciliationRequest({schemaVersion:1,recordType:"reconciliation-request",projectId:"render",checkoutId:"render",taskId:"render",fromVersion:null,toVersion:"render",artifacts:[{path,ownership:"project",baseline:null,incoming:value}]});
+  check(checked.valid&&value!==null,`Invalid exact content for ${path}.`);
+  const bytes=Buffer.from((value as FileContent).contentBase64,"base64");
+  const decoded=new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(bytes);
+  check(!decoded.includes("\0"),`NUL content is unsupported: ${path}`);
+}
+function bundle(input:unknown):CanonicalBundle {
+  const value=snapshot(input);object(value,["packageName","version","files","digest"],"Bundle");
+  check(value.packageName==="thoth-workspace"&&text(value.version)&&/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/u.test(value.version),"Unsupported package identity.");
+  check(Array.isArray(value.files)&&[LEGACY_CANONICAL_ASSET_PATHS.length,LEGACY_CANONICAL_ASSET_PATHS.length+2,CANONICAL_ASSET_PATHS.length].includes(value.files.length),"Canonical asset set is incomplete.");
+  const seen=new Set<string>();
+  for(const file of value.files){object(file,["path","content"],"Canonical asset");check(typeof file.path==="string"&&CANONICAL_ASSET_PATHS.includes(file.path)&&!seen.has(file.path),"Unknown or duplicate canonical asset.");seen.add(file.path);checkContent(file.path,file.content);}
+  check(LEGACY_CANONICAL_ASSET_PATHS.every(path=>seen.has(path)),"Canonical core asset set is incomplete.");
+  check(OPTIONAL_WRITING_ASSET_PATHS.every(path=>seen.has(path))||OPTIONAL_WRITING_ASSET_PATHS.every(path=>!seen.has(path)),"Optional writing asset closure is incomplete.");
+  check(DEFAULT_COMPANION_PATHS.every(path=>seen.has(path))||DEFAULT_COMPANION_PATHS.every(path=>!seen.has(path)),"Default companion asset closure is incomplete.");
+  const {digest,...unsigned}=value;check(digest===digestRecord(unsigned),"Canonical bundle digest differs from its exact content.");
+  return value as unknown as CanonicalBundle;
+}
+
+/** Read only this package's fixed canonical asset allowlist; never target project scripts. */
+export async function loadCanonicalBundle():Promise<CanonicalBundle>{
+  const root=new URL("../../../../",import.meta.url);
+  const metadata=JSON.parse(await readFile(new URL("package.json",root),"utf8")) as {name:string;version:string};
+  const files=await Promise.all(CANONICAL_ASSET_PATHS.map(async path=>({path,content:contentOf(await readFile(new URL(path,root)))})));
+  const unsigned={packageName:metadata.name,version:metadata.version,files};
+  return freeze(bundle({...unsigned,digest:digestRecord(unsigned)}));
+}
+
+/** Pure rendering. Supplied semantic/host review is not authenticated, and no artifact is installed. */
+export function renderCodexAssets(input:unknown,canonical:unknown,helperPin?:unknown,options:{preserveRemovedRouting?:boolean}={}):CodexRenderResult {
+  const source=bundle(canonical),raw=snapshot(input);
+  const pin=helperPin===undefined?null:parseHelperPin(helperPin);
+  check(pin===null||pin.package.name===source.packageName&&pin.package.version===source.version&&pin.canonicalBundleDigest===source.digest,"Helper pin and canonical source package differ.");
+  check(raw!==null&&typeof raw==="object","Invalid render request.");
+  const version=(raw as {schemaVersion?:unknown}).schemaVersion;
+  object(raw,["schemaVersion","recordType","proposal","expectedBundleDigest","host","routing","documents",...(version===2||version===3||version===4?["baseline"]:[]),...(version===4?["roleMode"]:[])],"Render request");
+  check((raw.schemaVersion===1||raw.schemaVersion===2||raw.schemaVersion===3||raw.schemaVersion===4)&&raw.recordType==="codex-render-request","Unsupported render request.");
+  const delegated=raw.schemaVersion===4;
+  if(delegated)check(raw.roleMode==="delegated","Version 4 requires explicit delegated coordination.");
+  const baseline=raw.schemaVersion===2?parseBaselineResolution(raw.baseline):null;
+  const defaultBaseline=raw.schemaVersion===3||raw.schemaVersion===4?parseDefaultBaselineResolution(raw.baseline):null;
+  check(raw.expectedBundleDigest===source.digest,"Pinned canonical bundle changed; reassess before rendering.");
+  const proposalCheck=validateSetupProposal(raw.proposal);check(proposalCheck.valid,"Invalid setup proposal.");
+  const proposal=proposalCheck.value,proposalDigest=digestSetupProposal(proposal);
+  check(defaultBaseline===null||defaultBaseline.proposalDigest===proposalDigest,"Default coverage was reviewed against a different proposal.");
+  check(proposal.scopeDirectory===".","Nested installation rendering is not supported yet.");
+  object(raw.host,["surface","version","instructionSelection","instructionBudgetBytes","otherInstructionBytes","skillCatalogReviewed","roleCatalogReviewed","conflictingSkillNames","conflictingRoleNames","nativeRoles"],"Host");
+  const h=raw.host;
+  check(["desktop","cli","ide"].includes(h.surface as string)&&text(h.version),"Unknown Codex surface/version.");
+  check(["reviewed","unknown"].includes(h.instructionSelection as string),"Invalid instruction selection status.");
+  for(const key of ["instructionBudgetBytes","otherInstructionBytes"])check(h[key]===null||Number.isSafeInteger(h[key])&&(h[key] as number)>=0&&(h[key] as number)<=16*1024*1024,`Invalid ${key}.`);
+  for(const key of ["skillCatalogReviewed","roleCatalogReviewed","nativeRoles"])check(typeof h[key]==="boolean",`Invalid ${key}.`);
+  for(const key of ["conflictingSkillNames","conflictingRoleNames"])check(Array.isArray(h[key])&&h[key].length<=100&&(h[key] as unknown[]).every(text),`Invalid ${key}.`);
+  object(raw.routing,["path","state","baseline","local"],"Routing input");
+  const r=raw.routing;
+  const routingCheck=validateReconciliationRequest({schemaVersion:2,recordType:"reconciliation-request",projectId:proposal.projectId,checkoutId:"render",taskId:"render",fromVersion:null,toVersion:source.version,artifacts:[{path:r.path,ownership:"mixed",baseline:r.baseline,incoming:null,routing:{formatVersion:1,state:r.state}}]});
+  check(routingCheck.valid,"Invalid routing path/state/baseline.");
+  if(r.local!==null)checkContent(r.path as string,r.local);
+  check(Array.isArray(raw.documents)&&raw.documents.length<=15,"Expected at most fifteen project document drafts.");
+  const docs=new Map<string,FileContent>();
+  for(const doc of raw.documents){object(doc,["path","content"],"Document draft");check(typeof doc.path==="string"&&!docs.has(doc.path),"Duplicate document draft.");checkContent(doc.path,doc.content);docs.set(doc.path,doc.content);}
+  const request=raw as unknown as CodexRenderRequest;
+  const issues:string[]=[];
+  if(delegated){
+    issues.push(...delegatedCoordinationIssues(proposal));
+    if(h.nativeRoles)issues.push("Delegated version 4 does not require or install custom native role wrappers; review those separately.");
+  }
+  if(proposal.status!=="ready")issues.push("Setup decisions are not ready for rendering.");
+  if(proposal.authorities.some(a=>a.choice==="unresolved")||proposal.roles.some(a=>a.status==="unresolved")||proposal.workflows.some(a=>a.owner==="unresolved"))issues.push("Unresolved authority, role, or workflow selection remains.");
+  if(h.instructionSelection!=="reviewed")issues.push("The active instruction path has not been reviewed.");
+  if(h.instructionBudgetBytes===null||h.otherInstructionBytes===null)issues.push("Instruction loading capacity is unknown.");
+  if(!h.skillCatalogReviewed||h.nativeRoles&&!h.roleCatalogReviewed)issues.push("Applicable skill/role catalogs have not been reviewed.");
+  if(baseline?.status==="needs-review")issues.push(...baseline.issues);
+  if(defaultBaseline?.status==="needs-review")issues.push("Default capability selections require review.",...defaultBaseline.issues,...defaultBaseline.capabilities.flatMap(item=>item.issues));
+  const writingSelected=baseline?.selection?.kind==="packaged"||defaultBaseline?.capabilities.some(item=>item.selection?.kind==="procedure"&&item.selection.procedureId==="thoth.humanize")===true;
+  if(baseline?.selection?.kind==="packaged"&&(!OPTIONAL_WRITING_ASSET_PATHS.every(path=>source.files.some(file=>file.path===path))||baseline.selection.sourceDigest!==writingAssetDigest(source.files)))issues.push("Selected writing fallback source/resources differ from their pinned identity.");
+  for(const capability of defaultBaseline?.capabilities??[]){
+    const selection=capability.selection;
+    if(selection?.kind!=="procedure")continue;
+    const definition=defaultProcedure(selection.procedureId);
+    const files=definition.requiredPaths.map(path=>source.files.find(file=>file.path===path));
+    if(files.some(file=>!file)){issues.push(`Selected default procedure is missing required resources: ${capability.capabilityId}`);continue;}
+    const identities=files.map(file=>({path:file!.path,sha256:file!.content.sha256}));
+    if(procedureSourceDigest(selection.procedureId,identities)!==selection.sourceDigest||digestRecord([...identities].sort((a,b)=>a.path.localeCompare(b.path)))!==digestRecord([...selection.resources].sort((a,b)=>a.path.localeCompare(b.path))))issues.push(`Selected default procedure resources changed: ${capability.capabilityId}`);
+  }
+  if(request.host.conflictingSkillNames.some(name=>IMPLEMENTED_SKILLS.some(skill=>skill===name)||writingSelected&&name==="thoth-humanize"))issues.push("A selected skill name conflicts with an existing catalog entry.");
+  const selected=proposal.roles.filter(role=>role.status==="selected").map(role=>role.role);
+  if(h.nativeRoles&&request.host.conflictingRoleNames.some(name=>selected.map(nativeName).includes(name)))issues.push("A selected native role name conflicts with an existing role.");
+  const artifacts:RenderedArtifact[]=[];
+  const add=(path:string,ownership:RenderedArtifact["ownership"],kind:RenderedArtifact["kind"],content:FileContent,origin:string|null)=>{
+    check(validateProjectRelativePath(path).valid,"Generated path is invalid.");checkContent(path,content);
+    artifacts.push({path,ownership,kind,content,source:origin});
+  };
+  const byPath=new Map(source.files.map(file=>[file.path,file.content]));
+  for(const path of skillFiles)if(byPath.has(`skills/${path}`))add(`.agents/skills/${path}`,"managed","skill",byPath.get(`skills/${path}`)!,`skills/${path}`);
+  if(writingSelected)for(const path of OPTIONAL_WRITING_ASSET_PATHS)add(`.agents/${path}`,"managed","skill",byPath.get(path)!,path);
+  for(const role of selected){
+    const path=`.thoth/agents/${role}/ROLE.md`;
+    add(path,"managed","agent",byPath.get(`agents/${role}/ROLE.md`)!,`agents/${role}/ROLE.md`);
+    if(h.nativeRoles){
+      const instructions=`Act as ${labels[role]}. Read ${path} and .thoth/render-manifest.json for this project's authority and provider mappings. Follow the assigned task scope and actual host permissions. Prefix authored updates with [${labels[role]}]. Do not spawn other agents unless the task permits it. Report unavailable capabilities and actual evidence.`;
+      add(`.codex/agents/${nativeName(role)}.toml`,"managed","agent",contentOf(Buffer.from(`name = ${JSON.stringify(nativeName(role))}\ndescription = ${JSON.stringify(`Thoth ${labels[role]} responsibility; dispatch only for relevant bounded work.`)}\ndeveloper_instructions = ${JSON.stringify(instructions)}\n`)),`agents/${role}/ROLE.md`);
+    }
+  }
+  const needed=new Set(proposal.authorities.filter(a=>a.choice==="create").map(a=>a.path!));
+  let instructionSeed:FileContent|null=null;
+  for(const [path,content] of docs){
+    check(needed.has(path),`Document draft is outside selected creation scope: ${path}`);
+    check(proposal.files.some(file=>file.path===path&&file.action==="propose-create"&&file.ownership==="project"&&file.sourceState==="absent"),`Document creation lacks an absent project-owned file intent: ${path}`);
+    if(path.toLowerCase()===request.routing.path.toLowerCase()){
+      check(path===request.routing.path,"Instruction draft and routing path have different spelling or a case alias.");
+      instructionSeed=content;continue;
+    }
+    add(path,"project","document",content,null);
+  }
+  for(const path of needed)if(!docs.has(path))issues.push(`Project-specific document content is missing: ${path}`);
+  const authorityPaths=proposal.authorities.filter(a=>a.choice==="reuse"||a.choice==="create").map(a=>`${a.topic}: ${JSON.stringify(a.path)}`);
+  const routingBody=["## Thoth Coordination","","Start the first authored progress message, including the message before source inspection or tool calls, with the actual active role in brackets and write in first person. Use [Coordinator] for primary intake or the assigned role for an already delegated specialist.","Use the project-local thoth skill for setup and workflow routing. Preserve current user direction and existing project authorities.","Read .thoth/render-manifest.json for authority, role, provider, and workflow mappings. Honor existing workflow owners and avoid competing automatic triggers. Load only relevant role charters and guides.","Native planning and goals stay under the host's lifecycle. Discover missing context before planning. Invoke only skills that actually exist; report unavailable workflows.","Show actual role labels, including [QA], and write each role's own updates in the first person. Attribute summaries of another agent's work to that agent. Preserve project learning and retained history; no background capture is implied.","","Project authority routes:",...authorityPaths.map(line=>`- ${line}`),...(baseline?.selection?["",`For project prose, use ${baseline.selection.kind==="packaged"?"the project-local thoth-humanize skill":`the reviewed writing provider ${JSON.stringify(baseline.selection.providerId)} (${JSON.stringify(baseline.selection.source.name)}); locate and verify its current catalog source against the manifest hashes`}. Preserve current project writing rules and exact requested text. Provider installation/catalog observations do not establish exercised behavior.`]:[])].join("\n");
+  const defaultRoutes=defaultBaseline?.status==="resolved"?["","Default capability routes (load only when applicable):",...DEFAULT_CAPABILITY_IDS.map(id=>defaultBaseline.capabilities.find(item=>item.capabilityId===id)!).map(item=>{
+    const selection=item.selection!;
+    return selection.kind==="procedure"
+      ?`- ${item.capabilityId}: ${defaultProcedure(selection.procedureId).trigger} Read .agents/${defaultProcedure(selection.procedureId).reference}.`
+      :`- ${item.capabilityId}: use reviewed provider ${JSON.stringify(selection.providerId)} (${JSON.stringify(selection.source.name)}); verify its current catalog source and manifest resource hashes before use.`;
+  }),"Configured procedures do not prove task tools are available or behavior was exercised. Follow current project rules and report missing prerequisites."]:[];
+  const delegatedRoutes=delegated?[
+    "","Delegated specialist coordination is required for relevant specialist work. The Coordinator may coordinate and the Developer may perform primary implementation directly; do not create unnecessary child agents.",
+    "For each specialist assignment, read the selected .thoth/agents/<role>/ROLE.md and applicable project authorities, then supply their relevant instructions, bounded task, owned paths, and expected evidence to a separate child agent using the host's actual delegation facility. Custom .codex/agents wrappers are not required.",
+    "Report actual child identities, specialist updates, and observed results. A role label or a sequential role pass is not evidence of separate-agent work. If delegation is unavailable or unverified for a required assignment, report the gap and stop dependent work; do not silently substitute a role pass.",
+    "The configured delegation policy and supplied host-delegation assessment do not prove that any specialist was dispatched or exercised. Verify the current host capability at use and preserve actual execution evidence.",
+  ]:[];
+  const incoming=createRoutingBlock([routingBody,...defaultRoutes,...delegatedRoutes].join("\n"));
+  const routing=instructionSeed===null
+    ?reconcileRoutingArtifact({path:request.routing.path,ownership:"mixed",baseline:request.routing.baseline,incoming,routing:{formatVersion:1,state:request.routing.state}},request.routing.local)
+    :reconcileSeedArtifact({path:request.routing.path,ownership:"mixed",baseline:null,incoming,routing:{formatVersion:1,state:"untracked"},seed:{formatVersion:1,projectContent:instructionSeed}},request.routing.local);
+  if(instructionSeed!==null&&(request.routing.state!=="untracked"||request.routing.baseline!==null))issues.push("Instruction seeding requires an untracked routing scope with no prior baseline.");
+  if(routing.action==="blocked")issues.push(routing.reason);
+  if(request.routing.state==="removed"&&!options.preserveRemovedRouting)issues.push("Routing was previously removed; rendering does not authorize restoration.");
+  const routingIntent=proposal.files.find(file=>file.path.toLowerCase()===request.routing.path.toLowerCase());
+  if(!routingIntent)issues.push("The selected routing path has no reviewed file intent in the setup proposal.");
+  if(routingIntent){
+    if(routingIntent.path!==request.routing.path)issues.push("Routing path spelling differs from the reviewed file intent.");
+    if(routingIntent.ownership!==(instructionSeed===null?"mixed":"project")||routingIntent.sourceState==="unverified")issues.push("Routing requires an explicit ownership-compatible file intent with reviewed source state.");
+    if(routing.action!=="none"&&(routingIntent.action==="preserve"||routingIntent.action==="omit"))issues.push("Routing change contradicts the proposal's preserved or omitted file intent.");
+    if(routingIntent.sourceState==="existing"&&routingIntent.sourceHash!==request.routing.local?.sha256||routingIntent.sourceState==="absent"&&request.routing.local!==null)issues.push("Routing observation differs from the setup proposal's source state.");
+  }
+  const resulting=routing.action==="write"?routing.proposal:routing.local;
+  if(h.instructionBudgetBytes!==null&&h.otherInstructionBytes!==null&&Buffer.from(resulting?.contentBase64??"","base64").length+(h.otherInstructionBytes as number)>(h.instructionBudgetBytes as number))issues.push("Rendered instructions exceed the supplied host loading budget.");
+  if(pin)add(".thoth/helper-pin.json","managed","record",contentOf(Buffer.from(JSON.stringify(pin,null,2)+"\n")),null);
+  // Audit freshness belongs to the result/review, not generated configuration:
+  // recording its inventory/assessment digest here can make each subsequent
+  // commit or inspection of this manifest demand another manifest-only update.
+  const configuration={
+    schemaVersion:delegated?7:defaultBaseline?6:baseline?5:4,recordType:"codex-render-manifest",projectId:proposal.projectId,projectRoot:proposal.projectRoot,
+    package:{name:source.packageName,version:source.version,bundleDigest:source.digest},host:request.host,
+    authorities:proposal.authorities.map(({claimIds:_claimIds,reason:_reason,...authority})=>authority),
+    roles:proposal.roles.map(({claimIds:_claimIds,reason:_reason,...role})=>role),
+    bindings:proposal.bindings.map(({reason:_reason,...binding})=>({...binding,provider:providerConfiguration(binding.provider),fallback:providerConfiguration(binding.fallback)})),
+    workflows:proposal.workflows.map(({claimIds:_claimIds,reason:_reason,...workflow})=>workflow),
+    ...(baseline?{baseline:baselineConfiguration(baseline)}:{}),
+    ...(defaultBaseline&&defaultBaseline.status==="resolved"?{baseline:defaultBaselineConfiguration(defaultBaseline)}:{}),
+    ...(delegated?{coordination:DELEGATED_COORDINATION_POLICY}:{}),
+    learning:{ownership:"project",creation:"on-first-supported-record",roles:selected.map(role=>({role,index:`.thoth/agents/${role}/LEARNINGS.md`,detailsDirectory:`.thoth/memory/lessons/${role}`}))},
+    artifacts:artifacts.map(({content,...file})=>({...file,sha256:content.sha256})),routing:{path:request.routing.path,incomingSha256:incoming.sha256,projectSeedSha256:instructionSeed?.sha256??null},
+    manifestPath,helperBinding:pin===null?"not-configured":{status:"proposed",path:".thoth/helper-pin.json",pinDigest:pin.digest},hostActivation:"not-run",capture:"not-configured",applied:false,
+  };
+  // Covers every persisted field except the digest itself. The artifact list
+  // already excludes the manifest, so neither fingerprint is self-referential.
+  const manifest={...configuration,configurationDigest:digestRecord(configuration)};
+  add(manifestPath,"managed","record",contentOf(Buffer.from(JSON.stringify(manifest,null,2)+"\n")),null);
+  const reused=new Set(proposal.authorities.filter(a=>a.choice==="reuse").map(a=>a.path!.toLowerCase()));
+  const providers=new Set(proposal.bindings.flatMap(binding=>[binding.provider,binding.fallback]).flatMap(provider=>provider?.source.kind==="project-file"?[provider.source.path.toLowerCase()]:[]));
+  if(routing.action!=="none"&&providers.has(request.routing.path.toLowerCase()))issues.push("Routing change would modify a selected provider source.");
+  for(const artifact of artifacts){
+    const key=artifact.path.toLowerCase(),intent=proposal.files.find(file=>file.path.toLowerCase()===key);
+    if(reused.has(key)||providers.has(key)||intent&&(intent.action==="preserve"||intent.action==="omit"||intent.ownership!==artifact.ownership))issues.push(`Generated asset conflicts with preserved authority, provider, or file intent: ${artifact.path}`);
+  }
+  if(baseline?.selection?.kind==="existing"){
+    const entry=baseline.selection;const protectedPaths=[entry.source.path,...entry.resources.map(resource=>join(dirname(entry.source.path),resource.path))].map(path=>path.toLowerCase());
+    for(const artifact of artifacts)if(protectedPaths.includes(join(proposal.projectRoot,artifact.path).toLowerCase()))issues.push(`Generated asset would modify a reused writing provider: ${artifact.path}`);
+    if(routing.action!=="none"&&protectedPaths.includes(join(proposal.projectRoot,request.routing.path).toLowerCase()))issues.push("Routing would modify a reused writing provider.");
+  }
+  for(const capability of defaultBaseline?.capabilities??[]){
+    const entry=capability.selection;if(entry?.kind!=="existing")continue;
+    const protectedPaths=[entry.source.path,...entry.resources.map(resource=>join(dirname(entry.source.path),resource.path))].map(path=>path.toLowerCase());
+    for(const artifact of artifacts)if(protectedPaths.includes(join(proposal.projectRoot,artifact.path).toLowerCase()))issues.push(`Generated asset would modify a reused default provider: ${artifact.path}`);
+    if(routing.action!=="none"&&protectedPaths.includes(join(proposal.projectRoot,request.routing.path).toLowerCase()))issues.push(`Routing would modify a reused default provider: ${capability.capabilityId}`);
+  }
+  const paths=[...artifacts.map(file=>file.path),request.routing.path];
+  const seen=new Set<string>();
+  for(const path of paths){const folded=path.toLowerCase();check(!seen.has(folded)&&![...seen].some(other=>folded.startsWith(other+"/")||other.startsWith(folded+"/")),"Rendered paths overlap or have case aliases.");seen.add(folded);}
+  check(artifacts.reduce((sum,file)=>sum+Buffer.from(file.content.contentBase64,"base64").length,0)<=8*1024*1024,"Rendered artifact bundle exceeds 8 MiB.");
+  return freeze({schemaVersion:1,recordType:"codex-render-result",status:issues.length?"needs-review":"rendered",projectId:proposal.projectId,projectRoot:proposal.projectRoot,proposalDigest,bundleDigest:source.digest,artifacts:issues.length?[]:artifacts,routing:issues.length?null:routing,issues,limitations:["Pure rendering does not read or change the target project, authenticate supplied host reviews, or authorize installation.","The manifest describes proposed assets, not installed state. Actual file freshness, ownership, instruction loading, role activation, and helper binding require separate installation checks.","Project-owned documents use create-only seed operations; whole-file reconciliation must not relabel those documents as managed."],applied:false});
+}
+
+/** Re-render canonical inputs before producing a request; never promote a caller-
+ * supplied output manifest into trusted installation ownership. */
+export function createCodexReconciliation(input:unknown,canonical:unknown,installation:unknown,taskId:string,helperPin?:unknown,options:{preserveRemovedRouting?:boolean}={}):{rendered:CodexRenderResult;request:ReconciliationRequest}{
+  const rendered=renderCodexAssets(input,canonical,helperPin,options);
+  check(rendered.status==="rendered"&&rendered.routing!==null,"Rendering still requires review.");
+  const checked=validateInstallationState(installation);check(checked.valid,"Invalid installation state.");
+  const state=checked.value;
+  check(state.projectId===rendered.projectId&&state.canonicalProjectRoot===rendered.projectRoot,"Rendered scope differs from installation state.");
+  const artifacts=rendered.artifacts.map(file=>{
+    const owned=state.artifacts.find(item=>item.path.toLowerCase()===file.path.toLowerCase());
+    check(!owned||owned.path===file.path&&owned.ownership===file.ownership&&!owned.routing,"Rendered artifact conflicts with tracked ownership.");
+    if(file.ownership==="project"){
+      check(!owned||owned.baseline===null,"Project ownership cannot have a managed baseline.");
+      return {path:file.path,ownership:"project",baseline:null,incoming:file.content,seed:{formatVersion:1,state:owned?"retained":"new"}};
+    }
+    return {path:file.path,ownership:"managed",baseline:owned?.baseline??null,incoming:file.content};
+  });
+  const {path,ownership,baseline,incoming,routing,seed}=rendered.routing;
+  const routeOwned=state.artifacts.find(item=>item.path.toLowerCase()===path.toLowerCase());
+  check(!routeOwned||routeOwned.path===path,"Routing path spelling differs from tracked ownership.");
+  if(seed)check(!routeOwned,"Instruction seeding cannot replace tracked ownership or a recorded deletion.");
+  else if(routing!.state==="untracked")check(!routeOwned||routeOwned.ownership==="project"&&!routeOwned.routing&&routeOwned.baseline===null,"Untracked routing conflicts with existing ownership.");
+  else check(routeOwned?.ownership==="mixed"&&digestRecord(routeOwned.routing)===digestRecord(routing)&&digestRecord(routeOwned.baseline)===digestRecord(baseline),"Routing baseline or state differs from installation ownership.");
+  const requestCheck=validateReconciliationRequest({schemaVersion:3,recordType:"reconciliation-request",projectId:state.projectId,checkoutId:state.checkoutId,taskId,fromVersion:state.installedVersion,toVersion:bundle(canonical).version,artifacts:[...artifacts,{path,ownership,baseline,incoming,routing,...(seed?{seed}:{})}]});
+  check(requestCheck.valid,"Rendered reconciliation request is invalid or exceeds its bounds.");
+  return freeze({rendered,request:requestCheck.value});
+}

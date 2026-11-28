@@ -1,0 +1,567 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:thoth:schema:foundation:v1",
+  "title": "Thoth Foundation Records Version 1",
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+    },
+    "time": {
+      "type": "string",
+      "format": "date-time",
+      "maxLength": 40
+    },
+    "projectPath": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "format": "project-relative-path"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "source": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "project-file"
+            },
+            "path": {
+              "$ref": "#/$defs/projectPath"
+            },
+            "sha256": {
+              "$ref": "#/$defs/sha256"
+            }
+          },
+          "required": [
+            "kind",
+            "path",
+            "sha256"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "external-url"
+            },
+            "url": {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https?://",
+              "maxLength": 4096
+            },
+            "revision": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256,
+              "pattern": "\\S"
+            }
+          },
+          "required": [
+            "kind",
+            "url"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "host-event"
+            },
+            "sessionId": {
+              "$ref": "#/$defs/id"
+            },
+            "eventId": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "required": [
+            "kind",
+            "sessionId",
+            "eventId"
+          ]
+        }
+      ]
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "evidenceId": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "enum": [
+            "inspection",
+            "execution",
+            "user-statement"
+          ]
+        },
+        "source": {
+          "$ref": "#/$defs/source"
+        },
+        "observedAt": {
+          "$ref": "#/$defs/time"
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000,
+          "pattern": "\\S"
+        },
+        "outcome": {
+          "enum": [
+            "passed",
+            "failed"
+          ]
+        }
+      },
+      "required": [
+        "evidenceId",
+        "kind",
+        "source",
+        "observedAt",
+        "summary"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "execution"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "outcome"
+            ],
+            "properties": {
+              "outcome": {
+                "enum": [
+                  "passed",
+                  "failed"
+                ]
+              }
+            }
+          },
+          "else": {
+            "not": {
+              "required": [
+                "outcome"
+              ],
+              "properties": {
+                "outcome": {}
+              }
+            }
+          }
+        }
+      ]
+    },
+    "authorityEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "topic": {
+          "enum": [
+            "agents",
+            "architecture",
+            "design",
+            "conventions",
+            "development",
+            "testing",
+            "workflow",
+            "project",
+            "codemap",
+            "api",
+            "learnings",
+            "roadmap",
+            "data",
+            "security-model",
+            "operations"
+          ]
+        },
+        "owner": {
+          "enum": [
+            "coordinator",
+            "architect",
+            "designer",
+            "developer",
+            "builder",
+            "qa",
+            "documentation",
+            "scribe",
+            "scrive",
+            "historian",
+            "researcher",
+            "security",
+            "gatekeeper"
+          ]
+        },
+        "status": {
+          "enum": [
+            "active",
+            "unknown",
+            "not-applicable"
+          ]
+        },
+        "canonicalPath": {
+          "$ref": "#/$defs/projectPath"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/source"
+          },
+          "maxItems": 100
+        },
+        "readWhen": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
+            "pattern": "\\S"
+          },
+          "minItems": 1,
+          "maxItems": 30,
+          "uniqueItems": true
+        },
+        "updateWhen": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
+            "pattern": "\\S"
+          },
+          "minItems": 1,
+          "maxItems": 30,
+          "uniqueItems": true
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "topic",
+        "owner",
+        "status",
+        "sources",
+        "readWhen",
+        "updateWhen"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "active"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "required": [
+              "canonicalPath"
+            ],
+            "properties": {
+              "sources": {
+                "minItems": 1,
+                "type": "array"
+              },
+              "canonicalPath": {
+                "$ref": "#/$defs/projectPath"
+              }
+            }
+          },
+          "else": {
+            "required": [
+              "reason"
+            ],
+            "properties": {
+              "reason": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "authorityMap": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "recordType": {
+          "const": "authority-map"
+        },
+        "projectId": {
+          "$ref": "#/$defs/id"
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/authorityEntry"
+          },
+          "minItems": 15,
+          "maxItems": 15
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "recordType",
+        "projectId",
+        "entries"
+      ]
+    },
+    "projectIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "recordType": {
+          "const": "project-identity"
+        },
+        "projectId": {
+          "$ref": "#/$defs/id"
+        },
+        "checkoutId": {
+          "$ref": "#/$defs/id"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/time"
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "recordType",
+        "projectId",
+        "checkoutId",
+        "createdAt"
+      ]
+    },
+    "capability": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "capabilityId": {
+          "$ref": "#/$defs/id"
+        },
+        "availability": {
+          "enum": [
+            "available",
+            "unavailable",
+            "unknown"
+          ]
+        },
+        "configuration": {
+          "enum": [
+            "configured",
+            "not-configured",
+            "not-required",
+            "unknown"
+          ]
+        },
+        "exercise": {
+          "enum": [
+            "passed",
+            "failed",
+            "not-run"
+          ]
+        },
+        "evidenceIds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "maxItems": 100,
+          "uniqueItems": true
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "capabilityId",
+        "availability",
+        "configuration",
+        "exercise",
+        "evidenceIds",
+        "notes"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "exercise": {
+                "const": "passed"
+              }
+            },
+            "required": [
+              "exercise"
+            ]
+          },
+          "then": {
+            "properties": {
+              "availability": {
+                "const": "available"
+              },
+              "configuration": {
+                "enum": [
+                  "configured",
+                  "not-required"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "exercise": {
+                "enum": [
+                  "passed",
+                  "failed"
+                ]
+              }
+            },
+            "required": [
+              "exercise"
+            ]
+          },
+          "then": {
+            "properties": {
+              "evidenceIds": {
+                "minItems": 1,
+                "type": "array"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "capabilityProbe": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "recordType": {
+          "const": "capability-probe"
+        },
+        "projectId": {
+          "$ref": "#/$defs/id"
+        },
+        "checkoutId": {
+          "$ref": "#/$defs/id"
+        },
+        "taskId": {
+          "$ref": "#/$defs/id"
+        },
+        "recordedAt": {
+          "$ref": "#/$defs/time"
+        },
+        "host": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "pattern": "\\S"
+            },
+            "surface": {
+              "enum": [
+                "desktop",
+                "cli",
+                "ide",
+                "other"
+              ]
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "pattern": "\\S"
+            },
+            "platform": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "pattern": "\\S"
+            }
+          },
+          "required": [
+            "name",
+            "surface",
+            "version",
+            "platform"
+          ]
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/capability"
+          },
+          "minItems": 1,
+          "maxItems": 100
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/evidence"
+          },
+          "maxItems": 1000
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "recordType",
+        "projectId",
+        "checkoutId",
+        "taskId",
+        "recordedAt",
+        "host",
+        "capabilities",
+        "evidence"
+      ]
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/authorityMap"
+    },
+    {
+      "$ref": "#/$defs/projectIdentity"
+    },
+    {
+      "$ref": "#/$defs/capabilityProbe"
+    }
+  ]
+}
