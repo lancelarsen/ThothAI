@@ -100,7 +100,7 @@ async function main() {
       return saved;
     }
     const {consumeNativeLaunchPrefix}=await load('filesystem','launch-context');
-    await consumeNativeLaunchPrefix(native);
+    await consumeNativeLaunchPrefix([...native,'setup']);
     const {openWindowsWorkspace}=await load('transactions','windows-workspace');
     const {digestRecord}=await load('contracts','reconciliation');
     const ws=await openWindowsWorkspace({projectRoot:root,storageRoot:storage,projectId:c.projectId,checkoutId:c.checkoutId,creationPolicy:'existing-only'});
