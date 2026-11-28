@@ -90,8 +90,9 @@ def exercise(project, env, assets, cache, existing):
     record_id = installed["memory"]["recordId"]
     lesson = project / ".thoth" / "memory" / "lessons" / "scribe" / (record_id + ".md")
     assert digest(lesson) == seed_hash
-    for index in [project / "LEARNINGS.md", project / ".thoth" / "agents" / "scribe" / "LEARNINGS.md"]:
-        assert record_id in index.read_text(encoding="utf-8")
+    role_index = ".thoth/agents/scribe/LEARNINGS.md"
+    assert role_index in (project / "LEARNINGS.md").read_text(encoding="utf-8")
+    assert record_id in (project / role_index).read_text(encoding="utf-8")
     if existing:
         assert (project / "README.md").read_text(encoding="utf-8") == existing_readme
     def snapshot():
