@@ -90,8 +90,8 @@
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
-      "sha256": "d37ef813b522518acdc9a2807b551039b0b52485c9bfa628ce955baac209c87f",
-      "bytes": 7891
+      "sha256": "1d24a8165ced0258e8d6ea7dca93ab467668021fcce051f1e1cf529435061327",
+      "bytes": 7849
     },
     {
       "path": "release/licenses/jsen.txt",
