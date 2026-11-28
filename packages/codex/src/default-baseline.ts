@@ -79,7 +79,7 @@ async function inspectProvider(source: WritingCatalogSource, entrypointSha256: s
 }
 
 /** Resolve inspected source coverage. This never executes a procedure or supplies missing tool authority. */
-export async function resolveDefaultBaseline(input: DefaultReviewContext, inputCatalog: WritingCatalogEntry[] | null, inputInstallation?: InstallationState): Promise<BaselineResolutionV2> {
+export async function resolveDefaultBaseline(input: DefaultReviewContext, inputCatalog: WritingCatalogEntry[] | null, inputInstallation?: InstallationState, reviewedUserPaths: ReadonlySet<string> = new Set()): Promise<BaselineResolutionV2> {
   const context = snapshot(input), catalog = snapshot(inputCatalog);
   const installation = inputInstallation === undefined ? undefined : snapshot(inputInstallation);
   if (installation) check(validateInstallationState(installation).valid, "Invalid private installation state.");
@@ -143,7 +143,7 @@ export async function resolveDefaultBaseline(input: DefaultReviewContext, inputC
       if (!entry.issues.length && procedureSourceDigest(chosen.procedureId, resources) !== chosen.review.sourceDigest) entry.issues.push("The compatibility review does not bind the current packaged resource closure.");
       const names = new Set(resources.map(file => file.path.split("/")[1]!));
       for (const name of names) {
-        const collisions = catalog?.filter(item => item.name === name) ?? [];
+        const collisions = catalog?.filter(item => item.name === name && !(item.enabled && item.scope === "user" && reviewedUserPaths.has(item.path))) ?? [];
         if (collisions.length > 1) entry.issues.push("A selected packaged skill name is ambiguous in the current catalog.");
         for (const collision of collisions) {
           const owned = installation?.artifacts.find(item => item.path === `.agents/skills/${name}/SKILL.md` && item.ownership === "managed" && item.baseline !== null);

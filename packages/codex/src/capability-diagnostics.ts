@@ -1,3 +1,4 @@
+import { reviewedUserCopies } from "./user-skill-copies.js";
 import { lstat } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, posix } from "node:path";
 import { assertDefaultInputBounds, type DefaultCapabilityId } from "../../contracts/src/default-baseline.js";
@@ -64,6 +65,7 @@ export async function observeCapabilityCatalog(projectRoot: string, requestsInpu
       check(!/[\u0000-\u001f\u007f]/u.test(value.name + value.path));
       return { name: value.name, path: value.path, enabled: value.enabled, scope: value.scope };
     }).sort((a, b) => canonicalJson(a).localeCompare(canonicalJson(b)));
+    const userCopies = await reviewedUserCopies(catalog, transportIdentity.codexHome);
     let projectTrust: CapabilityHostObservation["projectTrust"] = "unknown";
     if (object(config.config.projects)) {
       const matches = Object.entries(config.config.projects).filter(([path]) => path.toLowerCase() === root.toLowerCase());
@@ -79,7 +81,7 @@ export async function observeCapabilityCatalog(projectRoot: string, requestsInpu
       const desired = request.provider ? [{ name: request.provider.source.name, scope: request.provider.source.scope, path: null }] : request.entrypoints.map(value => ({ ...value, scope: "repo" }));
       let providerEntry: CatalogEntry | undefined;
       for (const selected of desired) {
-        const matches = catalog.filter(value => value.name === selected.name);
+        const matches = catalog.filter(value => value.name === selected.name && (request.provider || !(value.scope === "user" && value.enabled && userCopies.has(value.path))));
         if (matches.length === 0) { result.status = "missing"; result.codes.push("provider-not-in-catalog"); break; }
         if (matches.length !== 1) { result.status = "ambiguous"; result.codes.push("provider-catalog-ambiguous"); break; }
         const match = matches[0]!;

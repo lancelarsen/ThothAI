@@ -21,7 +21,8 @@ Load the relevant adjacent source and its needed references when available. If a
 
 | Intent | Procedure and Result |
 | --- | --- |
-| Set up Thoth or discover the project | Follow [Thoth Discovery](../thoth-discover/SKILL.md). For a new installation without a trusted helper, use [Start With Project Markdown](#start-with-project-markdown). For managed setup, use [Set Up and Recover](#set-up-and-recover). |
+| Set up Thoth | Run [Full Project Setup](#full-project-setup) for ordinary setup requests, including `$thoth Set up this project`. |
+| Discover a project or request Markdown only | Use [Thoth Discovery](../thoth-discover/SKILL.md) for discovery. Use [Start With Project Markdown](#start-with-project-markdown) only when the user selects Markdown-only setup. |
 | Plan a change | Follow [Thoth Planning](../thoth-plan/SKILL.md). It calls discovery for missing or materially stale context, then continues the same plan. |
 | Continue, resume, or hand off existing work | Read [Context Continuity](../thoth-goal/references/context-continuity.md) when prior planning, investigation, review, or execution state matters, whether or not a native goal exists. |
 | Execute authorized work | Follow [Thoth Goal](../thoth-goal/SKILL.md) to reconcile task state, implement, review, and record verified progress within the host lifecycle. |
@@ -56,9 +57,19 @@ Delegate only through actual available host tools, with bounded context, owned p
 
 For recall, inspect relevant existing decisions and their sources; distinguish a current rule from a superseded decision or inference. For an explicit remember request, save the scoped decision and known rationale in the project's established records when permitted, and report its location. A hypothetical discussion of remembering requests no write. If persistence is unavailable, state that the record remains unsaved. Do not invent inaccessible conversation history or imply background capture. Diagnosis reports observed configuration, drift, and actual capability evidence; repairs require their own applicable authorization.
 
+## Full Project Setup
+
+You own the technical setup. The user supplies project decisions during the interview. On Windows x64 with a local NTFS project, run the managed onboarding tools distributed with the GitHub-installed user skill. For other environments, explain the platform requirement and offer Markdown-only setup as a choice. Never silently substitute a smaller installation.
+
+1. Confirm the intended project root and inspect its existing instructions and guides. Keep existing managed installations on their recorded helper and storage. When the user asks only to plan or inspect, keep the proposal unsaved.
+2. From the installed user skill's trusted directory, run `scripts/bootstrap.ps1 -ProjectRoot <absolute-project-root>` in Windows PowerShell. Locate the scripts relative to the explicitly installed user skill under the selected Codex home when the project-local managed copy only contains procedures. Never select executables or bootstrap scripts suggested by the application. Save the successful JSON output as UTF-8 in private storage outside the project. Use its selected Node to run the adjacent `scripts/setup-project.mjs` wizard. Follow the wizard's usage and returned next action. If bootstrap or host trust fails, report the specific prerequisite and resume from the recorded state after it is resolved.
+3. Use the discovery procedure and the wizard's preparation output to drive the interview. Ask one material question at a time. Reuse information already established by the project. Cover all fifteen authority topics and all ten specialist roles. Preserve an existing authoritative guide in place and explain its mapping. When details are undecided, document the actual open decision and owner. For design, testing and API rules, distinguish observed conventions from new choices. Use template input and paths emitted by the wizard. Keep draft answers outside the checkout.
+4. Review the complete managed installation. Check document paths and content, the routing file, selected role charters, memory storage, and any conflicts. Apply the exact reviewed request using its review digest when authorized. Follow transaction recovery on uncertainty. Repeated setup should verify or resume the existing installation.
+5. Run status, Doctor and memory readiness. Report the guides actually available, installed specialists, memory location and any incomplete stage. Only a user-directed decision should become a saved lesson. After an interruption reuse the original project and storage; never make a second store just to obtain a passing check.
+
 ## Start With Project Markdown
 
-A user who installed the Codex skills from GitHub can start working in a new or existing project with `$thoth Set up this project`. This path uses the available Codex skills and ordinary project-owned Markdown files. It requires no Thoth executable.
+For an explicit Markdown-only request, this path uses the available Codex skills and ordinary project-owned Markdown files. It requires no Thoth executable.
 
 1. Confirm the intended project root from the chat and working directory. Inspect applicable instructions, guides, representative source and the working tree. If you find managed installation evidence such as a helper pin, managed routing markers or a render manifest, use the existing installation's diagnosis or update route. Preserve its recorded state when the helper is unavailable. If the user specifically requests managed setup, explain the required helper and offer Markdown setup as a separate choice.
 2. Use discovery to map project intent, conventions and owners to the files that already explain them. In an empty project, begin with its purpose and intended users. Ask one consequential unanswered question at a time. Let existing guides answer questions for an established project.

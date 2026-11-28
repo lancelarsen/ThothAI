@@ -1,3 +1,4 @@
+import { reviewedUserCopies } from "./user-skill-copies.js";
 import { resolveWritingBaseline, type WritingReviewContext, type WritingCatalogEntry } from "./writing-baseline.js";
 import type { BaselineResolutionV1 } from "../../contracts/src/baseline.js";
 import { assertDefaultInputBounds, type BaselineResolutionV2 } from "../../contracts/src/default-baseline.js";
@@ -87,12 +88,15 @@ export async function inspectCodexHost(options:HostReviewOptions,transport:Codex
   let configDigest:string|null=null,catalogDigest:string|null=null,routingLocal:FileContent|null=null;
   let projectTrust:CodexHostReview["projectTrust"]="unknown";
   let configResponse:unknown,catalogResponse:unknown;
+  let userCopies = new Set<string>();
   let writingCatalog:WritingCatalogEntry[]|null=null;
   try{configResponse=copy(await transport.request("config/read",{cwd:root,includeLayers:true}));}catch{issues.push("Could not inspect the selected runtime configuration.");}
   try{catalogResponse=copy(await transport.request("skills/list",{cwds:[root],forceReload:true}));}catch{issues.push("Could not refresh the selected runtime skill catalog.");}
   if(catalogResponse!==undefined)try{
     const catalog=normalizeCodexSkillCatalog(catalogResponse,root);writingCatalog=catalog;catalogDigest=digestRecord(catalog);host.skillCatalogReviewed=true;
+    if(options.baseline)userCopies=await reviewedUserCopies(catalog,home);
     for(const item of catalog){
+      if(userCopies.has(item.path)&&item.scope==="user"&&item.enabled)continue;
       if(!IMPLEMENTED_SKILLS.some(name=>name===item.name))continue;
       const expected=`.agents/skills/${item.name}/SKILL.md`;
       const owned=installation?.artifacts.some(file=>file.path===expected&&file.ownership==="managed"&&file.baseline!==null);
@@ -169,7 +173,7 @@ export async function inspectCodexHost(options:HostReviewOptions,transport:Codex
   if(digestRecord(transport.identity)!==digestRecord(identity))issues.push("The runtime transport identity changed during review.");
   const writing=options.writing?await resolveWritingBaseline(options.writing,writingCatalog,installation):undefined;
   if(writing?.status==="needs-review")issues.push(...writing.issues);
-  const baseline=options.baseline?await resolveDefaultBaseline(options.baseline,writingCatalog,installation):undefined;
+  const baseline=options.baseline?await resolveDefaultBaseline(options.baseline,writingCatalog,installation,userCopies):undefined;
   if(baseline?.status==="needs-review")issues.push("Default capability selections require review.",...baseline.issues,...baseline.capabilities.flatMap(item=>item.issues));
   const unsigned={...(writing?{writing}:{}),...(baseline?{baseline}:{}),schemaVersion:baseline?2 as const:1 as const,recordType:"codex-host-review" as const,status:issues.length?"needs-review" as const:"reviewed" as const,transport:identity,projectRoot:root,codexHome:home,routingPath:options.routingPath,configDigest,catalogDigest,projectTrust,instructions:instructions.map(({content,...metadata})=>metadata),rootMarkers,routingLocal,host,issues,limitations:["Evidence applies only to the supplied app-server instance and launch scope, not the current Desktop chat or a future session.","The caller owns transport identity/authenticity, including executable/default-package provenance and the handshake home. Digests compare freshness, not authenticity.","Only explicit trusted working-directory entries are supported; Git/common-worktree trust fallback and native role catalogs require additional host evidence.","Raw configuration, global/ancestor instruction text, and catalog descriptions are not retained. Global instructions are excluded from the project-file byte budget.","The refreshed API catalog can omit host-filtered entries and suppressed system-skill errors; it does not prove implicit invocation or complete installed-file validity.","Other instruction bytes use full file sizes, conservatively reserving capacity before rendering. Recheck this review before preparation; it is not a write lease."]};
   return frozen({...unsigned,digest:digestRecord(unsigned)});
