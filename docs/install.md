@@ -10,24 +10,46 @@ $skill-installer Install all ten sibling skills under skills/ from https://githu
 
 The ten names are `thoth`, `thoth-discover`, `thoth-doctor`, `thoth-goal`, `thoth-humanize`, `thoth-learn`, `thoth-plan`, `thoth-recall`, `thoth-review`, and `thoth-sync`. The main skill uses the other folders for its procedures and references. The built-in installer accepts all ten paths in one invocation. It needs network access to GitHub and Python to run its installer.
 
-## Start in Your Project
+## Set Up a Project
 
-Open your new or existing project in Codex. In a fresh chat, paste:
+Open the project folder in Codex and start a fresh chat:
 
 ```text
-$thoth Set up this project. Read what's here, interview me about what you still need to know, and show me the proposed changes.
+$thoth Set up this project.
 ```
 
-Expect Thoth to identify existing project rules, ask about decisions the files cannot explain, and propose named files and owners. Once you review the proposal, tell it which changes to apply. The [project Markdown workflow](../skills/thoth/SKILL.md#start-with-project-markdown) uses Codex's file tools to establish the working agreements in your project. For later planning, you can start with `$thoth Plan this change` and describe the work.
+Use a local NTFS checkout on 64-bit Windows. Codex needs access to the project and your Codex home, and network access for the first installation. Bootstrap uses the Python 3.9 or newer interpreter available to the Codex skill installer. The first download can exceed 400 MB when portable PowerShell and Git are needed. Subsequent setup runs verify the cached tools. Open the folder as a trusted project in Codex. The helper respects your existing trust settings.
 
-If Codex cannot find `$thoth`, reopen Codex and check its skills list. If a previous installation stopped on an existing folder, ask the installer to compare that folder against your selected revision and install the missing siblings. Keep local edits until you have decided how to reconcile them.
+Codex reads the project before asking questions. For a new project, expect questions about its purpose and users, followed by decisions about design, architecture, testing and workflow where those choices matter. For an existing project, Codex uses the guides and code to answer what it can. You can leave a design or implementation decision open and identify who will make it.
 
-## Use the Managed Windows Helper
+Codex prepares the Windows helper and external project storage. It translates your answers into a review of the actual files, applies the reviewed changes and checks installation status, Doctor and memory readiness. You can ask to see the proposal before any project setup writes if you only want to plan.
 
-The skills can start project discovery and interviews using Codex's own file tools. Managed installation, verified updates, durable learning, and receipt-based recovery use an additional Windows helper. It runs outside your application and keeps its installation state and history in a separate private location.
+| Installed Component | What You Get |
+|---|---|
+| Project guides | Routes for AGENTS, PROJECT, ARCHITECTURE, DESIGN, CONVENTIONS, DEVELOPMENT, TESTING, WORKFLOW, CODEMAP, API, LEARNINGS, ROADMAP, DATA, SECURITY_MODEL and OPERATIONS. Existing guides can serve the same topics under their current names. |
+| Specialists | Ten role charters covering coordination, architecture, design, development, QA, security, documentation, research, Scribe and Gatekeeper. Codex uses the relevant charters when delegating work. |
+| Memory | A persistent project store and supported decision retrieval. Say `Remember this decision` to save a decision. Accessible raw history has its own capture and retention rules. |
+| Helper | A version selected by the installed Thoth skill, kept outside the application. Subsequent chats use the recorded project and storage identity. |
 
-For source-based setup, select a trusted checkout of this repository outside the project. The Windows x64 helper requires local NTFS, Node 24.22.3 or later within major 24, PowerShell 7, and Git. Managed host review requires the pinned Codex CLI 0.171.0 executable identified in the [host review source](../packages/codex/src/host-review.ts). The registry guard builds with .NET SDK 10.0.404 and the Windows x64 reference and apphost packs. Running the guard requires .NET 10.0.15.
+## How Codex Runs Setup
 
-Build the helper with the locked dependencies and build the guard using the [development commands](../DEVELOPMENT.md#runtime-and-setup). Measure the selected helper using its compiled CLI's `helper --json` command. Register the selected helper and tools using the [trusted launcher guide](trusted-invocation-guide.md). Keep the launcher location, binding, project directory, and external storage location available to Codex. The [project lifecycle guide](project-lifecycle-guide.md) covers setup, preview, application, verification, and recovery.
+The installed user skill includes `scripts/bootstrap.ps1` and its Python implementation. If PowerShell script execution is restricted, Codex can invoke the same trusted Python implementation directly with `python -I bootstrap.py --project <absolute-project-path>` from the installed skill's scripts directory. Bootstrap returns the selected Node executable and a private `configFile`. Codex uses those values to run the adjacent `setup-project.mjs`:
 
-When you update the user-level skills, existing projects retain their selected helper and installed baseline. Use Thoth's reviewed project update procedure to adopt core changes in a managed project.
+| Action | Result |
+|---|---|
+| `prepare <configFile>` | Initializes or checks the workspace and returns the interview template and existing project evidence. |
+| `review <configFile> <interviewFile>` | Checks the completed interview against current files and Codex capabilities and returns the proposed changes with a review digest. |
+| `apply <configFile> <reviewDigest>` | Rechecks and applies the reviewed setup, then verifies the guides, charters and memory. |
+| `status <configFile>` | Reports the installation and any transaction that needs attention. |
+
+Codex fills in the paths, writes the interview file outside the project and follows the current operation through completion. The full helper workflow uses ordinary Codex delegation with the installed role charters. Role indexes populate as the roles acquire project knowledge.
+
+## Resume or Troubleshoot
+
+The bootstrap keeps the helper, a per-project binding and private storage under your local application data directory. In a later chat, Codex can run the bootstrap from the installed user skill again for the same folder to locate the binding. The helper checks the project pin before use. For a first check, ask Scribe which project guide was recorded during setup. If you move a managed checkout, identify its existing storage before attempting recovery.
+
+After an interruption, run the same setup request in the same project. Codex should report the existing state and any pending transaction before attempting further writes. If Codex reports a trust issue, open the intended folder and review its trust setting. A changed helper pin or a conflicting existing guide calls for diagnosis before applying changes.
+
+If the skill name is missing in a fresh chat, check the Codex skills list and reopen the app. If a previous skills installation stopped on an existing folder, ask Codex to compare the installed skills with the selected GitHub revision, preserve local edits and bring the set up to date. An older user skill can still offer the earlier Markdown setup until updated.
+
+For the lighter workflow, ask explicitly for Markdown-only setup. For manual diagnosis, see the [development commands](../DEVELOPMENT.md#runtime-and-setup), [trusted launcher guide](trusted-invocation-guide.md) and [project lifecycle guide](project-lifecycle-guide.md).

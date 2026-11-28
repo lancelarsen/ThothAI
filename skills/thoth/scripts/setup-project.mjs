@@ -1,0 +1,257 @@
+import { spawnSync } from 'node:child_process';
+import { createHash, randomUUID } from 'node:crypto';
+import { mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const [action, configFile, argument] = process.argv.slice(2);
+const requireThat = (condition, message) => { if (!condition) throw new Error(message); };
+const json = async file => JSON.parse((await readFile(file, 'utf8')).replace(/^\uFEFF/u, ''));
+const nonempty = value => typeof value === 'string' && value.trim().length > 0;
+const sha = bytes => createHash('sha256').update(bytes).digest('hex');
+const inside = (parent, child) => {
+  const rel = path.relative(parent, child);
+  return !rel || (!rel.startsWith('..' + path.sep) && rel !== '..' && !path.isAbsolute(rel));
+};
+async function putOnce(file, record) {
+  const content = JSON.stringify(record, null, 2);
+  try { await writeFile(file, content, {flag:'wx'}); }
+  catch (error) {
+    if (error.code !== 'EEXIST' || await readFile(file,'utf8') !== content) throw error;
+  }
+}
+
+async function main() {
+  if (action === '--help') return {usage:'Use the bootstrap-selected Node to run this installed skill script with one action and the absolute bootstrap JSON path from outside the project.',
+    prepare:'Initialize or diagnose the project. For new projects, return the external interview directory, current candidates and the interview JSON template.',
+    review:'Supply your completed external interview file as the third argument. summary describes project intent, optional intentSource points to an actual interview event or inspected project guide; without a locator the helper stores a curated, explicitly attributed summary, hostEvidence binds actual delegation capability to an observed source, documents maps every topic to reviewed existing paths or new Markdown content, and procedureReviews describes the actual compatibility review for each packaged default.',
+    apply:'Supply the returned reviewDigest. Keep the original receipt for interruption recovery. The helper rechecks the project and installs the reviewed files before Doctor and managed memory initialization.',
+    status:'Read actual installation and pending transaction identities.',resume:'Supply the original transaction ID. After recovery use prepare to verify the installation and initialize any pending memory.',rollback:'Supply the original transaction ID for an explicitly chosen rollback.'};
+  requireThat(['prepare','review','apply','status','resume','rollback'].includes(action) && configFile,
+    'Usage: setup-project.mjs prepare|review|apply|status|resume|rollback <trusted bootstrap JSON file> [interview file, review digest, or transaction ID]');
+  const c = await json(configFile);
+  for (const key of ['nodeExecutable','helperRoot','entrypoint','powershellExecutable','gitExecutable','codexExecutable','codexHome','projectRoot','storageRoot'])
+    requireThat(path.isAbsolute(c[key]), 'Expected an absolute bootstrap path for ' + key);
+  for (const key of ['projectId','checkoutId']) requireThat(/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/.test(c[key]),'Invalid bootstrap ID ' + key);
+  requireThat(/^[0-9a-f]{64}$/.test(c.pinDigest), 'Missing bootstrap helper pin');
+  requireThat((await realpath(process.execPath)).toLowerCase() === (await realpath(c.nodeExecutable)).toLowerCase(), 'Run using the bootstrap-selected Node executable');
+  const root = await realpath(c.projectRoot);
+  const storage = await realpath(c.storageRoot);
+  for (const external of [configFile,storage,c.helperRoot,c.nodeExecutable,c.codexExecutable,c.gitExecutable,c.powershellExecutable])
+    requireThat(!inside(root, await realpath(external)), 'Bootstrap inputs must live outside the target project');
+  requireThat(!inside(storage, root), 'Storage must be separate from the target project');
+  requireThat(path.resolve(c.entrypoint) === path.join(c.helperRoot,'dist','packages','cli','src','main.js'), 'Unexpected helper entrypoint');
+  const native = ['--native-powershell',c.powershellExecutable,'--native-powershell-sha256',sha(await readFile(c.powershellExecutable)),
+    '--native-git',c.gitExecutable,'--native-git-sha256',sha(await readFile(c.gitExecutable))];
+  if(c.nativePrefix) requireThat(JSON.stringify(c.nativePrefix)===JSON.stringify(native),'The native tools differ from the bootstrap observation.');
+  const records = path.join(storage,'guided-setup',sha(root).slice(0,32));
+  let receiptDirectoryVerified=false;
+  function runHelper(args, input) {
+    const proc = spawnSync(c.nodeExecutable,[c.entrypoint,...native,...args],{
+      cwd:c.helperRoot,encoding:'utf8',input:input === undefined ? undefined : JSON.stringify(input),maxBuffer:48*1024*1024,windowsHide:true,
+    });
+    if (proc.error) throw proc.error;
+    let report;
+    try { report = JSON.parse(proc.stdout); }
+    catch { throw new Error('Helper ' + args[0] + ' failed: '+(proc.stderr || proc.stdout).slice(-3000)); }
+    if (proc.status !== 0 && !(args[0]==='doctor' && report.status==='diagnosed' && report.diagnosis)) {
+      const error = new Error('Helper refused ' + args.slice(0,2).join(' ') + '. Inspect its result before continuing.');
+      error.report = report; if(receiptDirectoryVerified) error.receiptDirectory=records; throw error;
+    }
+    return report;
+  }
+  const binding = runHelper(['helper','--json']);
+  requireThat(binding.pin.digest === c.pinDigest, 'The selected helper differs from the bootstrap pin');
+  const load = async (pkg, name) => import(pathToFileURL(path.join(c.helperRoot,'dist','packages',pkg,'src',name+'.js')));
+  const {canonicalProjectRoot,readArtifact,resolveArtifactPath} = await load('filesystem','project-files');
+  requireThat((await canonicalProjectRoot(root)) === root, 'Noncanonical project directory');
+  const {DOCUMENT_TOPICS,DOCUMENT_OWNERS,AGENT_ROLES} = await load('contracts','index');
+  const {DEFAULT_PROCEDURES,procedureSourceDigest} = await load('contracts','default-baseline');
+  const {digestDiscoveryInventory,digestSetupProposal} = await load('contracts','setup');
+  const {contentOf} = await load('contracts','reconciliation');
+  const {loadCanonicalBundle} = await load('render','index');
+  const args = ['--project',root,'--storage',storage];
+  const host = ['--codex-executable',c.codexExecutable,'--codex-home',c.codexHome];
+  await mkdir(records,{recursive:true});
+  requireThat(await canonicalProjectRoot(records) === records,'Unsafe setup receipt directory');
+  receiptDirectoryVerified=true;
+  const status = () => runHelper(['setup','status',...args,'--json']);
+  const doctor = () => runHelper(['doctor',...args,'--json']);
+  function attached(state) {
+    requireThat(!state.pendingTransactions?.length, 'Pending setup transaction: '+JSON.stringify(state.pendingTransactions)+'. Use status and the original transaction identity.');
+    requireThat(state.status !== 'detached' && state.installation?.projectId === c.projectId && state.installation?.checkoutId === c.checkoutId,
+      'Existing workspace has different IDs or is detached');
+    if(state.installation.installedVersion) requireThat(state.installation.installedHelperPinStatus==='validated' && state.installation.installedHelperPinDigest===c.pinDigest,'The existing installation is bound to a different helper. Recover its original bootstrap selection or use the managed update procedure.');
+    return Boolean(state.installation.installedVersion);
+  }
+  async function finish(state, memorySource) {
+    requireThat(attached(state),'Expected an installed workspace');
+    const health=doctor();
+    const diagnosis=health.diagnosis;
+    const issues=(diagnosis?.findings??[]).filter(item=>!['healthy','preserved'].includes(item.status) || item.code==='project-absent');
+    if (diagnosis?.status!=='healthy' || issues.length) return {status:'repair-needed',installation:state.installation,doctor:diagnosis,issues};
+    const artifact=await readArtifact(root,'.thoth/render-manifest.json');
+    requireThat(artifact,'Managed render manifest is missing.');
+    const manifest=JSON.parse(artifact.bytes.toString('utf8'));
+    for(const topic of DOCUMENT_TOPICS) {
+      const route=manifest.authorities.find(item=>item.topic===topic && ['create','reuse'].includes(item.choice));
+      if(!route || !await readArtifact(root,route.path)) issues.push({topic,code:'required-authority-missing',path:route?.path??null});
+    }
+    for(const role of AGENT_ROLES) {
+      if(!await readArtifact(root,'.thoth/agents/'+role+'/ROLE.md')) issues.push({role,code:'required-charter-missing'});
+    }
+    if(issues.length) return {status:'repair-needed',installation:state.installation,doctor:diagnosis,issues};
+    const checkpoint=path.join(records,'memory-'+artifact.sha256+'.json');
+    let ready=false;
+    try { ready=(await json(checkpoint)).status==='ready'; }
+    catch(error) { if(error.code!=='ENOENT') throw error; }
+    const {initializeMemory}=await import('./setup-memory.mjs');
+    const memory=await initializeMemory({config:{...c,memorySource:ready?undefined:memorySource},runHelper});
+    if(!ready && memory.status==='ready') await putOnce(checkpoint,memory);
+    return {status:'installed',installation:state.installation,doctor:diagnosis.status,memory,authorityCount:DOCUMENT_TOPICS.length,roleCount:AGENT_ROLES.length};
+  }
+  if (action === 'status') return status();
+  if (action === 'resume' || action === 'rollback') {
+    requireThat(nonempty(argument),'Supply the original transaction ID');
+    return runHelper(['setup',action,...args,'--transaction',argument,'--json']);
+  }
+  if (action === 'prepare') {
+    const existing = await readArtifact(root,'.thoth/helper-pin.json');
+    const marker = await readArtifact(root,'.thoth/render-manifest.json');
+    const existingState = existing || marker ? status() :
+      runHelper(['setup','init',...args,'--project-id',c.projectId,'--checkout-id',c.checkoutId,'--json']);
+    if (attached(existingState)) {
+      let memorySource;
+      try { if(marker) memorySource=(await json(path.join(records,'manifest-'+marker.sha256+'.json'))).memorySource; }
+      catch(error) { if (error.code!=='ENOENT') throw error; }
+      return finish(existingState,memorySource);
+    }
+    requireThat(!existing && !marker,'Existing Thoth project markers lack a matching installation. Recover the original external state.');
+    const scan = runHelper(['discover','--project',root,'--json']);
+    const defaults = Object.fromEntries(DOCUMENT_TOPICS.map(topic=>[topic,{path:topic.toUpperCase().replace('-','_')+'.md',content:null}]));
+    return {status:'interview',existingAuthorities:scan.authorities,commands:scan.commands,instructions:scan.instructions,coverage:scan.coverage,
+      interviewFileDirectory:records,template:{summary:'',intentSource:null,hostEvidence:{source:null,summary:''},documents:defaults,
+      procedureReviews:Object.fromEntries(DEFAULT_PROCEDURES.map(p=>[p.capabilityId,'']))},
+      instructions:'Supply project intent and an actual observation of the current host delegation facility. Include genuine source locators when available. Without a locator, review saves each agent-authored summary as a curated input capture under .thoth, with unknown original identity and time. Omit secrets and raw transcripts. Map each topic to its current guide, or draft project-specific Markdown in content for a missing path. Leave content null to preserve existing files. Read the packaged defaults and give each an honest compatibility review based on the interview. Save this JSON outside the project and pass its path to review.'};
+  }
+  if (action === 'apply') {
+    requireThat(/^[a-f0-9]{64}$/.test(argument),'Supply the digest returned by review');
+    const receipt=await json(path.join(records,argument+'.json'));
+    requireThat(receipt.pinDigest === c.pinDigest && receipt.reviewDigest === argument,'Review identity mismatch');
+    const before=status();
+    const memoryPath=path.join(records,'manifest-'+receipt.manifestHash+'.json');
+    let memorySource=receipt.memorySource;
+    try { await writeFile(memoryPath,JSON.stringify({memorySource},null,2),{flag:'wx'}); }
+    catch(error) {
+      if(error.code!=='EEXIST') throw error;
+      memorySource=(await json(memoryPath)).memorySource;
+      requireThat(memorySource.path===receipt.memorySource.path && memorySource.sha256===receipt.memorySource.sha256,'Setup memory intent differs for the reviewed manifest.');
+    }
+    if (attached(before)) {
+      requireThat((await readArtifact(root,'.thoth/render-manifest.json'))?.sha256===receipt.manifestHash,'Installed manifest differs from the reviewed installation.');
+      // A completed apply can precede memory publication if the process was interrupted.
+      requireThat(before.installation.installationDigest && before.installation.projectId === c.projectId,'Unexpected installed workspace');
+      const source=await readArtifact(root,receipt.memorySource.path);
+      requireThat(source?.sha256 === receipt.memorySource.sha256,'Reviewed project authority differs after installation.');
+    } else {
+      runHelper(['setup','apply',...args,...host,'--request-stdin','--expected-review',argument,'--json'],receipt.workflow);
+    }
+    return finish(status(),memorySource);
+  }
+  requireThat(nonempty(argument) && !inside(root,await realpath(argument)),'Supply an external interview file');
+  const interview=await json(argument);
+  const state=status();
+  requireThat(!attached(state),'Project is already installed. Use prepare to verify it.');
+  requireThat(nonempty(interview.summary) && nonempty(interview.hostEvidence?.summary),'Interview summary and observed delegation evidence are required');
+  const {validateInputCapture}=await load('contracts','input-capture');
+  const at=new Date().toISOString();
+  async function captureSummary(key,text) {
+    const id=key+'-'+sha(Buffer.from(text)).slice(0,32);
+    const relative='.thoth/'+id+'.json';
+    const input={schemaVersion:1,recordType:'input-capture',captureId:id,projectId:c.projectId,scopeDirectory:'.',decisionKey:key,text,
+      capturedAt:at,occurredAt:null,origin:'delegated-context',nativeLocator:null,gaps:['Agent-authored summary of accessible context. Original message identity and time are unavailable.']};
+    requireThat(validateInputCapture(input).valid,'Invalid curated setup evidence for '+key);
+    const destination=await resolveArtifactPath(root,relative,{allowMissingLeaf:true});
+    try { await writeFile(destination,JSON.stringify(input,null,2)+'\n',{flag:'wx'}); }
+    catch(error) { if(error.code!=='EEXIST') throw error; }
+    const captured=await readArtifact(root,relative);
+    requireThat(captured,'Could not read curated evidence');
+    const existing=JSON.parse(captured.bytes.toString('utf8'));
+    requireThat(validateInputCapture(existing).valid && Object.keys(input).every(k=>k==='capturedAt'||JSON.stringify(input[k])===JSON.stringify(existing[k])),'Existing capture differs. Keep it and inspect its provenance.');
+    return {kind:'project-file',path:relative,sha256:captured.sha256};
+  }
+  const source=interview.hostEvidence.source ?? await captureSummary('guided-host-inspection',interview.hostEvidence.summary);
+  requireThat(source?.kind==='host-event' || source?.kind==='external-url' && nonempty(source.revision) || source?.kind==='project-file' && !interview.hostEvidence.source,'Supply a real, version-bound host capability source');
+
+  const evidence=[{evidenceId:'host',kind:'inspection',source,observedAt:at,summary:interview.hostEvidence.summary}];
+  let intentSource=interview.intentSource ?? await captureSummary('guided-project-intent',interview.summary);
+  if(intentSource?.kind==='project-file'){
+    const observed=await readArtifact(root,intentSource.path);
+    requireThat(observed && (!intentSource.sha256 || observed.sha256===intentSource.sha256),'The interview authority changed or is unavailable.');
+    intentSource={kind:'project-file',path:intentSource.path,sha256:observed.sha256};
+  }
+  requireThat(intentSource?.kind==='host-event' || intentSource?.kind==='project-file','Supply the actual project intent source in intentSource (host-event or inspected project-file).');
+  evidence.push({evidenceId:'interview',kind:'inspection',source:intentSource,observedAt:at,summary:'The setup agent identifies this source as the basis of the project intent summary.'});
+  const claims=[{id:'setup-intent',decisionKey:'guided-setup',classification:'inferred',summary:interview.summary,confidence:'medium',evidenceIds:['interview']}];
+  const authorities=[], drafts=[], files=new Map();
+  let memorySource;
+  for(const topic of DOCUMENT_TOPICS) {
+    const doc=interview.documents?.[topic];
+    requireThat(doc && nonempty(doc.path) && doc.path.toLowerCase().endsWith('.md'),'Expected Markdown guide for '+topic);
+    if(topic==='agents') requireThat(doc.path==='AGENTS.md','The root routing path must be AGENTS.md');
+    const local=await readArtifact(root,doc.path);
+    const creating=!local, key='authority-'+topic;
+    requireThat(creating ? nonempty(doc.content) : doc.content===null, creating?'Draft required for '+doc.path:'Existing document must be preserved: '+doc.path);
+    let claimId='setup-intent';
+    if(local) {
+      const evidenceId='file-'+topic;
+      evidence.push({evidenceId,kind:'inspection',source:{kind:'project-file',path:doc.path,sha256:local.sha256},observedAt:at,summary:'Existing authority inspected for '+topic});
+      claims.push({id:key,decisionKey:key,classification:'observed',summary:'Reuse the reviewed project authority '+doc.path,confidence:'high',evidenceIds:[evidenceId]});
+      claimId=key;
+    }
+    if(creating) {
+      requireThat(!files.has(doc.path),'Do not generate multiple drafts for a single absent guide');
+      drafts.push({path:doc.path,content:contentOf(Buffer.from(doc.content))});
+    }
+    authorities.push({topic,owner:DOCUMENT_OWNERS[topic],decisionKey:key,choice:creating?'create':'reuse',path:doc.path,claimIds:[claimId],reason:creating?'Seed the missing project guide from the setup interview.':'Preserve the existing authority named during discovery.'});
+    if(!files.has(doc.path) || topic==='agents') files.set(doc.path,{path:doc.path,kind:'document',action:creating?'propose-create':topic==='agents'?'propose-merge':'preserve',ownership:topic==='agents'&&!creating?'mixed':'project',sourceState:creating?'absent':'existing',sourceHash:local?.sha256??null,reason:'Use the reviewed authority and preserve existing project text.'});
+    if(topic==='project') memorySource={path:doc.path,sha256:local?.sha256??sha(Buffer.from(doc.content)),capturedAt:at};
+  }
+  const roles=AGENT_ROLES.map(role=>({role,status:'selected',claimIds:['setup-intent'],reason:'Provide the '+role+' charter for applicable project tasks.'}));
+  const bindings=AGENT_ROLES.map(role=>({role,capabilityId:role==='coordinator'?'host-delegation':'specialist-'+role,required:true,
+    provider:{id:'codex-'+role,kind:'host',name:'Codex delegated '+role,source,version:null,applicability:'applicable',compatibility:'compatible',availability:'available',configuration:'not-required',exercise:'not-run',evidenceIds:['host']},
+    fallback:null,fallbackLimitations:null,reason:'The observed delegation facility can supply the selected responsibility using its charter.'}));
+  const workflows=[{action:'project-coordination',owner:'thoth',providerId:'codex-coordinator',thothAutomaticTrigger:false,claimIds:['setup-intent'],reason:'Use Thoth coordination when requested and preserve existing project process.'}];
+  const scan=runHelper(['discover','--project',root,'--json']);
+  const assessment={schemaVersion:1,recordType:'setup-assessment',assessmentId:'guided-setup',projectId:c.projectId,scopeDirectory:'.',projectRoot:scan.projectRoot,inventoryDigest:digestDiscoveryInventory(scan),recordedAt:at,
+    evidence,claims,conflicts:[],reviewedAnswers:[],questions:[],authorities,roles,bindings,workflows,files:[...files.values()],limitations:['Interview content is an agent-authored synthesis. Deployment, tool execution and raw transcript coverage require separate evidence.']};
+  const setup={schemaVersion:1,recordType:'setup-request',assessment,answers:[]};
+  const proposal=runHelper(['propose','--project',root,'--request-stdin','--json'],setup);
+  requireThat(proposal.status==='ready','Unresolved setup proposal: '+JSON.stringify(proposal.issues));
+  const bundle=await loadCanonicalBundle();
+  const capabilities=DEFAULT_PROCEDURES.map(p=>{
+    const summary=interview.procedureReviews?.[p.capabilityId];
+    requireThat(nonempty(summary),'Review packaged procedure '+p.capabilityId);
+    const resources=p.requiredPaths.map(file=>({path:file,sha256:bundle.files.find(b=>b.path===file).content.sha256}));
+    return {capabilityId:p.capabilityId,selection:{selection:'procedure',procedureId:p.procedureId,review:{proposalDigest:digestSetupProposal(proposal),sourceDigest:procedureSourceDigest(p.procedureId,resources),status:'compatible',summary}}};
+  });
+  const workflow={schemaVersion:4,recordType:'setup-workflow-request',setup,taskId:'guided-setup',routingPath:'AGENTS.md',roleMode:'delegated',documents:drafts,baseline:{schemaVersion:2,profile:'thoth-defaults',revision:2,capabilities}};
+  const review=runHelper(['setup','review',...args,...host,'--request-stdin','--json'],workflow);
+  requireThat(review.status==='reviewed' && /^[a-f0-9]{64}$/.test(review.reviewDigest),'Setup review was ineligible');
+  const manifestHash=review.preview.artifacts.find(item=>item.path==='.thoth/render-manifest.json')?.incoming?.sha256;
+  requireThat(/^[a-f0-9]{64}$/.test(manifestHash),'Expected the reviewed managed manifest.');
+  await putOnce(path.join(records,review.reviewDigest+'.json'),{pinDigest:c.pinDigest,reviewDigest:review.reviewDigest,manifestHash,workflow,memorySource});
+  const previewPath=path.join(records,review.reviewDigest+'-preview.json');
+  await putOnce(previewPath,review.preview);
+  return {status:'reviewed', reviewDigest:review.reviewDigest, previewPath, changes:review.preview.artifacts.map(({path,action,ownership,conflict})=>({path,action,ownership,...(conflict?{conflict}: {})})), roles:AGENT_ROLES,authorities:authorities.map(({topic,path,choice})=>({topic,path,choice})), memorySource};
+}
+try {const result=await main(); console.log(JSON.stringify(result,null,2)); if(result.status==='repair-needed') process.exitCode=1;}
+catch(error) {
+  let details=error.report, receipt;
+  if(details && error.receiptDirectory) {
+    receipt=path.join(error.receiptDirectory,'failed-'+randomUUID()+'.json');
+    try { await putOnce(receipt,details); details={status:details.status,errors:details.errors,issues:details.proposal?.issues,renderIssues:details.rendered?.issues,hostIssues:details.hostReview?.issues,transactionId:details.transactionId,pendingTransactions:details.pendingTransactions}; }
+    catch { receipt=undefined; }
+  }
+  console.error(JSON.stringify({status:'failed',error:error.message,helper:details,receipt},null,2)); process.exitCode=1;
+}

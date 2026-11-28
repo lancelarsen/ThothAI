@@ -1,6 +1,6 @@
 # Set Up, Update and Detach a Project
 
-Owner: Coordinator. This guide covers the private Windows/local NTFS workflow. It assumes an operator has selected trusted tools and authorized the intended project change. It does not install a public package, grant Codex project trust or prove that installed skills run automatically.
+Owner: Coordinator. The [guided setup](install.md) selects the helper and prepares the managed installation on Windows x64 with local NTFS. This guide describes the underlying operations for operators diagnosing or recovering an installation.
 
 Use this guide for the operation sequence; use the linked contracts for full request schemas. Examples contain placeholders, not ready-to-run credentials, paths or hashes. Retained pilot examples near the end are observations, not inputs to copy into another checkout.
 
@@ -39,7 +39,7 @@ Within the authorized setup, initialize the new binding before taking the final 
 
 Require `initialized` and no pending transaction. This creates controls/private state, not guides or skills. Refresh inventory after initialization so the request describes the current project.
 
-Have the agent prepare a complete setup workflow JSON outside the checkout, using [discovery records](../skills/thoth-discover/references/records.md) and the [setup workflow contract](../packages/contracts/src/setup-workflow.ts). There is no generic one-command interview-to-install wizard in this guide. The request needs real evidence and decisions; do not fabricate an inventory digest or copy a test factory's host identity.
+Have the agent prepare a complete setup workflow JSON outside the checkout, using [discovery records](../skills/thoth-discover/references/records.md) and the [setup workflow contract](../packages/contracts/src/setup-workflow.ts). The guided setup wizard prepares this request from the project interview. The request needs real evidence and decisions; do not fabricate an inventory digest or copy a test factory's host identity.
 
 For requested independent specialists, the outer request is version 4:
 

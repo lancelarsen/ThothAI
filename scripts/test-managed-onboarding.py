@@ -1,0 +1,146 @@
+"""Exercise managed setup from installed skills in two disposable Windows projects.
+
+Python 3.11+, Windows x64. Pass --ref and --installer to test a public GitHub
+revision, or --skills to test the candidate skill tree before publication.
+Use --cache to reuse an existing verified bootstrap cache. Only the disposable
+Codex home below receives project trust. Interview and host evidence in this
+harness are explicit fixture inputs. No live account or model call is needed.
+"""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+
+
+def check(command, cwd, env, *, output=None, expect_success=True):
+    result = subprocess.run([str(value) for value in command], cwd=cwd, env=env,
+                            capture_output=True, text=True, encoding="utf-8", timeout=900)
+    if output:
+        output.write_text(result.stdout, encoding="utf-8")
+        output.with_suffix(".stderr").write_text(result.stderr, encoding="utf-8")
+    if expect_success != (result.returncode == 0):
+        raise RuntimeError(f"{command[0]} exited {result.returncode}: {(result.stderr or result.stdout)[-1800:]}")
+    return result.stdout
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def exercise(project, env, assets, cache, existing):
+    project.mkdir()
+    existing_readme = "Garden Journal helps a home gardener track plantings. These notes predate Thoth.\n"
+    if existing:
+        (project / "README.md").write_text(existing_readme, encoding="utf-8")
+    reports = project.parent / (project.name + "-reports")
+    reports.mkdir()
+    config_path = reports / "bootstrap.json"
+    config = json.loads(check([sys.executable, "-I", assets / "bootstrap.py", "--project", project, "--cache", cache],
+                              project, env, output=config_path))
+    config_path = Path(config["configFile"])
+    if Path(config["storageRoot"]).is_relative_to(project):
+        raise AssertionError("Memory storage escaped its external boundary")
+    def wizard(action, extra=(), suffix="", success=True):
+        raw = check([config["nodeExecutable"], assets / "setup-project.mjs", action, config_path, *extra],
+                    project, env, output=reports / (action + suffix + ".json"), expect_success=success)
+        return json.loads(raw) if success else None
+    plan = wizard("prepare")
+    assert plan["status"] == "interview"
+    interview = plan["template"]
+    interview["summary"] = "Synthetic onboarding test for a garden journal, used by a home gardener."
+    interview["intentSource"] = {"kind": "project-file", "path": "README.md"} if existing else None
+    interview["hostEvidence"] = {
+        "source": None,
+        "summary": "Test-supplied delegation capability for fixture review. No model turn is requested."}
+    for topic, guide in interview["documents"].items():
+        if existing and topic == "project":
+            guide.update(path="README.md", content=None)
+        else:
+            title = topic.replace("-", " ").title()
+            guide["content"] = f"# {title}\n\nSmoke fixture for the garden journal's {topic} guide.\n"
+    for capability in interview["procedureReviews"]:
+        interview["procedureReviews"][capability] = f"Fixture review selects packaged {capability} for the garden journal."
+    answer = reports / "interview.json"
+    answer.write_text(json.dumps(interview), encoding="utf-8")
+    reviewed = wizard("review", [answer])
+    assert reviewed["status"] == "reviewed" and len(reviewed["roles"]) == 10
+    wizard("apply", ["0" * 64], "-unissued", False)
+    assert not (project / ".thoth" / "render-manifest.json").exists()
+    if existing:
+        existing_readme += "The owner added this line after setup review.\n"
+        (project / "README.md").write_text(existing_readme, encoding="utf-8")
+        wizard("apply", [reviewed["reviewDigest"]], "-stale", False)
+        assert not (project / ".thoth" / "render-manifest.json").exists()
+        assert (project / "README.md").read_text(encoding="utf-8") == existing_readme
+        reviewed = wizard("review", [answer], "-refreshed")
+    installed = wizard("apply", [reviewed["reviewDigest"]])
+    assert installed["status"] == "installed" and installed["memory"]["status"] == "ready"
+    seed_hash = installed["memory"]["sha256"]
+    manifest_path = project / ".thoth" / "render-manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert len(manifest["authorities"]) == 15
+    for guide in manifest["authorities"]:
+        assert (project / guide["path"]).is_file(), guide["path"]
+    assert len(list((project / ".thoth" / "agents").glob("*/ROLE.md"))) == 10
+    record_id = installed["memory"]["recordId"]
+    lesson = project / ".thoth" / "memory" / "lessons" / "scribe" / (record_id + ".md")
+    assert digest(lesson) == seed_hash
+    for index in [project / "LEARNINGS.md", project / ".thoth" / "agents" / "scribe" / "LEARNINGS.md"]:
+        assert record_id in index.read_text(encoding="utf-8")
+    if existing:
+        assert (project / "README.md").read_text(encoding="utf-8") == existing_readme
+    def snapshot():
+        return {file.relative_to(project): digest(file) for file in project.rglob("*") if file.is_file()}
+    before = snapshot()
+    repeat = wizard("prepare", suffix="-repeat")
+    assert repeat["status"] == "installed" and repeat["memory"]["status"] in ("readable", "ready")
+    assert before == snapshot(), "Repeat setup changed project files"
+    print(f"{project.name}: 15 authority topics, ten charters, saved and recalled Scribe record, preserved repeat.", flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--ref", help="Published GitHub commit")
+    mode.add_argument("--skills", type=Path, help="Candidate skills directory")
+    parser.add_argument("--installer", type=Path, help="Codex install-skill-from-github.py for --ref")
+    parser.add_argument("--cache", type=Path, help="Optional verified bootstrap cache outside all fixtures")
+    parser.add_argument("--parent", type=Path, help="Parent for saved smoke evidence")
+    opt = parser.parse_args()
+    if opt.ref and not opt.installer:
+        parser.error("--ref requires --installer")
+    base = Path(tempfile.mkdtemp(dir=opt.parent, prefix="thoth-managed-qa-")).resolve()
+    print("Smoke evidence:", base, flush=True)
+    home = base / "codex"
+    home.mkdir()
+    projects = [base / "empty project", base / "existing project"]
+    # This authorizes only our test projects in this isolated test home.
+    trust = "".join(f"[projects.{json.dumps(str(project))}]\ntrust_level='trusted'\n" for project in projects)
+    (home / "config.toml").write_text(trust, encoding="utf-8")
+    env = {key: value for key, value in os.environ.items() if key.upper() not in
+           {"CODEX_HOME", "GH_TOKEN", "GITHUB_TOKEN", "OPENAI_API_KEY"}}
+    env["CODEX_HOME"] = str(home)
+    if opt.ref:
+        names = sorted(p.parent.name for p in (Path(__file__).resolve().parents[1] / "skills").glob("*/SKILL.md"))
+        check([sys.executable, opt.installer.resolve(), "--repo", "lancelarsen/ThothAI", "--ref", opt.ref,
+               "--method", "download", "--path", *["skills/" + name for name in names]], base, env)
+    else:
+        shutil.copytree(opt.skills.resolve(), home / "skills")
+        # Mirror the GitHub archive for a candidate checkout: this repository's
+        # Git attributes store text with LF, including PowerShell source.
+        for file in (home / "skills").rglob("*"):
+            if file.is_file() and file.suffix.lower() in {".md", ".txt", ".ps1", ".py", ".mjs"}:
+                file.write_bytes(file.read_bytes().replace(b"\r\n", b"\n"))
+    assert len(list((home / "skills").glob("*/SKILL.md"))) == 10
+    assets = home / "skills" / "thoth" / "scripts"
+    for existing, project in enumerate(projects):
+        exercise(project, env, assets, (opt.cache or base / "cache").resolve(), existing)
+
+
+if __name__ == "__main__":
+    main()
