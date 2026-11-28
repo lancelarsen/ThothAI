@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, realpath, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -84,6 +84,68 @@ async function main() {
     if(state.installation.installedVersion) requireThat(state.installation.installedHelperPinStatus==='validated' && state.installation.installedHelperPinDigest===c.pinDigest,'The existing installation is bound to a different helper. Recover its original bootstrap selection or use the managed update procedure.');
     return Boolean(state.installation.installedVersion);
   }
+  const maybeJson=async file=>{
+    try { return await json(file); }
+    catch(error) { if(error.code==='ENOENT') return null; throw error; }
+  };
+  // A manifest describes routing. Multiple reviews can share that exact routing while
+  // preserving different user-owned guide bytes. Only a committed transaction selects a review.
+  async function committedIntent(state, marker) {
+    const tx=state.installation.lastTransactionId;
+    requireThat(/^[a-zA-Z0-9-]{1,128}$/.test(tx),'Invalid installed transaction identity.');
+    const identity=path.join(records,'transaction-'+tx+'.json');
+    const saved=await maybeJson(identity);
+    if(saved) {
+      requireThat(saved.manifestHash===marker?.sha256,'Recorded transaction manifest differs from the installed manifest.');
+      return saved;
+    }
+    const {consumeNativeLaunchPrefix}=await load('filesystem','launch-context');
+    await consumeNativeLaunchPrefix(native);
+    const {openWindowsWorkspace}=await load('transactions','windows-workspace');
+    const {digestRecord}=await load('contracts','reconciliation');
+    const ws=await openWindowsWorkspace({projectRoot:root,storageRoot:storage,projectId:c.projectId,checkoutId:c.checkoutId,creationPolicy:'existing-only'});
+    let taskId,planDigest;
+    try {
+      await ws.withExclusiveLock(async()=>{
+        requireThat(!(await ws.pendingTransactions()).length,'A pending transaction requires recovery.');
+        const current=await ws.readInstallation();
+        requireThat(current.lastTransactionId===tx,'The installed transaction changed during recovery.');
+        const journal=await ws.loadTransaction(tx);
+        requireThat(journal.coreDigest===digestRecord(journal.core) && journal.core.transactionId===tx,
+          'The installed transaction receipt is invalid.');
+        taskId=journal.core.plan.taskId;
+        planDigest=journal.core.planDigest;
+      });
+    } finally { await ws.close(); }
+    const reviewFile=async digest=>{
+      requireThat(/^[0-9a-f]{64}$/.test(digest),'Invalid stored review digest.');
+      return json(path.join(records,digest+'.json'));
+    };
+    let receipt;
+    if(/^guided-setup-[0-9a-f-]{36}$/.test(taskId)) {
+      const pending=await json(path.join(records,'intent-'+taskId+'.json'));
+      receipt=await reviewFile(pending.reviewDigest);
+      requireThat(receipt.workflow.taskId===taskId && receipt.planDigest===planDigest && receipt.manifestHash===marker?.sha256,
+        'The reviewed intent differs from the installed transaction.');
+    } else if(taskId==='guided-setup' && marker) {
+      // Compatibility for already-issued reviews with the old shared task ID.
+      const candidates=[];
+      for(const name of await readdir(records)) {
+        if(!/^[0-9a-f]{64}-preview\.json$/.test(name)) continue;
+        const preview=await json(path.join(records,name));
+        if(preview.planDigest!==planDigest) continue;
+        const old=await reviewFile(name.slice(0,64));
+        if(old.manifestHash!==marker.sha256 || old.workflow.taskId!==taskId) continue;
+        const inspected=await readArtifact(root,old.memorySource.path);
+        if(inspected?.sha256===old.memorySource.sha256) candidates.push(old);
+      }
+      if(candidates.length!==1) throw new Error('The legacy guided setup has no unique review matching its committed transaction and project authority. Retain original receipts and recover its decision source before seeding memory.');
+      receipt=candidates[0];
+    } else return null;
+    const record={reviewDigest:receipt.reviewDigest,manifestHash:receipt.manifestHash,memorySource:receipt.memorySource};
+    await putOnce(identity,record);
+    return record;
+  }
   async function finish(state, memorySource) {
     requireThat(attached(state),'Expected an installed workspace');
     const health=doctor();
@@ -121,10 +183,10 @@ async function main() {
     const existingState = existing || marker ? status() :
       runHelper(['setup','init',...args,'--project-id',c.projectId,'--checkout-id',c.checkoutId,'--json']);
     if (attached(existingState)) {
-      let memorySource;
-      try { if(marker) memorySource=(await json(path.join(records,'manifest-'+marker.sha256+'.json'))).memorySource; }
-      catch(error) { if (error.code!=='ENOENT') throw error; }
-      return finish(existingState,memorySource);
+      // A verified pre-upgrade memory checkpoint needs only readback on repeat.
+      const ready=marker && await maybeJson(path.join(records,'memory-'+marker.sha256+'.json'));
+      const intent=ready?.status==='ready' ? null : await committedIntent(existingState,marker);
+      return finish(existingState,intent?.memorySource);
     }
     requireThat(!existing && !marker,'Existing Thoth project markers lack a matching installation. Recover the original external state.');
     const scan = runHelper(['discover','--project',root,'--json']);
@@ -139,24 +201,18 @@ async function main() {
     const receipt=await json(path.join(records,argument+'.json'));
     requireThat(receipt.pinDigest === c.pinDigest && receipt.reviewDigest === argument,'Review identity mismatch');
     const before=status();
-    const memoryPath=path.join(records,'manifest-'+receipt.manifestHash+'.json');
-    let memorySource=receipt.memorySource;
-    try { await writeFile(memoryPath,JSON.stringify({memorySource},null,2),{flag:'wx'}); }
-    catch(error) {
-      if(error.code!=='EEXIST') throw error;
-      memorySource=(await json(memoryPath)).memorySource;
-      requireThat(memorySource.path===receipt.memorySource.path && memorySource.sha256===receipt.memorySource.sha256,'Setup memory intent differs for the reviewed manifest.');
+    let after=before;
+    if (!attached(before)) {
+      if(receipt.planDigest) await putOnce(path.join(records,'intent-'+receipt.workflow.taskId+'.json'),{reviewDigest:argument});
+      const applied=runHelper(['setup','apply',...args,...host,'--request-stdin','--expected-review',argument,'--json'],receipt.workflow);
+      after=status();
+      requireThat(attached(after) && applied.status==='applied' && applied.reviewDigest===argument && applied.transactionId===after.installation.lastTransactionId,
+        'The completed apply does not match the current installed transaction. Inspect its original receipt.');
+      await putOnce(path.join(records,'transaction-'+applied.transactionId+'.json'),{reviewDigest:argument,manifestHash:receipt.manifestHash,memorySource:receipt.memorySource});
     }
-    if (attached(before)) {
-      requireThat((await readArtifact(root,'.thoth/render-manifest.json'))?.sha256===receipt.manifestHash,'Installed manifest differs from the reviewed installation.');
-      // A completed apply can precede memory publication if the process was interrupted.
-      requireThat(before.installation.installationDigest && before.installation.projectId === c.projectId,'Unexpected installed workspace');
-      const source=await readArtifact(root,receipt.memorySource.path);
-      requireThat(source?.sha256 === receipt.memorySource.sha256,'Reviewed project authority differs after installation.');
-    } else {
-      runHelper(['setup','apply',...args,...host,'--request-stdin','--expected-review',argument,'--json'],receipt.workflow);
-    }
-    return finish(status(),memorySource);
+    const intent=await committedIntent(after,await readArtifact(root,'.thoth/render-manifest.json'));
+    requireThat(intent?.reviewDigest===argument,'This review did not produce the installed transaction.');
+    return finish(after,intent.memorySource);
   }
   requireThat(nonempty(argument) && !inside(root,await realpath(argument)),'Supply an external interview file');
   const interview=await json(argument);
@@ -235,12 +291,12 @@ async function main() {
     const resources=p.requiredPaths.map(file=>({path:file,sha256:bundle.files.find(b=>b.path===file).content.sha256}));
     return {capabilityId:p.capabilityId,selection:{selection:'procedure',procedureId:p.procedureId,review:{proposalDigest:digestSetupProposal(proposal),sourceDigest:procedureSourceDigest(p.procedureId,resources),status:'compatible',summary}}};
   });
-  const workflow={schemaVersion:4,recordType:'setup-workflow-request',setup,taskId:'guided-setup',routingPath:'AGENTS.md',roleMode:'delegated',documents:drafts,baseline:{schemaVersion:2,profile:'thoth-defaults',revision:2,capabilities}};
+  const workflow={schemaVersion:4,recordType:'setup-workflow-request',setup,taskId:'guided-setup-'+randomUUID(),routingPath:'AGENTS.md',roleMode:'delegated',documents:drafts,baseline:{schemaVersion:2,profile:'thoth-defaults',revision:2,capabilities}};
   const review=runHelper(['setup','review',...args,...host,'--request-stdin','--json'],workflow);
   requireThat(review.status==='reviewed' && /^[a-f0-9]{64}$/.test(review.reviewDigest),'Setup review was ineligible');
   const manifestHash=review.preview.artifacts.find(item=>item.path==='.thoth/render-manifest.json')?.incoming?.sha256;
   requireThat(/^[a-f0-9]{64}$/.test(manifestHash),'Expected the reviewed managed manifest.');
-  await putOnce(path.join(records,review.reviewDigest+'.json'),{pinDigest:c.pinDigest,reviewDigest:review.reviewDigest,manifestHash,workflow,memorySource});
+  await putOnce(path.join(records,review.reviewDigest+'.json'),{pinDigest:c.pinDigest,reviewDigest:review.reviewDigest,planDigest:review.preview.planDigest,manifestHash,workflow,memorySource});
   const previewPath=path.join(records,review.reviewDigest+'-preview.json');
   await putOnce(previewPath,review.preview);
   return {status:'reviewed', reviewDigest:review.reviewDigest, previewPath, changes:review.preview.artifacts.map(({path,action,ownership,conflict})=>({path,action,ownership,...(conflict?{conflict}: {})})), roles:AGENT_ROLES,authorities:authorities.map(({topic,path,choice})=>({topic,path,choice})), memorySource};
