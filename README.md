@@ -8,13 +8,23 @@ Our goal is to bring that support to **any project, existing or new**, wherever 
 
 ## Start With One Command
 
-After [installing Thoth in Codex](#install-in-codex), open your project and enter this in a fresh chat:
+First, install Thoth once. Open Codex and paste this request into a chat:
+
+```text
+$skill-installer Install all ten Thoth skills from https://github.com/lancelarsen/ThothAI on main. Install every skills/thoth* directory together, including skills/thoth itself.
+```
+
+Then open your project in Codex and enter this in a fresh chat:
 
 ```text
 $thoth Set up this project.
 ```
 
 That command starts guided setup. Thoth reads what is already there, asks about decisions it cannot infer, and prepares the project guides, specialist roles, and memory. For an existing project, it preserves and maps your established guidance. For a new project, it helps you define how the team will work. Codex reviews the proposed changes, applies the authorized setup, and checks the result.
+
+The [installation guide](docs/install.md) covers prerequisites, permissions, and recovery. Thoth runs during development and does not add an AI service or runtime dependency to your application.
+
+For a first task, try `$thoth Plan a small change using this project's conventions.`
 
 ## Put Project Knowledge to Work
 
@@ -70,18 +80,6 @@ When requirements change, decisions can be corrected, superseded, withdrawn, or 
 Thoth's records connect assignments and specialist findings to reviewed source state, verification evidence, and handoffs. Setup and update operations retain receipts for diagnosis and recovery. Missing evidence and capture gaps remain visible.
 
 A local activity view that brings task records together is also under development. Complete automatic conversation capture and universal host-enforced review gates are not established capabilities. See [capabilities and evidence](docs/capabilities.md) for what has been demonstrated and what remains open.
-
-## Install in Codex
-
-Open Codex and paste this request into a chat:
-
-```text
-$skill-installer Install all ten Thoth skills from https://github.com/lancelarsen/ThothAI on main. Install every skills/thoth* directory together, including skills/thoth itself.
-```
-
-Then use the setup command above. The [installation guide](docs/install.md) covers prerequisites, permissions, and recovery. Thoth runs during development and does not add an AI service or runtime dependency to your application.
-
-For a first task, try `$thoth Plan a small change using this project's conventions.`
 
 ## License
 
