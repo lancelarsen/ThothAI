@@ -18,6 +18,8 @@ Establish the outcome and unresolved decisions. When planning lacks usable conte
 
 Assign only needed specialists. Give each the objective, acceptance criteria, source state, relevant contracts, dependencies, allowed tools, owned paths, expected evidence, and stopping condition. Serialize shared-file writes and staging. Relay specialists' actual updates with accurate attribution; label a sequential role pass without claiming independent review.
 
+Apply the focused context procedure in the shared Specialist Coordination reference supplied with thoth-goal. Select relevant approved decisions, rejected or superseded alternatives, and open questions with their sources. Resolve specialists' missing-context requests before dependent work proceeds. Keep inherited host history and actual context limits explicit.
+
 ## Skills and Tools
 
 Thoth supplies source procedures for the `thoth` router, `thoth-discover`, `thoth-plan`, `thoth-goal`, `thoth-review`, `thoth-doctor`, `thoth-learn`, and `thoth-recall`; verify their resolved location and required capabilities before use. Source availability does not establish installation or exercised host routing. Use the available `thoth-sync` source for reviewed updates through a selected compatible helper; verify actual installation and runtime evidence before claiming an update works. Check the supported learning lifecycle before claiming record removal, full capture, or index integration. Do not claim to invoke an absent skill or activate a native plan/goal through prose. Use an explicitly scoped host procedure where sufficient and report missing capabilities.

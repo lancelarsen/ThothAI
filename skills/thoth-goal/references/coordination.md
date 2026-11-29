@@ -14,6 +14,24 @@ Relay a meaningful received specialist update or finding under that role label, 
 
 Record the actual dispatch identity when available. Generated activity titles, capitalization, unique-name constraints, and tool-visible labels may be outside the assistant's control; report a relevant limit without claiming to have renamed the host activity. Labels alone do not prove execution. Follow the installed delegation policy; unavailable required delegation does not authorize silent substitution with a role pass.
 
+## Focus the Specialist's Context
+
+Before every dispatch, prepare a concise assignment using the relevant project sources. Scale it to the task; a small review needs no additional record or helper call. Include:
+
+- The objective, acceptance criteria, owned paths, dependencies, and stopping condition.
+- The applicable role charter, authoritative guides, and exact source files or sections to inspect.
+- Current approved decisions that constrain this assignment, with their source references.
+- Relevant rejected or superseded alternatives and the recorded reasons, clearly labeled as history rather than current instructions.
+- Open questions, assumptions, conflicting evidence, and missing context that could affect the result.
+
+Do not copy the entire project history into the assignment. Link to supporting records and include enough rationale to avoid repeating a settled debate. Do not invent a rejection reason or turn an assumption into an approved decision. Current user direction and project authorities take precedence over historical summaries; surface unresolved conflicts before dependent work.
+
+For example, Designer needs the approved layout and existing UI reference; QA needs the final change, acceptance criteria, and verification limits; Scribe needs the decision, rationale, source, and any superseded record. Select context for the actual assignment rather than using a fixed packet for every role.
+
+Tell the specialist to inspect missing sources within its authorized read scope and ask Coordinator for context it cannot obtain. The request should identify what is missing and which conclusion or action depends on it. Continue independent work where possible; keep dependent work unresolved until the gap is answered. Coordinator supplies a sourced clarification or seeks the user's decision when needed, then updates the existing task handoff if the answer changes shared context.
+
+This is an assignment procedure, not a context-isolation mechanism. The host may still supply inherited conversation history. Use a narrower context option only when actually supported and suitable; report the observed behavior without claiming that a focused brief removes inherited history or changes permissions.
+
 ## Prepare the Assignment
 
 Inspect the existing task and current sources. Record a version 1 `task-brief` with project/checkout/task identities, objective, reported entry procedure and mode, source snapshot, authoritative references, acceptance criteria with accountable roles, selected dispatches, capability observations, and evidence. A snapshot contains normalized project-relative file paths with SHA-256 bytes, or null for an observed absent file, plus the canonical snapshot digest.
