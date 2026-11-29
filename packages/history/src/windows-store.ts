@@ -1,5 +1,6 @@
 import { canonicalProjectRoot } from "../../filesystem/src/project-files.js";
-import { WindowsBridge,createWindowsBridge } from "../../filesystem/src/windows-bridge.js";
+import { NativeBridge } from "../../filesystem/src/native-bridge.js";
+import { createNativeBridge } from "../../filesystem/src/platform-bridge.js";
 import { readTransactionBinding } from "../../transactions/src/store.js";
 import type { InstallationState } from "../../contracts/src/installation.js";
 import { contentOf } from "../../contracts/src/reconciliation.js";
@@ -9,7 +10,7 @@ interface NativeSnapshot {identity:string;sha256:string;contentBase64:string;sec
 export interface ArchiveNativeBinding {storageRoot:string;storageRootIdentity:string;vaultIdentity:string;parentGuard:boolean}
 export type HistoryCheckpoint=(name:"staged"|"published",file:string)=>Promise<void>;
 export async function openHistoryStore(storageRoot:string,options:{projectRoot?:string;projectId:string;checkoutId?:string;initialize?:boolean;checkpoint?:HistoryCheckpoint;assertInstallation?:(value:InstallationState)=>void}){
-  const container=await canonicalProjectRoot(storageRoot),bridge=await createWindowsBridge();let native:ArchiveNativeBinding,rootIdentity:string|null=null,verifyInstallation:(()=>void)|undefined;
+  const container=await canonicalProjectRoot(storageRoot),bridge=await createNativeBridge();let native:ArchiveNativeBinding,rootIdentity:string|null=null,verifyInstallation:(()=>void)|undefined;
   try{
     if(options.projectRoot){
       const root=await canonicalProjectRoot(options.projectRoot);

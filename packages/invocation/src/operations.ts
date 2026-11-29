@@ -31,6 +31,6 @@ export function classifyOperation(input:readonly string[],association:Associatio
  return Object.freeze({family,destinations:Object.freeze(destinations),projectRoot,storageRoot,hostMode,hostExecutable:hostMode==='codex-local'&&!values.help?values['codex-executable'] as string:null});
 }
 export function assertNonoverlap(destinations:readonly string[],protectedRoots:readonly string[]):void{
- const contains=(a:string,b:string)=>{const part=relative(a.toLowerCase(),b.toLowerCase());return part===''||!isAbsolute(part)&&part!=='..'&&!part.startsWith(`..${sep}`);};
+ const contains=(a:string,b:string)=>{const part=relative(process.platform==='win32'?a.toLowerCase():a,process.platform==='win32'?b.toLowerCase():b);return part===''||!isAbsolute(part)&&part!=='..'&&!part.startsWith(`..${sep}`);};
  for(const destination of destinations)for(const root of protectedRoots)requireInvocation(!contains(destination,root)&&!contains(root,destination),'protected-destination-overlap');
 }

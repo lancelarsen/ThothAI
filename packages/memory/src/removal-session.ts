@@ -1,5 +1,6 @@
 import { canonicalProjectRoot } from "../../filesystem/src/project-files.js";
-import { WindowsBridge,createWindowsBridge } from "../../filesystem/src/windows-bridge.js";
+import { NativeBridge } from "../../filesystem/src/native-bridge.js";
+import { createNativeBridge } from "../../filesystem/src/platform-bridge.js";
 import { readTransactionBinding } from "../../transactions/src/store.js";
 import { indexAssert } from "../../contracts/src/learning-index.js";
 import type { RemovalBinding } from "../../contracts/src/learning-removal.js";
@@ -7,7 +8,7 @@ import { loadRemovalGuard } from "./removal-guard.js";
 
 /** The held native lease excludes cooperating writers. The SQLite view must not repair or write. */
 export async function openRemovalSession(projectRoot:string,storageRoot:string,identity:{projectId:string;checkoutId?:string}) {
-  const root=await canonicalProjectRoot(projectRoot),container=await canonicalProjectRoot(storageRoot),bridge=await createWindowsBridge();
+  const root=await canonicalProjectRoot(projectRoot),container=await canonicalProjectRoot(storageRoot),bridge=await createNativeBridge();
   try {
     const native=await bridge.request<{projectRoot:string;storageRoot:string;rootIdentity:string;storageRootIdentity:string;parentGuard:boolean;vaultCreated:boolean}>("init",{projectRoot:root,storageRoot:container,parentPid:process.pid,creationPolicy:"existing-only"});
     indexAssert(native.projectRoot===root&&native.parentGuard&&!native.vaultCreated,"An existing held learning workspace is required.");

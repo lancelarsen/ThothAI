@@ -11,7 +11,7 @@ import { openCodexReviewTransport, type OpenCodexReviewTransport } from "../../c
 import { renderWithCodexReview, revalidateCodexHost, type CodexHostReview } from "../../codex/src/host-review.js";
 import { previewProject } from "../../reconcile/src/preview.js";
 import { prepareUpdate, resumeUpdate, rollbackUpdate } from "../../transactions/src/index.js";
-import { openWindowsWorkspace, type WindowsWorkspace } from "../../transactions/src/windows-workspace.js";
+import { openWorkspace, type Workspace } from "../../transactions/src/workspace.js";
 import { diagnoseInstallation } from "./diagnostics.js";
 import { diagnoseCapabilities, failedDoctorCapabilitiesReport, type DoctorCapabilitiesReportV2 } from "./capability-diagnostics.js";
 import { assertDefaultInputBounds } from "../../contracts/src/default-baseline.js";
@@ -29,14 +29,14 @@ import { hostRevalidationFailure } from "./host-revalidation.js";
 export interface SetupLocation {projectRoot:string;storageRoot:string;projectId?:string;checkoutId?:string}
 export interface SetupHost {executable:string;codexHome:string}
 export async function diagnoseSetupCapabilities(location:SetupLocation,host?:SetupHost):Promise<DoctorCapabilitiesReportV2>{
-  let workspace:WindowsWorkspace|undefined;
+  let workspace:Workspace|undefined;
   let report:DoctorCapabilitiesReportV2=failedDoctorCapabilitiesReport("capability-workspace-unavailable");
   try{
     assertDefaultInputBounds({location,host:host??null},64*1024);
     const selected=JSON.parse(JSON.stringify({location,host:host??null})) as {location:SetupLocation;host:SetupHost|null};
     check(typeof selected.location.projectRoot==="string"&&typeof selected.location.storageRoot==="string","Invalid capability location.");
     if(selected.host)check(typeof selected.host.executable==="string"&&typeof selected.host.codexHome==="string","Invalid capability host.");
-    workspace=await openWindowsWorkspace({...selected.location,creationPolicy:"existing-only"});
+    workspace=await openWorkspace({...selected.location,creationPolicy:"existing-only"});
     const opened=workspace;
     report=await diagnoseCapabilities(opened,{helper:inspectCurrentHelper,...(selected.host?{host:()=>openCodexReviewTransport({executable:selected.host!.executable,codexHome:selected.host!.codexHome,projectRoot:opened.canonicalProjectRoot})}:{})});
   }catch{report=failedDoctorCapabilitiesReport("capability-workspace-unavailable");}
@@ -44,15 +44,15 @@ export async function diagnoseSetupCapabilities(location:SetupLocation,host?:Set
   return report;
 }
 export interface SetupReport {schemaVersion:1;command:"setup";action:string;status:string;transactionId:string|null;[key:string]:unknown}
-interface Context {workspace:WindowsWorkspace;transport?:OpenCodexReviewTransport;transactionId:string|null;preparationStarted:boolean}
-const limitations=["Setup uses the Windows/local NTFS workspace and preserves its recovery records and retained directories.","Review/apply start the selected Codex host, whose startup can initialize host storage and configured integrations without a model-turn request.","Installed files and catalog discovery do not prove fresh-session invocation, native agent activation, or capture."];
+interface Context {workspace:Workspace;transport?:OpenCodexReviewTransport;transactionId:string|null;preparationStarted:boolean}
+const limitations=["Setup uses the selected platform workspace and preserves recovery records and retained directories. Unix uses cooperative locks and remains pending native acceptance.","Review/apply start the selected Codex host, whose startup can initialize host storage and configured integrations without a model-turn request.","Installed files and catalog discovery do not prove fresh-session invocation, native agent activation, or capture."];
 function check(value:unknown,message:string):asserts value{if(!value)throw new TypeError(message);}
 function state(input:unknown):InstallationState{const result=validateInstallationState(input);check(result.valid,"Invalid private installation state.");return result.value;}
 function summary(value:InstallationState){return {projectId:value.projectId,checkoutId:value.checkoutId,projectRoot:value.canonicalProjectRoot,revision:value.revision,installedVersion:value.installedVersion,lastTransactionId:value.lastTransactionId,artifactCount:value.artifacts.length,installationDigest:digestInstallationState(value),...installedHelperIdentity(value)};}
 async function run(action:string,location:SetupLocation,operation:(context:Context)=>Promise<Record<string,unknown>>):Promise<SetupReport>{
   let context:Context|undefined,result:Record<string,unknown>={status:"failed"};const errors:string[]=[];
   try{
-    const workspace=await openWindowsWorkspace({...location,creationPolicy:action==="init"?"initialize":"existing-only"});context={workspace,transactionId:null,preparationStarted:false};
+    const workspace=await openWorkspace({...location,creationPolicy:action==="init"?"initialize":"existing-only"});context={workspace,transactionId:null,preparationStarted:false};
     result=await operation(context);
   }catch(error){
     errors.push(error instanceof Error?error.message:"Setup failed.");

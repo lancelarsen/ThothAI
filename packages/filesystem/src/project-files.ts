@@ -18,9 +18,14 @@ function errno(error: unknown): string | undefined {
   return (error as NodeJS.ErrnoException | undefined)?.code;
 }
 
-function ioError(error: unknown, operation: string): ArtifactError {
+function ioError(error: unknown, operation: string, path: string): ArtifactError {
   if (error instanceof ArtifactError) return error;
-  return new ArtifactError("io-error", `Could not ${operation}${errno(error) ? ` (${errno(error)})` : ""}.`, { cause: error });
+  const code = errno(error);
+  // Preserve the public error code while identifying the actual failed read.
+  const permission = ["EACCES", "EPERM", "ERR_ACCESS_DENIED"].includes(code ?? "")
+    ? " The current process needs permission to read this path and traverse its parent directories."
+    : "";
+  return new ArtifactError("io-error", `Could not ${operation} at ${JSON.stringify(path)}${code ? ` (${code})` : ""}.${permission}`, { cause: error });
 }
 
 /** Resolve the explicitly selected root once, including an intentional root alias. */
@@ -36,7 +41,7 @@ export async function canonicalProjectRoot(input: string): Promise<string> {
     return root;
   } catch (error) {
     if (errno(error) === "ENOENT") throw new ArtifactError("missing-root", "The project root does not exist.", { cause: error });
-    throw ioError(error, "resolve the project root");
+    throw ioError(error, "resolve the project root", resolve(input));
   }
 }
 
@@ -76,7 +81,7 @@ async function checkedArtifact(root: string, path: string, allowMissingLeaf: boo
     const isLeaf = index === segments.length - 1;
     let names: string[];
     try { names = await readdir(parent); }
-    catch (error) { throw ioError(error, "enumerate the artifact parent"); }
+    catch (error) { throw ioError(error, "enumerate the artifact parent", parent); }
     const aliases = names.filter((name) => name.toLowerCase() === segment.toLowerCase());
     if (aliases.length > 1 || (aliases.length === 1 && aliases[0] !== segment)) {
       throw new ArtifactError("case-alias", "Artifact paths must match one unambiguous on-disk spelling.");
@@ -90,7 +95,7 @@ async function checkedArtifact(root: string, path: string, allowMissingLeaf: boo
         await lstat(candidate);
         throw new ArtifactError("path-alias", "The artifact lookup does not match its on-disk name.");
       } catch (error) {
-        if (errno(error) !== "ENOENT") throw ioError(error, "check the absent artifact path");
+        if (errno(error) !== "ENOENT") throw ioError(error, "check the absent artifact path", candidate);
       }
       if (isLeaf && allowMissingLeaf) return { absolutePath: candidate, metadata: null };
       throw new ArtifactError(isLeaf ? "missing-file" : "missing-parent", isLeaf ? "The artifact does not exist." : "An artifact parent directory does not exist.");
@@ -107,7 +112,7 @@ async function checkedArtifact(root: string, path: string, allowMissingLeaf: boo
       actual = await realpath(candidate);
     } catch (error) {
       if (errno(error) === "ENOENT") throw new ArtifactError("artifact-changed", "The artifact path changed during resolution.", { cause: error });
-      throw ioError(error, "inspect the artifact path");
+      throw ioError(error, "inspect the artifact path", candidate);
     }
     assertContained(root, actual);
     if (actual !== candidate) throw new ArtifactError("path-alias", "The artifact has a noncanonical on-disk path.");
@@ -155,7 +160,7 @@ export async function readArtifact(root: string, path: string, options: { maxByt
   const flags = fsConstants.O_RDONLY | (process.platform === "win32" ? 0 : fsConstants.O_NOFOLLOW | fsConstants.O_NONBLOCK);
   let handle;
   try { handle = await open(checked.absolutePath, flags); }
-  catch (error) { throw ioError(error, "open the artifact"); }
+  catch (error) { throw ioError(error, "open the artifact", checked.absolutePath); }
   try {
     const before = await handle.stat({ bigint: true });
     regularFile(before);
@@ -182,7 +187,7 @@ export async function readArtifact(root: string, path: string, options: { maxByt
     const bytes = Buffer.concat(chunks, total);
     return { path, bytes, sha256: createHash("sha256").update(bytes).digest("hex"), sizeBytes: total };
   } catch (error) {
-    throw ioError(error, "read the artifact");
+    throw ioError(error, "read the artifact", checked.absolutePath);
   } finally {
     await handle.close();
   }

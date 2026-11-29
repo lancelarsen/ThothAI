@@ -16,7 +16,7 @@ import { openCodexReviewTransport, type OpenCodexReviewTransport } from '../../c
 import { renderWithCodexReview, revalidateCodexHost, type CodexHostReview } from '../../codex/src/host-review.js';
 import { previewProject } from '../../reconcile/src/preview.js';
 import { prepareUpdate, resumeUpdate, type ObservedFile, type TransactionWorkspace } from '../../transactions/src/index.js';
-import { openWindowsWorkspace, type WindowsWorkspace, type WindowsWorkspaceOptions } from '../../transactions/src/windows-workspace.js';
+import { openWorkspace, type Workspace, type WorkspaceOptions } from '../../transactions/src/workspace.js';
 import type { SetupHost, SetupLocation } from '../../setup/src/index.js';
 import { decodeControl, readInstalledRelease } from './installed.js';
 import { loadReleaseCatalog } from './catalog.js';
@@ -24,11 +24,11 @@ import { planSync, checkSyncObservations } from './plan.js';
 import { detachedStatus } from '../../detach/src/state.js';
 
 export interface SyncReport {schemaVersion:1;command:'sync';action:'review'|'apply';status:string;transactionId:string|null;[key:string]:unknown}
-export interface SyncOptions {checkpoint?:WindowsWorkspaceOptions['checkpoint']}
-interface Context {workspace:WindowsWorkspace;transport?:OpenCodexReviewTransport;transactionId:string|null;preparing:boolean}
+export interface SyncOptions {checkpoint?:WorkspaceOptions['checkpoint']}
+interface Context {workspace:Workspace;transport?:OpenCodexReviewTransport;transactionId:string|null;preparing:boolean}
 const limitations=[
   'The caller selects an already trusted local helper. Matching digests do not authenticate a publisher; sync never downloads or launches a target helper.',
-  'Sync uses existing Windows/local NTFS transactions. Retained originals and receipts are preserved; no history cleanup or power-loss guarantee is implied.',
+  'Sync uses existing platform transactions with retained originals and receipts. Unix uses cooperative locks. Native Unix acceptance and power-loss durability remain unverified.',
   'Role-pass, declared provider review and known manifest migrations are supported. Detach uses its separate explicit command; native agent activation and general schema migration remain unsupported.',
   'Release choices do not own project learning or the external history archive. Unknown tracked ownership blocks migration.',
 ];
@@ -44,7 +44,7 @@ export function assertExternalSyncHelper(projectRoot:string,packageRoot:string,r
 async function run(action:'review'|'apply',location:SetupLocation,options:SyncOptions,operation:(context:Context)=>Promise<Record<string,unknown>>):Promise<SyncReport>{
   let context:Context|undefined,result:Record<string,unknown>={status:'failed'};const errors:string[]=[];
   try{
-    const workspace=await openWindowsWorkspace({...location,creationPolicy:'existing-only',...(options.checkpoint?{checkpoint:options.checkpoint}:{})});
+    const workspace=await openWorkspace({...location,creationPolicy:'existing-only',...(options.checkpoint?{checkpoint:options.checkpoint}:{})});
     context={workspace,transactionId:null,preparing:false};result=await operation(context);
   }catch(error){
     errors.push(error instanceof Error?error.message:'Sync failed.');

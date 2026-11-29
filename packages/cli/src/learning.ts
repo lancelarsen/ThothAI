@@ -14,7 +14,7 @@ const help=`Thoth Learning
   thoth learn --project <directory> --storage <existing-external-directory> --request <relative-json-path>|--request-stdin [--json]
   thoth recall --project <directory> --storage <existing-external-directory> --project-id <id> --role <role> [--scope <directory>] --query <text> [--decision <key>] [--history] [--branch <branch>] [--version <version>] [--json]
 
-Learn appends one immutable sourced record in an initialized Windows workspace.
+Learn appends one immutable sourced record in an initialized platform workspace.
 Version 2 learn requests explicitly reinstate or replace retained withdrawn guidance with a new successor.
 Retry an uncertain save using the identical request and operation ID.
 Recall reads one role and exact directory scope without changing files or indexes.

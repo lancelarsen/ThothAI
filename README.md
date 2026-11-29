@@ -4,7 +4,7 @@
 
 Give Codex the project knowledge, specialist skills, persistent memory, and traceable decisions it needs to work with your team. Thoth brings your project's conventions, past lessons, and working agreements into planning, implementation, and review.
 
-Our goal is to bring that support to **any project, existing or new**, wherever Codex runs with the permissions it needs. Windows setup has been verified in the supported profile. Mac and Linux support is implemented in development, with publication and native verification still pending. See [platform support](docs/platform-support.md).
+Our goal is to bring that support to **any project, existing or new**, wherever Codex runs with the permissions it needs. Windows setup has been verified in the supported profile. Mac and Linux source is published, with native verification and adoption by the pinned installer still pending. See [platform support](docs/platform-support.md).
 
 ## Start With One Command
 
@@ -79,7 +79,7 @@ When requirements change, decisions can be corrected, superseded, withdrawn, or 
 
 Thoth's records connect assignments and specialist findings to reviewed source state, verification evidence, and handoffs. Setup and update operations retain receipts for diagnosis and recovery. Missing evidence and capture gaps remain visible.
 
-A local activity view that brings task records together is also under development. Complete automatic conversation capture and universal host-enforced review gates are not established capabilities. See [capabilities and evidence](docs/capabilities.md) for what has been demonstrated and what remains open.
+The [local activity view](docs/activity-view-contract.md) brings selected task records together. Its source is published and automated tests pass; browser acceptance remains pending. Complete automatic conversation capture and universal host-enforced review gates are not established capabilities. See [capabilities and evidence](docs/capabilities.md) for what has been demonstrated and what remains open.
 
 ## License
 

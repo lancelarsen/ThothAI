@@ -1,3 +1,4 @@
+import { isNativeIdentity } from "./native-identity.js";
 import { validateProjectRelativePath } from "./index.js";
 import { canonicalJson, digestRecord } from "./reconciliation.js";
 
@@ -55,7 +56,7 @@ export function parseHistoryJson(bytes:Buffer):unknown {historyAssert(bytes.leng
 export const historyManifestName=(id:string)=>`history.${id}.manifest.json`;
 export const historySegmentName=(id:string,index:number)=>`history.${id}.${String(index).padStart(4,"0")}.json`;
 
-function nativeIdentity(value:unknown):void {historyAssert(typeof value==="string"&&/^windows:[a-f0-9]{48}$/.test(value)&&value.length===56,"Invalid archive object identity.");}
+function nativeIdentity(value:unknown):void {historyAssert(isNativeIdentity(value),"Invalid archive object identity.");}
 export function requireHistoryBinding(value:unknown):HistoryBinding {
   historyKeys(value,["schemaVersion","recordType","archiveId","projectId","storageRootIdentity","vaultIdentity","initialCheckout","createdAt","retention"]);
   historyAssert(value.schemaVersion===1&&value.recordType==="history-binding"&&value.retention==="until-explicit-removal","Unsupported archive binding.");

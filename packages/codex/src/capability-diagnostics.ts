@@ -5,7 +5,8 @@ import { assertDefaultInputBounds, type DefaultCapabilityId } from "../../contra
 import { BASELINE_BOUNDS, type WritingResource, type WritingCatalogSource } from "../../contracts/src/baseline.js";
 import { canonicalJson, digestRecord } from "../../contracts/src/reconciliation.js";
 import { canonicalProjectRoot, readArtifact } from "../../filesystem/src/project-files.js";
-import { SUPPORTED_CODEX_REVIEW_RUNTIME, type CodexReviewTransport } from "./host-review.js";
+import { type CodexReviewTransport } from "./host-review.js";
+import { hostPathKey, supportsCodexRuntime } from "./runtime-policy.js";
 
 export interface CapabilityResourceObservation {
   path: string; expectedSha256: string; observedSha256: string | null;
@@ -52,7 +53,7 @@ async function identity(path: string): Promise<string> {
 export async function observeCapabilityCatalog(projectRoot: string, requestsInput: readonly CapabilityCatalogRequest[], transport: CodexReviewTransport, readers: { read?: typeof readArtifact } = {}): Promise<CapabilityHostObservation> {
   try {
     const requests = snapshot(requestsInput), transportIdentity = snapshot(transport.identity);
-    check(requests.length <= 8 && transportIdentity.version === SUPPORTED_CODEX_REVIEW_RUNTIME.version && transportIdentity.executableSha256 === SUPPORTED_CODEX_REVIEW_RUNTIME.executableSha256);
+    check(requests.length <= 8 && supportsCodexRuntime(transportIdentity));
     check(transportIdentity.scope === "selected-app-server" && transportIdentity.launchMode === "standard-stdio");
     const root = await canonicalProjectRoot(projectRoot);
     const config = snapshot(await transport.request("config/read", { cwd: root, includeLayers: true }));
@@ -68,7 +69,7 @@ export async function observeCapabilityCatalog(projectRoot: string, requestsInpu
     const userCopies = await reviewedUserCopies(catalog, transportIdentity.codexHome);
     let projectTrust: CapabilityHostObservation["projectTrust"] = "unknown";
     if (object(config.config.projects)) {
-      const matches = Object.entries(config.config.projects).filter(([path]) => path.toLowerCase() === root.toLowerCase());
+      const matches = Object.entries(config.config.projects).filter(([path]) => hostPathKey(path) === hostPathKey(root));
       if (matches.length === 1 && object(matches[0]![1])) {
         const trust = matches[0]![1].trust_level; projectTrust = trust === "trusted" || trust === "untrusted" ? trust : "unknown";
       }

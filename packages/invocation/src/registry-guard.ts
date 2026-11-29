@@ -12,16 +12,29 @@ export class RegistryGuard {
  private sequence=0;private pending:{id:number;resolve:(v:unknown)=>void;reject:(e:Error)=>void;timer:ReturnType<typeof setTimeout>}|null=null;
  private buffer='';private failed=false;private closed=false;private child:ChildProcessWithoutNullStreams;private closure:Promise<void>;
  private readyResolve!:(v:unknown)=>void;private readyReject!:(e:Error)=>void;private ready:Promise<unknown>;
- private constructor(executable:string,env:NodeJS.ProcessEnv,cwd:string){
+ private constructor(executable:string,env:NodeJS.ProcessEnv,cwd:string,args:string[]=[]){
   this.ready=new Promise((resolve,reject)=>{this.readyResolve=resolve;this.readyReject=reject;});
-  this.child=spawn(executable,[],{cwd,env,shell:false,windowsHide:true,stdio:['pipe','pipe','pipe']});
+  this.child=spawn(executable,args,{cwd,env,shell:false,windowsHide:true,stdio:['pipe','pipe','pipe']});
   this.child.stdout.setEncoding('utf8');this.child.stdout.on('data',(chunk:string)=>this.receive(chunk));this.child.stderr.resume();
   this.child.on('error',()=>this.fail());this.child.stdin.on('error',()=>this.fail());
   this.closure=new Promise(resolve=>this.child.once('close',()=>{this.closed=true;this.fail();resolve();}));
  }
  private fail(){if(this.failed)return;this.failed=true;const error=new InvocationError('registry-verification-unavailable');this.readyReject(error);if(this.pending){clearTimeout(this.pending.timer);this.pending.reject(error);this.pending=null;}}
  private receive(chunk:string){if(this.failed)return;this.buffer+=chunk;if(this.buffer.length>12*1024*1024){this.fail();return;}let newline:number;while((newline=this.buffer.indexOf('\n'))>=0){const line=this.buffer.slice(0,newline);this.buffer=this.buffer.slice(newline+1);try{const value=parseJson(Buffer.from(line),12*1024*1024);if(this.sequence===0){this.readyResolve(value);continue;}keys(value,['id','ok',...(typeof value==='object'&&value!==null&&(value as {ok?:unknown}).ok===true?['result']:['error'])]);requireInvocation(this.pending&&value.id===this.pending.id&&value.ok===true,'registry-operation-refused');const p=this.pending;clearTimeout(p.timer);this.pending=null;p.resolve(value.result);}catch{this.fail();return;}}}
- static async open(registry:string,write:boolean,guardDotnetRoot:string,allowCreate=false):Promise<RegistryGuard>{
+ static async open(registry:string,write:boolean,guardDotnetRoot:string,allowCreate=false,guardPython?:string):Promise<RegistryGuard>{
+  if(process.platform!=='win32'){
+   requireInvocation(['darwin','linux'].includes(process.platform)&&guardPython,'registry-verification-unavailable');
+   await ordinaryPath(guardPython,false);
+   const directory=join(launcherRoot,'packages/invocation/native/posix');await ordinaryPath(directory,true);
+   const script=await readArtifact(directory,'registry_guard.py');requireInvocation(script,'registry-verification-unavailable');
+   const guard=new RegistryGuard(guardPython,{},directory,['-I','-B',join(directory,'registry_guard.py')]);
+   let timer:ReturnType<typeof setTimeout>|undefined;
+   try{
+    const hello=await Promise.race([guard.ready,new Promise<never>((_resolve,reject)=>{timer=setTimeout(()=>reject(new InvocationError('registry-verification-unavailable')),10000);})]);
+    keys(hello,['schemaVersion','recordType','platform']);requireInvocation(hello.schemaVersion===2&&hello.recordType==='invocation-guard-ready'&&hello.platform===process.platform,'registry-verification-unavailable');
+    await guard.request('open',{root:registry,write,allowCreate});return guard;
+   }catch(error){await guard.abort();throw error;}finally{if(timer)clearTimeout(timer);}
+  }
   await ordinaryPath(guardDotnetRoot,true);const directory=join(launcherRoot,'packages/invocation/native/windows/published');await ordinaryPath(directory,true);
   requireInvocation((await readdir(directory)).sort().join('\0')===[...names,'manifest.json'].sort().join('\0'),'registry-verification-unavailable');
   const manifestFile=await readArtifact(directory,'manifest.json');requireInvocation(manifestFile,'registry-verification-unavailable');const manifest=parseJson(manifestFile.bytes,16384);keys(manifest,['schemaVersion','recordType','frameworkVersion','runtimeIdentifier','files']);

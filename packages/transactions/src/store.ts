@@ -84,6 +84,9 @@ function regularIfPresent(path: string): boolean {
   try {
     const stat = lstatSync(path);
     if (!stat.isFile() || stat.isSymbolicLink() || stat.nlink !== 1) return fail("unsafe-store-path", "Database and recovery sidecars must be ordinary singly linked files.");
+    if (process.platform !== "win32" && ((stat.mode & 0o077) !== 0 || stat.uid !== process.getuid!())) {
+      return fail("unsafe-store-permissions", "The database and recovery sidecars must be owned by the current user with no group or other access.");
+    }
     return true;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
@@ -139,6 +142,7 @@ export class TransactionStore {
     if (!isAbsolute(options.storageRoot) || resolve(options.storageRoot) !== options.storageRoot || within(scope.canonicalProjectRoot,options.storageRoot) || within(options.storageRoot,scope.canonicalProjectRoot)) fail("storage-overlap", "Storage must be an explicitly selected canonical directory disjoint from the project.");
     const root = lstatSync(options.storageRoot);
     if (!root.isDirectory() || root.isSymbolicLink()) fail("unsafe-store-path", "Storage root must be the caller's verified ordinary directory.");
+    if (process.platform !== "win32" && ((root.mode & 0o077) !== 0 || root.uid !== process.getuid!())) fail("unsafe-store-permissions", "The private storage directory must be owned by the current user with no group or other access.");
     this.databasePath = join(options.storageRoot,TRANSACTION_STORE_FILENAME);
     const existing = regularIfPresent(this.databasePath);
     const journalExists = regularIfPresent(`${this.databasePath}-journal`);
@@ -148,6 +152,8 @@ export class TransactionStore {
     if (existing && lstatSync(this.databasePath).size === 0) fail("store-uninitialized", "An existing empty database is not a missing store and will not be initialized.");
     const initial = existing ? null : checkedState(options.initialInstallation);
     if (initial && (initial.canonicalProjectRoot !== scope.canonicalProjectRoot || initial.rootIdentity !== scope.rootIdentity || (binding.projectId !== undefined && initial.projectId !== binding.projectId) || (binding.checkoutId !== undefined && initial.checkoutId !== binding.checkoutId))) fail("binding-mismatch", "Initial installation does not match the observed checkout binding.");
+    // SQLite inherits these private creation permissions without changing the process umask.
+    if (!existing && process.platform !== "win32") closeSync(openSync(this.databasePath, "wx", 0o600));
     this.db = new DatabaseSync(this.databasePath,{readOnly:this.access === "read-only",allowExtension:false,defensive:true,enableDoubleQuotedStringLiterals:false,enableForeignKeyConstraints:true,allowBareNamedParameters:false,allowUnknownNamedParameters:false,timeout:0,limits:{length:MAX_JOURNAL_BYTES+1024*1024,sqlLength:32768,attach:0,variableNumber:32}});
     try {
       this.db.exec("PRAGMA trusted_schema=OFF; PRAGMA synchronous=FULL; PRAGMA mmap_size=0; PRAGMA temp_store=MEMORY;");

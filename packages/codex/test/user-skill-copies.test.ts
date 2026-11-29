@@ -1,12 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cp, mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { cp, mkdtemp, mkdir, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { reviewedUserCopies } from "../src/user-skill-copies.js";
 
 test("only the enabled Codex-home copy with matching packaged resources can coexist", async () => {
-  const home = await mkdtemp(join(tmpdir(), "thoth-mirror-"));
+  const home = await realpath(await mkdtemp(join(tmpdir(), "thoth-mirror-")));
   try {
     const root = join(home, "skills", "thoth-review");
     await mkdir(root, { recursive: true });

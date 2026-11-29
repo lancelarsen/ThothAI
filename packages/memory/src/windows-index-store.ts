@@ -1,8 +1,9 @@
+import { isNativeIdentity } from "../../contracts/src/native-identity.js";
 import { randomUUID } from "node:crypto";
 import { opendir } from "node:fs/promises";
 import { join } from "node:path";
 import { canonicalProjectRoot, resolveArtifactPath } from "../../filesystem/src/project-files.js";
-import { WindowsBridge } from "../../filesystem/src/windows-bridge.js";
+import { NativeBridge } from "../../filesystem/src/native-bridge.js";
 import { openTransactionStore, type TransactionStore } from "../../transactions/src/store.js";
 import { contentOf } from "../../contracts/src/reconciliation.js";
 import { INDEX_BOUNDS,indexAssert,indexPath,indexJson,parseIndexJson,type IndexRequest,type IndexKey } from "../../contracts/src/learning-index.js";
@@ -16,7 +17,7 @@ export interface IndexBinding {projectRoot:string;rootIdentity:string;storageRoo
 export type IndexCheckpoint=(name:string,key:string)=>Promise<void>;
 export const observation=(value:IndexSnapshot|null):IndexObservation|null=>value?{identity:value.identity,sha256:value.sha256,securitySha256:value.securitySha256,attributes:value.attributes}:null;
 export function checkObservation(value:unknown):asserts value is IndexObservation|null{
-  if(value===null)return;const v=value as IndexObservation;indexAssert(!!v&&Object.keys(v).sort().join(",")==="attributes,identity,securitySha256,sha256"&&typeof v.identity==="string"&&v.identity.length===56&&/^windows:[a-f0-9]{48}$/.test(v.identity)&&typeof v.sha256==="string"&&v.sha256.length===64&&/^[a-f0-9]{64}$/.test(v.sha256)&&typeof v.securitySha256==="string"&&v.securitySha256.length===64&&/^[a-f0-9]{64}$/.test(v.securitySha256)&&Number.isSafeInteger(v.attributes)&&v.attributes>=0,"Invalid native index observation.");
+  if(value===null)return;const v=value as IndexObservation;indexAssert(!!v&&Object.keys(v).sort().join(",")==="attributes,identity,securitySha256,sha256"&&isNativeIdentity(v.identity)&&typeof v.sha256==="string"&&v.sha256.length===64&&/^[a-f0-9]{64}$/.test(v.sha256)&&typeof v.securitySha256==="string"&&v.securitySha256.length===64&&/^[a-f0-9]{64}$/.test(v.securitySha256)&&Number.isSafeInteger(v.attributes)&&v.attributes>=0,"Invalid native index observation.");
 }
 export async function openIndexStore(projectRoot:string,storageRoot:string,request:IndexRequest,checkpoint?:IndexCheckpoint,borrowed?:RemovalSession,removalOperation?:string){
   const session=borrowed??await openRemovalSession(projectRoot,storageRoot,request),{root,container,bridge,guard}=session;

@@ -13,6 +13,8 @@ import { canonicalJson, contentOf, digestRecord, type FileContent } from "../../
 import { canonicalProjectRoot, readArtifact, ArtifactError } from "../../filesystem/src/project-files.js";
 import { IMPLEMENTED_SKILLS, renderCodexAssets, type CodexRenderRequest, type CodexRenderResult, type RenderHost } from "../../render/src/index.js";
 import { normalizeCodexSkillCatalog } from "./catalog-readiness.js";
+import { hostPathKey, supportsCodexRuntime } from "./runtime-policy.js";
+export { SUPPORTED_CODEX_REVIEW_RUNTIME } from "./runtime-policy.js";
 
 /** An already connected, trusted app-server client. This module never launches
  * an executable, starts a model turn, or reads credentials from configuration. */
@@ -38,8 +40,7 @@ export interface CodexHostReview {
   rootMarkers:{directory:string;name:string;present:boolean}[];
   routingLocal:FileContent|null;host:RenderHost;issues:string[];limitations:string[];digest:string;
 }
-export const SUPPORTED_CODEX_REVIEW_RUNTIME=Object.freeze({version:"0.171.0",executableSha256:"cefea4ffee1fff04983a99c0dda99944d8b380e891e740a28b32f4b815a6e0b7",sourceCommit:"ccf9be8cc458bd6b8336fe84d68d8893f2691a5e"});
-const policyVersion=SUPPORTED_CODEX_REVIEW_RUNTIME.version,maxBytes=8*1024*1024;
+const maxBytes=8*1024*1024;
 function check(value:unknown,message:string):asserts value {if(!value)throw new TypeError(message);}
 function record(value:unknown):value is Record<string,unknown>{return value!==null&&typeof value==="object"&&!Array.isArray(value);}
 function text(value:unknown):value is string{return typeof value==="string"&&value.length>0&&value.length<=8192&&!/[\u0000-\u001f\u007f]/u.test(value);}
@@ -60,7 +61,7 @@ function hasInstructionText(content:FileContent):boolean{
 function cwdTrust(config:Record<string,unknown>,root:string):CodexHostReview["projectTrust"]{
   if(config.projects===undefined)return "unknown";
   check(record(config.projects),"Invalid project trust configuration.");
-  const fold=(value:string)=>value.replace(/[A-Z]/g,char=>char.toLowerCase());
+  const fold=hostPathKey;
   const key=fold(root);
   const selected=Object.hasOwn(config.projects,key)?key:Object.keys(config.projects).filter(candidate=>fold(candidate)===key).sort()[0];
   if(selected===undefined)return "unknown";
@@ -82,7 +83,7 @@ export async function inspectCodexHost(options:HostReviewOptions,transport:Codex
   if(options.installation!==undefined){const checked=validateInstallationState(options.installation);check(checked.valid&&checked.value.canonicalProjectRoot===root,"Installation belongs to another project.");installation=checked.value;}
   const issues:string[]=[],instructions:ReadInstruction[]=[],rootMarkers:CodexHostReview["rootMarkers"]=[];
   const host:RenderHost={surface:"cli",version:identity.version,instructionSelection:"unknown",instructionBudgetBytes:null,otherInstructionBytes:null,skillCatalogReviewed:false,roleCatalogReviewed:false,conflictingSkillNames:[],conflictingRoleNames:[],nativeRoles:options.nativeRoles};
-  const supported=identity.version===policyVersion&&identity.executableSha256===SUPPORTED_CODEX_REVIEW_RUNTIME.executableSha256;
+  const supported=supportsCodexRuntime(identity);
   if(!supported)issues.push("Instruction policy is not verified for this runtime executable and version.");
   if(options.nativeRoles)issues.push("This protocol does not expose the complete native role catalog; native-role installation requires additional review.");
   let configDigest:string|null=null,catalogDigest:string|null=null,routingLocal:FileContent|null=null;

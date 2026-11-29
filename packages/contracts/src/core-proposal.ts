@@ -1,3 +1,4 @@
+import { isNativeIdentity } from "./native-identity.js";
 import { STORED_AGENT_ROLES, validateProjectRelativePath, type AgentRole } from "./index.js";
 import { canonicalJson, contentOf, digestRecord, type FileContent } from "./reconciliation.js";
 import { requireSuppression, type RemovalObservation, type Suppression } from "./learning-removal.js";
@@ -130,13 +131,13 @@ export function requireProposalManifest(value:unknown):ProposalManifest {
 function validateObservation(value:unknown):void {
   if(value===null)return;
   proposalKeys(value,["identity","sha256","securitySha256","attributes"]);
-  proposalAssert(typeof value.identity==="string"&&value.identity.length===56&&/^windows:[a-f0-9]+$/.test(value.identity),"invalid-object-identity");proposalHash(value.sha256);proposalHash(value.securitySha256);proposalAssert(Number.isSafeInteger(value.attributes)&&value.attributes>=0&&value.attributes<=4294967295,"invalid-object-attributes");
+  proposalAssert(isNativeIdentity(value.identity),"invalid-object-identity");proposalHash(value.sha256);proposalHash(value.securitySha256);proposalAssert(Number.isSafeInteger(value.attributes)&&value.attributes>=0&&value.attributes<=4294967295,"invalid-object-attributes");
 }
 export function requireProposalSources(value:unknown):ProposalSources {
   proposalKeys(value,["schemaVersion","recordType","binding","guardDigest","capabilitiesDigest","roleCatalogs","selected","revisions","observations","complete","issues"]);
   proposalAssert(value.schemaVersion===1&&value.recordType==="core-proposal-sources"&&typeof value.complete==="boolean","invalid-source-snapshot");
   proposalKeys(value.binding,["projectId","checkoutId","rootIdentity","storageRootIdentity"]);identity(value.binding.projectId);identity(value.binding.checkoutId);
-  for(const key of ["rootIdentity","storageRootIdentity"])proposalAssert(typeof value.binding[key]==="string"&&value.binding[key].length===56&&/^windows:[a-f0-9]+$/.test(value.binding[key]),"invalid-source-binding");
+  for(const key of ["rootIdentity","storageRootIdentity"])proposalAssert(isNativeIdentity(value.binding[key]),"invalid-source-binding");
   proposalHash(value.guardDigest);proposalHash(value.capabilitiesDigest);
   proposalAssert(Array.isArray(value.roleCatalogs)&&value.roleCatalogs.length>0&&value.roleCatalogs.length<=STORED_AGENT_ROLES.length,"invalid-role-catalog");const roles=new Set<string>();
   for(const entry of value.roleCatalogs){proposalKeys(entry,["role","digest"]);proposalAssert(STORED_AGENT_ROLES.includes(entry.role)&&!roles.has(entry.role),"invalid-role-catalog");roles.add(entry.role);proposalHash(entry.digest);}

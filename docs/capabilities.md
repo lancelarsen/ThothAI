@@ -23,11 +23,11 @@ The guided setup trials retained 72 project file hashes for the empty fixture an
 
 | Desired Outcome | What Remains |
 | --- | --- |
-| Works wherever Codex runs, with the required permissions | Publish the Mac/Linux implementation and exercise full workflows on native macOS and Linux. Windows ARM64 also remains open. Permissions are necessary, along with compatible tools, dependencies, and supported filesystem behavior. See [platform support](platform-support.md). |
+| Works wherever Codex runs, with the required permissions | Exercise the published Mac/Linux implementation through full workflows on native macOS and Linux, then qualify and update the pinned installer. Windows ARM64 also remains open. Permissions are necessary, along with compatible tools, dependencies, and supported filesystem behavior. See [platform support](platform-support.md). |
 | Reliably improves agents' results | Run broader matched comparisons with retained outcomes, failures, costs, and independent judgments. Existing small comparisons do not establish a general intelligence, quality, or speed advantage. |
 | Automatically remembers everything useful | Establish supported capture coverage and selection behavior. Current explicit persistence and bounded capture leave known gaps; a conversation is not automatically a saved lesson. |
 | Automatically adapts future behavior | Verify that later tasks retrieve and correctly apply the changed lesson, including stale or conflicting evidence. Successful storage and recall alone do not prove changed behavior. |
-| One activity view for planning and execution | Finish and verify the local read-only task view, then publish it. Current task records already supply part of the underlying evidence. |
+| One activity view for planning and execution | The [local read-only task view](activity-view-contract.md) is published with passing automated tests. Browser layout, keyboard, and navigation acceptance remain pending. |
 | Every workflow activates automatically | Extend installed-routing tests across native entrypoints, fresh chats, and crowded skill catalogs. Procedures and installed files do not establish universal activation or host enforcement. |
 
 ## Inspect the Mechanisms

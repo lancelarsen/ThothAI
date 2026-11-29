@@ -30,19 +30,30 @@ async function main() {
   requireThat(['prepare','review','apply','status','resume','rollback'].includes(action) && configFile,
     'Usage: setup-project.mjs prepare|review|apply|status|resume|rollback <trusted bootstrap JSON file> [interview file, review digest, or transaction ID]');
   const c = await json(configFile);
-  for (const key of ['nodeExecutable','helperRoot','entrypoint','powershellExecutable','gitExecutable','codexExecutable','codexHome','projectRoot','storageRoot'])
+  const unix = process.platform === 'darwin' || process.platform === 'linux';
+  const nativeKey = unix ? 'pythonExecutable' : 'powershellExecutable';
+  const nativeName = unix ? 'python' : 'powershell';
+  requireThat(unix ? c.schemaVersion === 2 : c.schemaVersion === 1, 'Bootstrap binding does not match this platform');
+  for (const key of ['nodeExecutable','helperRoot','entrypoint',nativeKey,'gitExecutable','codexExecutable','codexHome','projectRoot','storageRoot'])
     requireThat(path.isAbsolute(c[key]), 'Expected an absolute bootstrap path for ' + key);
   for (const key of ['projectId','checkoutId']) requireThat(/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/.test(c[key]),'Invalid bootstrap ID ' + key);
   requireThat(/^[0-9a-f]{64}$/.test(c.pinDigest), 'Missing bootstrap helper pin');
-  requireThat((await realpath(process.execPath)).toLowerCase() === (await realpath(c.nodeExecutable)).toLowerCase(), 'Run using the bootstrap-selected Node executable');
+  const executablePath = await realpath(process.execPath);
+  const selectedNodePath = await realpath(c.nodeExecutable);
+  requireThat(unix ? executablePath === selectedNodePath : executablePath.toLowerCase() === selectedNodePath.toLowerCase(), 'Run using the bootstrap-selected Node executable');
   const root = await realpath(c.projectRoot);
   const storage = await realpath(c.storageRoot);
-  for (const external of [configFile,storage,c.helperRoot,c.nodeExecutable,c.codexExecutable,c.gitExecutable,c.powershellExecutable])
+  for (const external of [configFile,storage,c.helperRoot,c.nodeExecutable,c.codexExecutable,c.gitExecutable,c[nativeKey]])
     requireThat(!inside(root, await realpath(external)), 'Bootstrap inputs must live outside the target project');
   requireThat(!inside(storage, root), 'Storage must be separate from the target project');
   requireThat(path.resolve(c.entrypoint) === path.join(c.helperRoot,'dist','packages','cli','src','main.js'), 'Unexpected helper entrypoint');
-  const native = ['--native-powershell',c.powershellExecutable,'--native-powershell-sha256',sha(await readFile(c.powershellExecutable)),
+  const native = ['--native-'+nativeName,c[nativeKey],'--native-'+nativeName+'-sha256',sha(await readFile(c[nativeKey])),
     '--native-git',c.gitExecutable,'--native-git-sha256',sha(await readFile(c.gitExecutable))];
+  if (unix) {
+    requireThat(c.codexVersion === '0.171.0' && /^[0-9a-f]{64}$/.test(c.codexSha256), 'Missing supported Codex bootstrap identity');
+    requireThat(sha(await readFile(c.codexExecutable)) === c.codexSha256, 'The selected Codex executable changed since bootstrap');
+    native.push('--native-codex',c.codexExecutable,'--native-codex-sha256',c.codexSha256,'--native-codex-version',c.codexVersion);
+  }
   if(c.nativePrefix) requireThat(JSON.stringify(c.nativePrefix)===JSON.stringify(native),'The native tools differ from the bootstrap observation.');
   const records = path.join(storage,'guided-setup',sha(root).slice(0,32));
   let receiptDirectoryVerified=false;

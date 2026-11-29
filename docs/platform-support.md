@@ -7,11 +7,11 @@ Thoth's product requirement is to work in any project, existing or new, wherever
 | Platform | Implementation | Verification And Delivery |
 |---|---|---|
 | Windows x64, local NTFS | Available through the published installer | Existing guided setup and recovery acceptance evidence |
-| macOS x64 and ARM64, including Apple Silicon | Implemented in the development tree for `0.1.0-dev.34` | Native execution and publication pending |
-| Linux x64 and ARM64 | Implemented in the development tree for `0.1.0-dev.34` | Native execution and publication pending |
+| macOS x64 and ARM64, including Apple Silicon | Source published as `0.1.0-dev.34` | Native execution and pinned-installer adoption pending |
+| Linux x64 and ARM64 | Source published as `0.1.0-dev.34` | Native execution and pinned-installer adoption pending |
 | Windows ARM64 | Product target | Current Windows native helper remains x64 |
 
-The Mac/Linux code is currently held in the development workspace. Installing the skills from this repository's current published source still selects the earlier Windows helper. Publishing the updated implementation and selecting its source revision are separate remaining delivery steps.
+The Mac/Linux code is published in this repository. Installing the skills still selects the earlier tested Windows helper for the pinned installation path. Native qualification and updating that immutable source selection remain separate delivery steps; this source publication is not a package release.
 
 ## Mac And Linux Implementation
 
@@ -21,7 +21,7 @@ The current runtime policy requires Python 3.9 or newer, installed Git, Codex CL
 
 macOS stores its helper under `~/Library/Application Support/Thoth`. Linux uses `$XDG_DATA_HOME/thoth`, falling back to `~/.local/share/thoth`. Project memory stays in the selected external private storage.
 
-A development checkout containing the new implementation can provide its trusted source tree to the Python bootstrap through `--source-root`. A standalone installed skill will need the new published source revision before it can provide the same Unix setup.
+A trusted checkout of this published source can provide its tree to the Python bootstrap through `--source-root`. A standalone installed skill still needs that explicit source checkout for Unix setup until the immutable installer source selection is updated after qualification.
 
 ## Permissions And Recovery
 

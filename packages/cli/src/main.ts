@@ -30,6 +30,7 @@ Usage:
   thoth learning-remove review|apply|resume --project <directory> --storage <directory> [--json]
   thoth history import|list|read|capture [options]
   thoth coordinate assess --project <directory> --request <relative-json-path> [--json]
+  thoth activity --project <directory> --request <relative-json-path> [--source-root <export-directory>] [--json | --html]
   thoth sync catalog|review|apply [options]
   thoth detach review|apply [options]
   thoth core-proposal review|apply|resume|read [options]
@@ -71,6 +72,7 @@ async function main(): Promise<number> {
   if(process.argv[2]==="sync"){const {syncCommand}=await import("./sync.js");return syncCommand(process.argv.slice(3));}
   if(process.argv[2]==="history"){const {historyCommand}=await import("./history.js");return historyCommand(process.argv.slice(3));}
   if(process.argv[2]==="coordinate"){const {coordinateCommand}=await import("./coordinate.js");return coordinateCommand(process.argv.slice(3));}
+  if(process.argv[2]==="activity"){const {activityCommand}=await import("./activity.js");return activityCommand(process.argv.slice(3));}
   if(process.argv[2]==="learning-lifecycle"){const {learningLifecycleCommand}=await import("./learning.js");return learningLifecycleCommand(process.argv.slice(3));}
   if(process.argv[2]==="learning-remove"){const {learningRemovalCommand}=await import("./learning.js");return learningRemovalCommand(process.argv.slice(3));}
   if(process.argv[2]==="learning-index"){const {learningIndexCommand}=await import("./learning.js");return learningIndexCommand(process.argv.slice(3));}

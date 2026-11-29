@@ -1,5 +1,6 @@
 import { ArtifactError, canonicalProjectRoot } from "../../filesystem/src/project-files.js";
-import { WindowsBridge,createWindowsBridge } from "../../filesystem/src/windows-bridge.js";
+import { NativeBridge } from "../../filesystem/src/native-bridge.js";
+import { createNativeBridge } from "../../filesystem/src/platform-bridge.js";
 import { readTransactionBinding } from "../../transactions/src/store.js";
 import { digestInstallationState } from "../../contracts/src/installation.js";
 import { privateDetachState } from "../../contracts/src/detach.js";
@@ -31,7 +32,7 @@ export async function ensureCaptureArchive(projectRoot: string, storageRoot: str
   } finally { await store.close(); }
 }
 export async function openCaptureStore(storageRoot: string, identity: CaptureArchiveIdentity, options: { captureId?: string; owner?: boolean; createLock?: boolean; checkpoint?: CaptureCheckpoint } = {}) {
-  const container = await canonicalProjectRoot(storageRoot), bridge = await createWindowsBridge();
+  const container = await canonicalProjectRoot(storageRoot), bridge = await createNativeBridge();
   const key = options.captureId === undefined ? "0".repeat(64) : captureKey(identity.projectId, identity.archiveId, options.captureId);
   let held = false; let verifyInstallation: (() => void) | undefined;
   try {

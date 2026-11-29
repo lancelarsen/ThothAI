@@ -6,6 +6,7 @@ import { captureCheck, CaptureError, captureDigest, captureText, type CaptureHea
 import { SUPPORTED_CODEX_REVIEW_RUNTIME } from "./host-review.js";
 import { reviewChildEnvironment } from "./review-transport.js";
 import { CaptureProtocol, type CaptureFrame, type CaptureRequestHooks } from "./capture-protocol.js";
+import { hostEnvironmentKey, hostPathKey, supportedCodexPlatform, verifyCodexRuntime } from "./runtime-policy.js";
 
 export interface CaptureConnection {
   initialize(): Promise<void>;
@@ -25,8 +26,8 @@ export function captureObject(value: unknown): Record<string, unknown> {
 export function nativeCaptureId(value: unknown): string { captureText(value, 256); captureCheck(!/\s/u.test(value), "capture-native-identifier"); return value; }
 export function validateCaptureThread(value: unknown, projectRoot: string): string {
   const response = captureObject(value), thread = captureObject(response.thread), sandbox = captureObject(response.sandbox);
-  captureCheck(typeof response.cwd === "string" && isAbsolute(response.cwd) && resolve(response.cwd).toLowerCase() === projectRoot.toLowerCase()
-    && typeof thread.cwd === "string" && isAbsolute(thread.cwd) && resolve(thread.cwd).toLowerCase() === projectRoot.toLowerCase(), "capture-host-scope");
+  captureCheck(typeof response.cwd === "string" && isAbsolute(response.cwd) && hostPathKey(resolve(response.cwd)) === hostPathKey(projectRoot)
+    && typeof thread.cwd === "string" && isAbsolute(thread.cwd) && hostPathKey(resolve(thread.cwd)) === hostPathKey(projectRoot), "capture-host-scope");
   captureCheck(response.approvalPolicy === "never" && sandbox.type === "readOnly" && (sandbox.networkAccess === undefined || sandbox.networkAccess === false), "capture-host-policy");
   captureText(response.model, 256); captureText(response.modelProvider, 256);
   captureCheck(thread.ephemeral === true && (thread.parentThreadId === undefined || thread.parentThreadId === null)
@@ -39,19 +40,25 @@ export function validateCaptureTurn(value: unknown): string {
 }
 function within(parent: string, child: string): boolean { const path = relative(parent, child); return path === "" || !isAbsolute(path) && path !== ".." && !path.startsWith(`..${sep}`); }
 
-/** Preflight is read-only; open() is called only after durable capture admission. */
+/** Preflight verifies the selected runtime; open() follows durable capture admission. */
 export async function prepareCodexCapture(input: { executable: string; projectRoot: string; codexHome: string }): Promise<PreparedCaptureTransport> {
   const options = { ...input }, env = reviewChildEnvironment(process.env);
-  captureCheck(process.platform === "win32" && process.arch === "x64" && isAbsolute(options.executable), "capture-platform-unsupported");
+  captureCheck(supportedCodexPlatform() && isAbsolute(options.executable), "capture-platform-unsupported");
   const projectRoot = await canonicalProjectRoot(options.projectRoot), codexHome = await canonicalProjectRoot(options.codexHome);
-  for (const [key, value] of Object.entries(env)) captureCheck(!value || key.toUpperCase() !== "CODEX_EXEC_SERVER_URL" && !key.toUpperCase().startsWith("CODEX_EXEC_SERVER_NOISE"), "capture-execution-environment-unsupported");
+  for (const [key, value] of Object.entries(env)) captureCheck(!value || hostEnvironmentKey(key) !== "CODEX_EXEC_SERVER_URL" && !hostEnvironmentKey(key).startsWith("CODEX_EXEC_SERVER_NOISE"), "capture-execution-environment-unsupported");
   try { await lstat(join(codexHome, "environments.toml")); throw new CaptureError("capture-execution-environment-unsupported"); }
   catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
   const binaryRoot = await canonicalProjectRoot(dirname(options.executable)), executable = join(binaryRoot, basename(options.executable));
   captureCheck(!within(projectRoot, executable) && !within(projectRoot, codexHome) && !within(codexHome, projectRoot), "capture-launch-overlap");
   const binary = await readArtifact(binaryRoot, basename(executable), { maxBytes: 512 * 1024 * 1024 });
-  captureCheck(binary?.sha256 === SUPPORTED_CODEX_REVIEW_RUNTIME.executableSha256, "capture-runtime-unsupported");
-  for (const key of Object.keys(env)) if (["CODEX_HOME", "CODEX_INTERNAL_APP_SERVER_REMOTE_CONTROL_DISABLED"].includes(key.toUpperCase())) delete env[key];
+  captureCheck(binary !== null, "capture-runtime-unsupported");
+  try { await verifyCodexRuntime(executable,binary.sha256,env); }
+  catch (error) {
+    const failure = new CaptureError("capture-runtime-unsupported");
+    failure.cause = error;
+    throw failure;
+  }
+  for (const key of Object.keys(env)) if (["CODEX_HOME", "CODEX_INTERNAL_APP_SERVER_REMOTE_CONTROL_DISABLED"].includes(hostEnvironmentKey(key))) delete env[key];
   env.CODEX_HOME = codexHome; env.CODEX_INTERNAL_APP_SERVER_REMOTE_CONTROL_DISABLED = "1";
   const args = ["app-server", "--strict-config", "--stdio"];
   const runtime = Object.freeze({ version: SUPPORTED_CODEX_REVIEW_RUNTIME.version, executableSha256: binary.sha256,

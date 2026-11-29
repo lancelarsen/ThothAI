@@ -5,13 +5,13 @@ import { inspectCurrentHelper, verifyCurrentHelper } from '../../binding/src/ind
 import { assertExternalSyncHelper } from '../../sync/src/index.js';
 import { previewProject } from '../../reconcile/src/preview.js';
 import { prepareUpdate, resumeUpdate, type ObservedFile, type TransactionWorkspace } from '../../transactions/src/index.js';
-import { openWindowsWorkspace, type WindowsWorkspace, type WindowsWorkspaceOptions } from '../../transactions/src/windows-workspace.js';
+import { openWorkspace, type Workspace, type WorkspaceOptions } from '../../transactions/src/workspace.js';
 import { detachedStatus } from './state.js';
 import { planDetach } from './plan.js';
 
 export interface DetachLocation {projectRoot:string;storageRoot:string}
-export interface DetachOptions {checkpoint?:WindowsWorkspaceOptions['checkpoint']}
-interface Context {workspace:WindowsWorkspace;transactionId:string|null;preparing:boolean}
+export interface DetachOptions {checkpoint?:WorkspaceOptions['checkpoint']}
+interface Context {workspace:Workspace;transactionId:string|null;preparing:boolean}
 const limitations=[
   'Detach releases known private ownership, not project learning or external history. Dormant controls, recovery copies and empty directories remain.',
   'Preserved instructions may remain discoverable. No host catalog or model turn was run; cached and independent global instructions are not disabled.',
@@ -23,7 +23,7 @@ function summary(installed:InstallationState){return {projectId:installed.projec
 async function run(action:'review'|'apply',location:DetachLocation,request:DetachRequestV1,options:DetachOptions,operation:(context:Context)=>Promise<Record<string,unknown>>){
   let context:Context|undefined,result:Record<string,unknown>={status:'failed'};const errors:string[]=[];
   try{
-    const workspace=await openWindowsWorkspace({...location,projectId:request.projectId,checkoutId:request.checkoutId,creationPolicy:'existing-only',...(options.checkpoint?{checkpoint:options.checkpoint}:{})});
+    const workspace=await openWorkspace({...location,projectId:request.projectId,checkoutId:request.checkoutId,creationPolicy:'existing-only',...(options.checkpoint?{checkpoint:options.checkpoint}:{})});
     context={workspace,transactionId:null,preparing:false};result=await operation(context);
   }catch(error){
     errors.push(error instanceof Error?error.message:'Detach failed.');

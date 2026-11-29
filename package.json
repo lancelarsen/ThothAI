@@ -1,6 +1,6 @@
 {
   "name": "thoth-workspace",
-  "version": "0.1.0-dev.33",
+  "version": "0.1.0-dev.34",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -18,6 +18,7 @@
     "dist/packages/discovery/src",
     "dist/packages/filesystem/src",
     "packages/filesystem/native/windows",
+    "packages/filesystem/native/posix",
     "skills/thoth-discover",
     "skills/thoth-plan",
     "skills/thoth-goal",
@@ -48,7 +49,8 @@
     "release/notices.json",
     "release/licenses",
     "dist/packages/invocation/src",
-    "packages/invocation/native/windows"
+    "packages/invocation/native/windows",
+    "packages/invocation/native/posix"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
