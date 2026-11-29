@@ -14,7 +14,7 @@ Read applicable `AGENTS.md`, the authority map, mapped `PROJECT.md` and `WORKFLO
 
 Use the shared Context Continuity reference supplied with thoth-goal for substantial checkpoints, transfers, supported interruptions, and resumption. Preserve the full objective, source/evidence state, actual operation handles, and next action. Keep one task lead integrating the handoff; a summary neither grants permission nor proves that an interrupted operation ended.
 
-Establish the outcome and unresolved decisions. When planning lacks usable context, run available discovery before continuing the plan. Reuse sourced answers and ask one consequential question at a time. Do not repeat confirmation of authorized work.
+Establish the outcome and unresolved decisions. When planning lacks usable context, run available discovery before continuing the plan. Reuse sourced answers and ask one consequential question at a time. Apply routine reversible defaults within scope after a brief explanation, and defer nonblocking questions with an owner and revisit trigger in existing records. Keep defaults distinct from user decisions and preserve required authorization and installer readiness checks. Do not repeat confirmation of authorized work.
 
 Assign only needed specialists. Give each the objective, acceptance criteria, source state, relevant contracts, dependencies, allowed tools, owned paths, expected evidence, and stopping condition. Serialize shared-file writes and staging. Relay specialists' actual updates with accurate attribution; label a sequential role pass without claiming independent review.
 

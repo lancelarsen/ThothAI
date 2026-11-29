@@ -17,6 +17,8 @@ When a consequential unknown or conflicting external assumption needs investigat
 
 ## Assess and Interview
 
+Use [defaults and a short interview](references/discovery-workflow.md#use-defaults-and-a-short-interview): inspect first, apply routine reversible defaults within scope, ask only consequential questions needed now, and defer other decisions with an owner and revisit trigger. Aim for two or three meaningful initial questions without treating that as a quota or bypassing required authorization. Topic coverage does not require a question for every guide. Never represent an inferred default as a user answer.
+
 For initial setup, offer [Commit and Push as the recommended workflow choice](references/discovery-workflow.md#choose-the-commit-and-push-policy) unless an applicable user decision or project policy already settles it. Record the accepted choice in the mapped workflow guide and add a linked reminder in AGENTS.md through the reviewed setup proposal. A recommended default is not push authorization.
 
 Use [the discovery procedure](references/discovery-workflow.md) to assess evidence, review providers, reuse answers, and prepare outputs. Separate observed facts, user decisions, tentative interpretations, unknowns, and conflicts. A suggested command has not run; an installed skill has not proved its tools are available.
