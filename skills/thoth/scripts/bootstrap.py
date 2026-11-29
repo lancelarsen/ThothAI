@@ -15,8 +15,8 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-SOURCE = "cb243371634aba94f1e6f0d40fb8bb3caecafa35"
-SOURCE_SHA = "5bb2775cfec8e693129c2ea5f6c38ed33948a11d3907fe4546d2dae36deb742d"
+SOURCE = "85e73dd038e41a049f834ec9c80905f536827a1f"
+SOURCE_SHA = "bc3744fd74adb0ade5449dcf55534c8778320072b5d325b976cf5af2f83f1a9d"
 NODE = "24.22.3"
 CODEX_SHA = "cefea4ffee1fff04983a99c0dda99944d8b380e891e740a28b32f4b815a6e0b7"
 ASSETS = {
@@ -266,8 +266,8 @@ def prepare_unix(scratch, release, env, downloads, source_root, source_id, syste
     source = source_snapshot(source_root, scratch / "source")
     if source_identity(source) != source_id:
         raise ValueError("The selected source changed while preparing the helper; retry from a stable source tree")
-    # The published Windows source pin predates the Unix backend. This path builds
-    # the explicitly selected current source and records its full source identity.
+    # Unix provisioning remains an explicit source-checkout path pending native
+    # qualification. Record the full identity of that selected source.
     download("node", scratch, scratch / "runtime", downloads, node_archive(system, architecture))
     runtime = scratch / "runtime" / f"node-v{NODE}-{system}-{architecture}"
     node = runtime / "bin/node"
@@ -355,7 +355,7 @@ def main():
     if not windows:
         source_root = ordinary((args.source_root or Path(__file__).resolve().parents[3]).resolve())
         if not (source_root / "package.json").is_file() or not (source_root / "packages/filesystem/native/posix").is_dir():
-            raise ValueError("This installed skill predates Unix helper publication. Supply --source-root with the current trusted Thoth source containing the Unix backend.")
+            raise ValueError("Unix provisioning requires an explicit trusted source checkout pending native qualification. Supply --source-root with Thoth source containing the Unix backend.")
         separate(source_root, cache)
         separate(source_root, project)
         source_id = source_identity(source_root)

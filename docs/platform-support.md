@@ -11,7 +11,7 @@ Thoth's product requirement is to work in any project, existing or new, wherever
 | Linux x64 and ARM64 | Source published as `0.1.0-dev.34` | Native execution and pinned-installer adoption pending |
 | Windows ARM64 | Product target | Current Windows native helper remains x64 |
 
-The Mac/Linux code is published in this repository. Installing the skills still selects the earlier tested Windows helper for the pinned installation path. Native qualification and updating that immutable source selection remain separate delivery steps; this source publication is not a package release.
+The Windows installer selects dev.34 from immutable source revision 85e73dd, including the latest interview and specialist-context procedures. The Mac/Linux code is also published, but Unix provisioning remains an explicit trusted-source-checkout path pending native qualification. Updating the Windows pin does not establish native Mac/Linux acceptance.
 
 ## Mac And Linux Implementation
 
@@ -21,7 +21,7 @@ The current runtime policy requires Python 3.9 or newer, installed Git, Codex CL
 
 macOS stores its helper under `~/Library/Application Support/Thoth`. Linux uses `$XDG_DATA_HOME/thoth`, falling back to `~/.local/share/thoth`. Project memory stays in the selected external private storage.
 
-A trusted checkout of this published source can provide its tree to the Python bootstrap through `--source-root`. A standalone installed skill still needs that explicit source checkout for Unix setup until the immutable installer source selection is updated after qualification.
+A trusted checkout of this published source can provide its tree to the Python bootstrap through `--source-root`. A standalone installed skill still needs that explicit source checkout for Unix setup; automatic Unix provisioning from the pinned archive remains a separate qualification step.
 
 ## Permissions And Recovery
 
