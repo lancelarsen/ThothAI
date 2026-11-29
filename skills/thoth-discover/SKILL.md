@@ -17,6 +17,8 @@ When a consequential unknown or conflicting external assumption needs investigat
 
 ## Assess and Interview
 
+For initial setup, offer [Commit and Push as the recommended workflow choice](references/discovery-workflow.md#choose-the-commit-and-push-policy) unless an applicable user decision or project policy already settles it. Record the accepted choice in the mapped workflow guide and add a linked reminder in AGENTS.md through the reviewed setup proposal. A recommended default is not push authorization.
+
 Use [the discovery procedure](references/discovery-workflow.md) to assess evidence, review providers, reuse answers, and prepare outputs. Separate observed facts, user decisions, tentative interpretations, unknowns, and conflicts. A suggested command has not run; an installed skill has not proved its tools are available.
 
 Assign Researcher the [project skill review](references/discovery-workflow.md#research-project-skills): inspect existing capabilities, then search relevant external sources for gaps, alternatives, and updates. On hosts without delegation, perform an explicitly labeled Researcher role pass. Return skill coverage and evidence to the invoking planner so it can reuse this review without repeating the same search.

@@ -6,4 +6,4 @@ Use the actual role label, such as `[Coordinator]`, in progress and reports. Wri
 
 For specialist assignments, follow [Structured Specialist Coordination](skills/thoth-goal/references/coordination.md). Supply focused context and report missing evidence honestly.
 
-Run relevant checks before completion. Commit and push completed, verified project changes to lancelarsen/ThothAI after each turn that changes the project, as authorized by the repository owner. Stage only intended files. Keep private conversation history, pilot records, secrets, and machine-specific details out of this public repository. Discussion-only turns need no empty commit. Package releases and deployment remain separate actions.
+Run relevant checks before completion. Follow the commit and push policy in [WORKFLOW.md](WORKFLOW.md#commit-and-push-policy) after each turn that completes verified project changes.

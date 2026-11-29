@@ -398,7 +398,7 @@
   ],
   "recordType": "thoth-release-catalog",
   "release": {
-    "canonicalBundleDigest": "f657a1a482bf4123a3c66c43afed640d4983224b96de335df1c0da030977995e",
+    "canonicalBundleDigest": "97c4a85aa32d77300aed5fa4aa14e90ec18cbec233510726842b2f59c82e67be",
     "packageName": "thoth-workspace",
     "version": "0.1.0-dev.33"
   },
