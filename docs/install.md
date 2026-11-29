@@ -1,5 +1,7 @@
 # Install Thoth for Codex
 
+ThothAI brings project knowledge, skills, specialist responsibilities, and memory to your Codex workflow. After the one-time skill installation, one command starts guided setup for a project, existing or new. See [capabilities and evidence](capabilities.md) for the demonstrated scope.
+
 ## Install the Skills Once
 
 Open Codex and paste this into a chat:

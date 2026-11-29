@@ -1,6 +1,75 @@
-# Thoth
+# ThothAI
 
-Thoth helps Codex learn how your project works. It reads your existing guides, asks about decisions the code cannot explain and brings in specialists such as Designer, Developer, QA and Scribe when a task needs them.
+**Bringing Wisdom to Your Agents.**
+
+Give Codex the project knowledge, specialist skills, persistent memory, and traceable decisions it needs to work with your team. Thoth brings your project's conventions, past lessons, and working agreements into planning, implementation, and review.
+
+Our goal is to bring that support to **any project, existing or new**, wherever Codex runs with the permissions it needs. Windows setup has been verified in the supported profile. Mac and Linux support is implemented in development, with publication and native verification still pending. See [platform support](docs/platform-support.md).
+
+## Start With One Command
+
+After [installing Thoth in Codex](#install-in-codex), open your project and enter this in a fresh chat:
+
+```text
+$thoth Set up this project.
+```
+
+That command starts guided setup. Thoth reads what is already there, asks about decisions it cannot infer, and prepares the project guides, specialist roles, and memory. For an existing project, it preserves and maps your established guidance. For a new project, it helps you define how the team will work. Codex reviews the proposed changes, applies the authorized setup, and checks the result.
+
+## Put Project Knowledge to Work
+
+Thoth gives agents a shared place to find the project's purpose, architecture, design, conventions, tests, security rules, and delivery process. Fifteen guide topics cover those responsibilities. Your existing documents can serve those topics under their current names.
+
+A task can then carry the relevant decisions, source references, acceptance criteria, and open questions into the specialist's assignment. The intended benefit is better-informed work and less repeated explanation. General improvements in code quality, speed, or model intelligence still need comparative evidence.
+
+## Use Skills That Fit the Work
+
+The main `thoth` skill routes requests to eight focused workflows. Together they form nine coordination skills.
+
+| Skill | Purpose |
+| --- | --- |
+| [Thoth](skills/thoth/SKILL.md) | Route the request and coordinate the relevant workflow |
+| [Discover](skills/thoth-discover/SKILL.md) | Understand the project and resolve important unknowns |
+| [Plan](skills/thoth-plan/SKILL.md) | Define the change, dependencies, and acceptance criteria |
+| [Goal](skills/thoth-goal/SKILL.md) | Carry authorized work through implementation, review, and handoff |
+| [Review](skills/thoth-review/SKILL.md) | Check the result against requirements and actual evidence |
+| [Learn](skills/thoth-learn/SKILL.md) | Save, correct, or withdraw project decisions and lessons |
+| [Recall](skills/thoth-recall/SKILL.md) | Retrieve relevant knowledge with its source and current status |
+| [Doctor](skills/thoth-doctor/SKILL.md) | Diagnose installation state and capability gaps |
+| [Sync](skills/thoth-sync/SKILL.md) | Adopt reviewed core updates while preserving project knowledge |
+
+The supporting [Humanize](skills/thoth-humanize/SKILL.md) writing utility makes ten installed skill directories. Project-specific skills can supplement these workflows after review of their suitability and actual availability.
+
+## Bring in the Right Specialists
+
+Ten role charters give work clear responsibilities. Thoth selects relevant roles for the task; Codex supplies the actual delegation tools and permissions.
+
+| Role | Responsibility |
+| --- | --- |
+| Coordinator | Keep the objective, assignments, and integration aligned |
+| Architect | Define structural boundaries and technical decisions |
+| Designer | Shape the experience and interaction patterns |
+| Developer | Implement and verify the change |
+| QA | Assess behavior, regressions, and acceptance evidence |
+| Security | Review trust boundaries and security risks |
+| Documentation | Keep project guidance clear and current |
+| Researcher | Investigate uncertainties and relevant capabilities |
+| Scribe | Preserve decisions, rationale, and reusable lessons |
+| Gatekeeper | Assess readiness, operations, recovery, and release conditions |
+
+Progress identifies who is speaking. Independent specialists and sequential role passes are reported distinctly. A role charter alone does not establish that a separate agent ran.
+
+## Remember and Adapt
+
+Say `Remember this decision` to ask Scribe to save a scoped decision and its known rationale. In a later chat, ask why the decision was made. Supported recall can retrieve the saved record, its sources, and whether it remains current.
+
+When requirements change, decisions can be corrected, superseded, withdrawn, or explicitly reinstated. Future work can use the updated guidance while retained history explains the earlier choice. This is how Thoth adapts its project knowledge. Learning depends on supported capture or explicit recording, and using a lesson depends on retrieving and applying it during the task.
+
+## Keep the Work Traceable
+
+Thoth's records connect assignments and specialist findings to reviewed source state, verification evidence, and handoffs. Setup and update operations retain receipts for diagnosis and recovery. Missing evidence and capture gaps remain visible.
+
+A local activity view that brings task records together is also under development. Complete automatic conversation capture and universal host-enforced review gates are not established capabilities. See [capabilities and evidence](docs/capabilities.md) for what has been demonstrated and what remains open.
 
 ## Install in Codex
 
@@ -10,21 +79,9 @@ Open Codex and paste this request into a chat:
 $skill-installer Install all ten Thoth skills from https://github.com/lancelarsen/ThothAI on main. Install every skills/thoth* directory together, including skills/thoth itself.
 ```
 
-## Set Up Your Project
+Then use the setup command above. The [installation guide](docs/install.md) covers prerequisites, permissions, and recovery. Thoth runs during development and does not add an AI service or runtime dependency to your application.
 
-Open the project folder in Codex. In a fresh chat, enter:
-
-```text
-$thoth Set up this project.
-```
-
-Codex prepares Thoth's helper, reads the project and interviews you about the choices it cannot infer. It uses your answers to set up the fifteen project guides, ten specialist roles and project memory. Existing guides can keep their paths and contents. Codex reviews the proposed changes, applies them and checks the installation. See the [installation guide](docs/install.md) for requirements and recovery.
-
-Thoth targets Codex projects on Windows, macOS, and Linux with the permissions needed for each operation. The published installer currently supports Windows x64 with a local NTFS project. Mac/Linux x64 and ARM64 support has been implemented in the development tree for `0.1.0-dev.34`. Publication and native platform verification remain pending. See [platform support](docs/platform-support.md) for the current status.
-
-## Work With Thoth
-
-For a first task, try `$thoth Plan a small change using this project's conventions.` Thoth can consult the project guides, identify the specialists the task needs and tell you what would demonstrate that the change works. Say `Remember this decision` when you want Scribe to save a project decision for a future chat.
+For a first task, try `$thoth Plan a small change using this project's conventions.`
 
 ## License
 

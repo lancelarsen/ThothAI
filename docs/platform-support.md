@@ -1,6 +1,6 @@
 # Platform Support
 
-Thoth's product requirement is to work in any new or existing project wherever Codex runs and has permission to perform the requested operation. Project language and application deployment target do not determine the development machine's operating system.
+Thoth's product requirement is to work in any project, existing or new, wherever Codex runs and has permission to perform the requested operation. Project language and application deployment target do not determine the development machine's operating system.
 
 ## Current Availability
 
