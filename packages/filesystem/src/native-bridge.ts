@@ -91,4 +91,3 @@ export class NativeBridge {
     return this.shutdown;
   }
 }
-
