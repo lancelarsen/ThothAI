@@ -18,7 +18,9 @@ Open the project folder in Codex. In a fresh chat, enter:
 $thoth Set up this project.
 ```
 
-On Windows x64 with a local NTFS project, Codex prepares Thoth's helper, reads the project and interviews you about the choices it cannot infer. It uses your answers to set up the fifteen project guides, ten specialist roles and project memory. Existing guides can keep their paths and contents. Codex reviews the proposed changes, applies them and checks the installation. See the [installation guide](docs/install.md) for requirements and recovery.
+Codex prepares Thoth's helper, reads the project and interviews you about the choices it cannot infer. It uses your answers to set up the fifteen project guides, ten specialist roles and project memory. Existing guides can keep their paths and contents. Codex reviews the proposed changes, applies them and checks the installation. See the [installation guide](docs/install.md) for requirements and recovery.
+
+Thoth targets Codex projects on Windows, macOS, and Linux with the permissions needed for each operation. The published installer currently supports Windows x64 with a local NTFS project. Mac/Linux x64 and ARM64 support has been implemented in the development tree for `0.1.0-dev.34`. Publication and native platform verification remain pending. See [platform support](docs/platform-support.md) for the current status.
 
 ## Work With Thoth
 
