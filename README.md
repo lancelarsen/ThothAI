@@ -84,3 +84,15 @@ The [local activity view](docs/activity-view-contract.md) brings selected task r
 ## License
 
 Thoth uses the [MIT License](LICENSE). Adapted material and third-party components have their own [notices](THIRD_PARTY_NOTICES.md).
+
+## Update an Existing Project
+
+In the project's Codex chat, enter:
+
+```text
+$thoth update
+```
+
+Thoth checks the published update, refreshes its sibling skills, reviews and applies supported helper and agent updates, and integrates relevant improvements into your project guides. It preserves project choices, customizations, decisions, and history, verifies the result, and follows your existing commit-and-push policy. It asks only when a conflict or missing prerequisite needs your decision. Markdown-only projects keep that mode.
+
+User-level skill refresh affects the entrypoints available to your other projects; their managed installations remain unchanged. Use `$thoth check for updates` for a read-only preview. The supported Codex skill spelling uses `$`; `#thoth update` is plain-language text, not a native command registration. See the [update procedure](skills/thoth-sync/references/update-workflow.md#complete-update-request) for scope and verification limits.

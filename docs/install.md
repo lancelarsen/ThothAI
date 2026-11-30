@@ -57,3 +57,15 @@ After an interruption, run the same setup request in the same project. Codex sho
 If the skill name is missing in a fresh chat, check the Codex skills list and reopen the app. If a previous skills installation stopped on an existing folder, ask Codex to compare the installed skills with the selected GitHub revision, preserve local edits and bring the set up to date. An older user skill can still offer the earlier Markdown setup until updated.
 
 For the lighter workflow, ask explicitly for Markdown-only setup. For manual diagnosis, see the [development commands](../DEVELOPMENT.md#runtime-and-setup), [trusted launcher guide](trusted-invocation-guide.md) and [project lifecycle guide](project-lifecycle-guide.md).
+
+## Update an Existing Project
+
+In the project's Codex chat, enter:
+
+```text
+$thoth update
+```
+
+Thoth checks the published update, refreshes its sibling skills, reviews and applies supported helper and agent updates, and integrates relevant improvements into your project guides. It preserves project choices, customizations, decisions, and history, verifies the result, and follows your existing commit-and-push policy. It asks only when a conflict or missing prerequisite needs your decision. Markdown-only projects keep that mode.
+
+User-level skill refresh affects the entrypoints available to your other projects; their managed installations remain unchanged. Use `$thoth check for updates` for a read-only preview. The supported Codex skill spelling uses `$`; `#thoth update` is plain-language text, not a native command registration. See the [update procedure](../skills/thoth-sync/references/update-workflow.md#complete-update-request) for scope and verification limits.

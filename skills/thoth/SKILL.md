@@ -15,6 +15,10 @@ Inspect the selected project, applicable instructions, relevant authorities, and
 
 Distinguish a first setup, work in an existing project, diagnosis, and an update. Repeated invocation continues from actual state; it does not restart setup or reset project learning. Preserve current authorization and host permissions. Do not request confirmation again for an already authorized action or for loading an internal prerequisite. Ask only for consequential missing information or authority that the task actually lacks.
 
+## Update With One Request
+
+`$thoth update` requests the complete [Thoth update workflow](../thoth-sync/references/update-workflow.md#complete-update-request) for the selected project. Recognize plain-language equivalents such as "Thoth update" or "#thoth update" when their intent is clear; the hash spelling is text, not a registered native Codex command. Do not require the user to enumerate helpers, skills, agents, project guides, or memory checks. A request to check or preview updates remains read-only.
+
 ## Select the Procedure
 
 Load the relevant adjacent source and its needed references when available. If a required source or capability is absent, state the gap and continue useful work within the available scope.

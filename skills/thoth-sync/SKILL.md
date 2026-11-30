@@ -7,6 +7,8 @@ description: Review and apply an authorized Thoth core or module update while pr
 
 Use Coordinator to integrate an update and relevant owners to review changed rules. Follow the [update procedure](references/update-workflow.md) for target selection, review, apply, and receipt recovery. The source supplies instructions; verify the chosen helper actually supports the required commands and transition.
 
+Treat `$thoth update` as authorization to complete the [full update request](references/update-workflow.md#complete-update-request), including published skill refresh, supported managed components, relevant project guidance, and preservation checks. Ask only for a consequential conflict, changed trust source, or unsupported prerequisite that needs the user. Do not stop after updating one component.
+
 Inspect the installed project and its current task before selecting changes. Reuse prior decisions and authorization. A request to inspect available changes permits review; it does not itself request applying them. An already authorized update can proceed through its concrete reviewed result without another permission round.
 
 Keep project authorities, local customizations, deliberately removed modules, learning, and retained history. Resolve conflicts against current project intent; do not silently choose upstream text or replace the project's planning system. Unsupported transitions remain explicit, and independent useful work can continue.
