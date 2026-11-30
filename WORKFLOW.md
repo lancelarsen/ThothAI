@@ -9,3 +9,11 @@ Stage only intended files, preserve unrelated unfinished work, and report verifi
 ## Setup Defaults for Other Projects
 
 During initial project setup, recommend Commit and Push, offer Commit Locally and Manual Check-In alternatives, and record the user's actual choice. Reuse an existing applicable policy without repeating the question. Put the accepted policy in that project's workflow authority and a short linked reminder in its AGENTS.md. Follow the [setup choice procedure](skills/thoth-discover/references/discovery-workflow.md#choose-the-commit-and-push-policy); the recommendation alone does not authorize a push.
+
+## Plan, Then Execute the Goal
+
+Use a focused interview to form a sufficient plan, then execute it as the agreed goal. Reuse existing facts and answers, apply routine reversible defaults within scope, and defer nonblocking decisions with owners and revisit triggers. A plan needs objective, scope, ordered next steps, responsibilities, and quantitative and qualitative acceptance; it does not need an exhaustive specification. Quantitative criteria name relevant measures or pass/fail checks. Qualitative criteria name observable qualities, examples or reference behavior, and the reviewer.
+
+Follow the [planning readiness and transition procedure](skills/thoth-plan/SKILL.md#know-when-the-plan-is-sufficient). Continue directly into authorized execution when the actual host mode permits it. Native `/plan` and `/goal` remain host controls; do not claim to switch modes or start a persistent goal without evidence. A planning-only or setup-only request does not authorize application implementation; finish that scope and ask one concrete next-phase question when appropriate.
+
+After each answer, saved decision, completed slice, review, or commit/push, take the next authorized step toward the full objective. Ask only for consequential missing answers and continue independent work. Stop when the objective is verified, the user requests a pause, a host limit requires it, or a genuine blocker leaves no useful independent work. A clean working tree or successful check-in is a checkpoint, not proof that the objective is done. See [objective continuation](skills/thoth-goal/SKILL.md#continue-until-the-agreed-objective-is-done).

@@ -19,6 +19,16 @@ On resume, distinguish finished work, partial changes, uncertain outcomes, and r
 
 Use [Thoth Plan](../thoth-plan/SKILL.md) when substantial work lacks an applicable plan or consequential context has changed; it calls discovery as needed and returns to the same task. Reuse known answers and existing specification authorities. A clear bounded request can proceed with proportionate inspection and a brief task record.
 
+## Continue Until the Agreed Objective Is Done
+
+Use the sufficient plan and its quantitative and qualitative criteria as the execution contract. Preserve both when updating the plan. Replan only the affected scope when evidence or user direction changes; do not repeatedly restart discovery or planning after each slice.
+
+After recording an answer, saving a decision, completing a slice, receiving a review, or making a commit/push, compare remaining work with the full agreed objective and take the next authorized step. These are checkpoints, not automatic stopping points. Brief progress updates may accompany continued work; do not make the user say "continue" merely to finish already authorized work.
+
+When a consequential answer is needed, ask the specific question and explain what depends on it. Continue useful work that does not depend on that answer. If no independent progress is possible, preserve the exact blocker and next action and wait for the user or external prerequisite. Respect explicit pause/stop requests, actual host permissions and mode restrictions, and native goal budgets or lifecycle limits.
+
+Before ending as complete, verify every required outcome, including qualitative review, against the current state. A clean working tree, successful commit, passing build, or completed phase is not the full objective. Report unresolved evidence honestly. When a narrower setup-only or planning-only request finishes, mark that scope complete and ask a concrete question about the next phase rather than silently starting an application build. Do not invent extra work after the agreed objective is fulfilled.
+
 ## Select the Work and Providers
 
 Before any specialist dispatch, read [Visible Coordination](references/coordination.md#visible-coordination). Apply its lightweight visibility rules even to a small review; keep structured briefs and results for substantive work. Honor the installed delegation policy and actual host permissions.
@@ -51,7 +61,7 @@ Update affected project authorities and the task's established handoff with comp
 
 Follow the project's authorized logical check-in workflow after the change is verified. Prepare documentation and handoff before committing. Inspect the intended commit snapshot and include only task changes. A path-scoped commit is suitable only when the entire selected file contents are intended; do not use it blindly for mixed staged/unstaged hunks in the same file. Preserve unrelated staged entries as well as unstaged contents, without resetting, stashing, or sweeping them into this commit.
 
-If intended changes cannot yet be isolated safely, retain them and report that specific check-in gap. After committing, inspect the resulting commit and remaining index/worktree to confirm scope and preservation. Associate the commit through Git or existing receipts rather than creating recursive record-only commits just to insert the preceding commit hash. A local commit does not authorize push, publication, or deployment.
+If intended changes cannot yet be isolated safely, retain them and report that specific check-in gap. After committing, inspect the resulting commit and remaining index/worktree to confirm scope and preservation. Associate the commit through Git or existing receipts rather than creating recursive record-only commits just to insert the preceding commit hash. A local commit does not itself authorize push, publication, or deployment. Honor applicable existing user authorization and project push policy without asking again; do not infer deployment permission from push permission.
 
 ## Preserve the Goal and Report the Result
 

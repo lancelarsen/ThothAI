@@ -43,6 +43,10 @@ For prose work, consult the installed baseline selection in .thoth/render-manife
 
 ## Keep Native Planning and Goals
 
+Use the default sequence of a sufficient `/plan` followed by `/goal` execution. The plan should establish the objective, boundaries, next steps, and both quantitative and qualitative acceptance through a focused interview. Read [planning readiness and transition](../thoth-plan/SKILL.md#know-when-the-plan-is-sufficient) and [objective continuation](../thoth-goal/SKILL.md#continue-until-the-agreed-objective-is-done). Use actual host controls only when available and authorized; do not imply that prose switches native modes.
+
+After each answer or completed checkpoint, continue the next authorized action or ask the consequential question that blocks it. A saved decision, updated guide, review result, or commit is not a reason to stop. Reuse an existing sufficient plan and execution authorization. A setup-only request ends when setup is verified; ask whether to plan the first working version rather than treating setup permission as permission to build the application.
+
 For a planning request or native `/plan`, use the adjacent planning skill within the host's actual mode restrictions. Planning does not authorize implementation or start a goal. A skill source or generated route does not prove automatic native invocation.
 
 For native `/goal` or an authorized execution request, keep the host's actual goal, limits, and continuation rules. This skill does not create, replace, resume, or complete a native goal merely by describing work. Preserve the full agreed objective across slices, maintain the established task handoff, and apply the project's review and logical check-in rules. A bounded request can proceed without a persistent goal; name that limit when relevant.

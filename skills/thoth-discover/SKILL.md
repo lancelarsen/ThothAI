@@ -31,6 +31,8 @@ Ask the highest-impact unresolved question that the available sources cannot ans
 
 Reuse actual prior answers without inventing a user statement or rationale. Treat a newly supplied free-text answer as input for reassessment before changing document choices, provider bindings, or proposed files. When evidence changes, review the affected decisions; retain independent answers that remain applicable. If the user defers a material question, retain the gap and continue work that does not depend on it.
 
+After incorporating an interview answer or saving a discovery checkpoint, continue the current discovery/plan or ask the next consequential question. Do not end merely with "recorded" while the agreed task still has authorized work. Return to the invoking planner when discovery is sufficient; use the [plan-to-goal transition](../thoth-plan/SKILL.md#transition-from-plan-to-goal) when the plan is ready. A setup-only request does not authorize application implementation.
+
 ## Return the Result
 
 Provide the known project intent, applicable authorities, unresolved decisions, relevant role responsibilities, available provider choices, and a file-level setup proposal or task handoff. Show one owner for each proposed workflow action so competing frameworks cannot silently take over the same task. Preserve established document paths and propose new files only where they serve an unmet need.

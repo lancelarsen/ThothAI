@@ -7,7 +7,7 @@ description: Turn a project request into a scoped, verifiable plan using current
 
 Start the first authored progress message, including the message before source inspection or tool calls, with the actual active role in brackets and write in first person. Use [Coordinator] for primary intake or the assigned role for an already delegated specialist.
 
-Use the Coordinator responsibility to define the requested outcome and prepare work another session can implement and verify. Reuse the project's existing specification and planning system. A small clear change needs a brief task plan; substantial work needs enough durable context to resume without guessing.
+Use the Coordinator responsibility to define the requested outcome and prepare work the current execution context or a later session can implement and verify. Reuse the project's existing specification and planning system. A small clear change needs a brief task plan; substantial work needs enough durable context to resume without guessing.
 
 ## Establish Usable Context
 
@@ -39,11 +39,32 @@ Plan verification against observable outcomes. Name the relevant commands, worki
 
 Identify required skills/tools and their actual prerequisites. A listed provider does not prove availability or successful execution. Keep unavailable verification and other capability gaps visible; a role pass cannot manufacture a browser, runtime, or missing evidence. Research consequential uncertainty from appropriate sources and record which findings were adopted versus left as proposals.
 
+## Know When the Plan Is Sufficient
+
+Use the interview to establish an implementable outcome, not an exhaustive specification. Reuse inspected facts, apply explained reversible defaults within scope, and defer nonblocking choices with an owner and revisit trigger. A small task can satisfy this in a short brief; do not require a fixed question count, page count, or another approval of settled decisions.
+
+A sufficient plan identifies the agreed objective and boundaries, a first useful step and remaining dependencies, responsible roles, required capabilities, and both kinds of acceptance:
+
+- **Quantitative:** Relevant counts, thresholds, or observable pass/fail conditions, with the check or measurement that will establish them. Do not invent arbitrary metrics merely to make a plan look measurable.
+- **Qualitative:** The intended experience or quality, with concrete examples, an existing reference, or a review rubric and responsible reviewer. For example, match the established UI at desktop and narrow widths, keep the primary action easy to find, or make error messages explain the next action. A passing build alone cannot establish these judgments.
+
+Stop expanding the plan once the next implementation steps are clear and consequential prerequisites are settled. Record later questions without blocking unrelated work. Do not drop required outcomes to make a plan appear ready.
+
+After each answer, incorporate it and continue planning or ask the next necessary question. Saving the answer, updating guides, or committing a planning checkpoint does not itself end the interview. When the plan is sufficient, follow the plan-to-goal transition below.
+
 ## Preserve Host Mode and Authorization
 
 Remain within the host's actual planning mode, permissions, and goal lifecycle. This skill does not activate a native mode, create or resume a goal, or authorize implementation. If planning occurs within an existing authorized goal, preserve its objective and return the plan to that execution context without altering its lifecycle.
 
 Planning authorization covers inspection, questions, and permitted planning records. It does not authorize setup initialization, installation, application edits, dependency changes, deployment, or repair. Preserve authorization already supplied for later work without inventing another approval requirement; the plan itself neither grants nor revokes it.
+
+## Transition From Plan to Goal
+
+The default lifecycle is `/plan` followed by `/goal`: build enough shared understanding to act, then execute the same agreed objective and quantitative/qualitative criteria. Use the host's real native controls when available and authorized; these skill names and instructions do not activate native modes by themselves.
+
+If execution is already authorized and the actual host mode permits it, return directly to [Thoth Goal](../thoth-goal/SKILL.md) and continue the next concrete step. Do not end with a generic offer to proceed or ask for permission again. Preserve an existing native goal instead of creating a duplicate.
+
+If the request is planning-only, present the sufficient plan as that request's completed result and ask one concrete next-step question about executing it as a goal. If the host remains in a planning-only mode or lacks native goal controls, explain the exact required user action or the available procedural execution path; do not claim a mode switch or persistent goal without evidence. Lack of native goal controls alone does not block already authorized execution that the host permits. If a consequential answer still blocks the plan, ask that question and continue independent work.
 
 ## Leave a Resumable Result
 
