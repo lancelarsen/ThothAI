@@ -1,6 +1,14 @@
 # Installer Verification
 
-## Windows Installer Source
+## Objective Continuation Update
+
+The Windows x64 bootstrap now selects source `1f9be128f7b7cd83f20cfb816d32be2c50ca31a1`, helper version `0.1.0-dev.34`, with archive SHA-256 `ed32bb800a91767ba309e1a32a7295c88248e86b28bed67434955c0d4c451dcf`. This source adds proportionate interview-led planning, quantitative and qualitative acceptance, and continuation after answers and check-ins toward the agreed objective.
+
+Source review covered setup answers, intermediate commits, planning-only requests, authorized goal execution, native Plan restrictions, dependent blockers, and full completion. The build, Markdown links, 36 rendering tests, and seven bootstrap tests passed. Source review and delivery checks do not establish that every model will follow these instructions.
+
+A new Windows/local NTFS fixture bootstrapped the selected published archive into a new release directory using previously cached runtime downloads. The bootstrap built the helper and verified its catalog. Exact helper skill, role, and catalog bytes matched the archive. The first candidate exposed a CRLF-versus-LF catalog mismatch; the selected revision corrects it. This update checks bootstrap and canonical rendering; it does not repeat the full guided apply or a model-led interview recorded below.
+
+## Earlier Windows Installer Source
 
 The Windows x64 bootstrap selects immutable source revision `85e73dd038e41a049f834ec9c80905f536827a1f`, helper version `0.1.0-dev.34`. The GitHub source archive SHA-256 is `bc3744fd74adb0ade5449dcf55534c8778320072b5d325b976cf5af2f83f1a9d`. The archive includes the short interview procedure, recommended commit-and-push choice, focused specialist context, and the published activity-view implementation.
 
