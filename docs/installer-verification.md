@@ -1,5 +1,13 @@
 # Installer Verification
 
+## Complete Update Command
+
+The Windows installer selects source `061c9d90bf000edd4477eefc0e34c11aef1466d9` with archive SHA-256 `3456f3ec5b7b74d56b1eb4dc7609b440b27d4c4db2eab00aa842b6a186a03ee9`. It includes the `$thoth update` routing and complete update procedure, covering sibling skills, supported managed components, relevant project-owned guidance, and memory preservation checks. The helper version remains `0.1.0-dev.34`.
+
+Independent source review found no required corrections. All 36 rendering tests, seven bootstrap tests, canonical catalog verification, and private/public Markdown checks passed. These checks establish source consistency and delivery; they do not constitute a model-led end-to-end project update trial.
+
+The selected published archive also passed Windows/local NTFS bootstrap into a new release directory with cached tool downloads. All 41 packaged skill, role, and catalog assets matched the source archive byte-for-byte. This check did not run sync apply against an existing application.
+
 ## Objective Continuation Update
 
 The Windows x64 bootstrap now selects source `1f9be128f7b7cd83f20cfb816d32be2c50ca31a1`, helper version `0.1.0-dev.34`, with archive SHA-256 `ed32bb800a91767ba309e1a32a7295c88248e86b28bed67434955c0d4c451dcf`. This source adds proportionate interview-led planning, quantitative and qualitative acceptance, and continuation after answers and check-ins toward the agreed objective.
