@@ -1,24 +1,41 @@
 # Installer Verification
 
-## Natural Planning Transition
+## Current Dev.35 Release
 
-The Windows installer selects source `300f718570a04fa2506809d742d32639b0dd5545`, helper version `0.1.0-dev.34`, with archive SHA-256 `787d016da680060c38dec2a2df15cb36720cb6c0a39b2e10533fb655a083d0ce`. Planning and Coordinator guidance keep the next-phase question natural, without routine internal-policy explanations. Actual host-required disclosures remain in force.
+The Windows installer selects immutable helper source `7aef0b5f41bd94089f734e7e1c0d1167ce883dcf`, version `0.1.0-dev.35`, with archive SHA-256 `cdf4490490fa3187850f94f0f9bb82b747e21a9c2dbdf159ea63f5e9dd1aece5`. The new version gives changed measured helper content a distinct release identity. The existing sync guard continues to reject different content under a previously published label.
+
+The clean public checkout passed the package/catalog check, build, and documentation validation covering 47 files and 162 references. Its mechanical notice check passed with the longstanding unresolved attribution finding; this is not a licensing-clearance claim. Seven Python bootstrap tests and fourteen planner tests passed in the private source checkout; the public source intentionally excludes those tests. The binding/sync suite, current archive bootstrap, and a real managed-project update remain pending. These results do not repeat the historical full guided-setup acceptance below or establish native Mac/Linux acceptance.
+
+## Publish a Distinct Helper Release
+
+Changed measured helper content requires a new release version. Update the package version, package lock, and canonical catalog together, then verify the build, catalog, and relevant tests. Keep the sync guard that rejects different content under a previously published release label; do not weaken it to make an update pass.
+
+Publish in two phases:
+
+1. Publish the verified helper source under its distinct version and retain the immutable commit identity.
+2. Download that commit's source archive, verify its contents, compute its SHA-256, and update the bootstrap source/checksum pair. Verify bootstrap and the supported existing-project sync path before reporting update acceptance.
+
+Keep the previous helper and project receipts available for recovery. Record source consistency, bootstrap, sync, and native-platform results separately. A version bump or successful archive download alone does not establish upgrade compatibility.
+
+## Historical Natural Planning Transition
+
+This installer revision selected source `300f718570a04fa2506809d742d32639b0dd5545`, helper version `0.1.0-dev.34`, with archive SHA-256 `787d016da680060c38dec2a2df15cb36720cb6c0a39b2e10533fb655a083d0ce`. Planning and Coordinator guidance keep the next-phase question natural, without routine internal-policy explanations. Actual host-required disclosures remain in force.
 
 All 36 rendering tests, seven bootstrap tests, canonical catalog validation, and Markdown checks passed. These checks verify instruction delivery, not a guarantee of future model wording.
 
 Windows/local NTFS bootstrap also passed using the selected published archive and cached runtime downloads. All 41 packaged skill, role, and catalog assets matched the archive exactly. No existing project sync or model-led planning trial was run for this wording change.
 
-## Complete Update Command
+## Historical Complete Update Command
 
-The Windows installer selects source `061c9d90bf000edd4477eefc0e34c11aef1466d9` with archive SHA-256 `3456f3ec5b7b74d56b1eb4dc7609b440b27d4c4db2eab00aa842b6a186a03ee9`. It includes the `$thoth update` routing and complete update procedure, covering sibling skills, supported managed components, relevant project-owned guidance, and memory preservation checks. The helper version remains `0.1.0-dev.34`.
+This installer revision selected source `061c9d90bf000edd4477eefc0e34c11aef1466d9` with archive SHA-256 `3456f3ec5b7b74d56b1eb4dc7609b440b27d4c4db2eab00aa842b6a186a03ee9`. It includes the `$thoth update` routing and complete update procedure, covering sibling skills, supported managed components, relevant project-owned guidance, and memory preservation checks. The helper version remained `0.1.0-dev.34`.
 
 Independent source review found no required corrections. All 36 rendering tests, seven bootstrap tests, canonical catalog verification, and private/public Markdown checks passed. These checks establish source consistency and delivery; they do not constitute a model-led end-to-end project update trial.
 
 The selected published archive also passed Windows/local NTFS bootstrap into a new release directory with cached tool downloads. All 41 packaged skill, role, and catalog assets matched the source archive byte-for-byte. This check did not run sync apply against an existing application.
 
-## Objective Continuation Update
+## Historical Objective Continuation Update
 
-The Windows x64 bootstrap now selects source `1f9be128f7b7cd83f20cfb816d32be2c50ca31a1`, helper version `0.1.0-dev.34`, with archive SHA-256 `ed32bb800a91767ba309e1a32a7295c88248e86b28bed67434955c0d4c451dcf`. This source adds proportionate interview-led planning, quantitative and qualitative acceptance, and continuation after answers and check-ins toward the agreed objective.
+This Windows x64 bootstrap revision selected source `1f9be128f7b7cd83f20cfb816d32be2c50ca31a1`, helper version `0.1.0-dev.34`, with archive SHA-256 `ed32bb800a91767ba309e1a32a7295c88248e86b28bed67434955c0d4c451dcf`. This source adds proportionate interview-led planning, quantitative and qualitative acceptance, and continuation after answers and check-ins toward the agreed objective.
 
 Source review covered setup answers, intermediate commits, planning-only requests, authorized goal execution, native Plan restrictions, dependent blockers, and full completion. The build, Markdown links, 36 rendering tests, and seven bootstrap tests passed. Source review and delivery checks do not establish that every model will follow these instructions.
 
@@ -26,7 +43,7 @@ A new Windows/local NTFS fixture bootstrapped the selected published archive int
 
 ## Earlier Windows Installer Source
 
-The Windows x64 bootstrap selects immutable source revision `85e73dd038e41a049f834ec9c80905f536827a1f`, helper version `0.1.0-dev.34`. The GitHub source archive SHA-256 is `bc3744fd74adb0ade5449dcf55534c8778320072b5d325b976cf5af2f83f1a9d`. The archive includes the short interview procedure, recommended commit-and-push choice, focused specialist context, and the published activity-view implementation.
+This Windows x64 bootstrap revision selected immutable source `85e73dd038e41a049f834ec9c80905f536827a1f`, helper version `0.1.0-dev.34`. The GitHub source archive SHA-256 is `bc3744fd74adb0ade5449dcf55534c8778320072b5d325b976cf5af2f83f1a9d`. The archive includes the short interview procedure, recommended commit-and-push choice, focused specialist context, and the published activity-view implementation.
 
 ## Fresh Installation Check
 
