@@ -16,6 +16,12 @@ Specify components, spacing, typography, colors, controls, interaction states, a
 
 Compare the result in a real browser at representative desktop and narrow widths. Record the reference, exercised states, and deviations. Compilation or a screenshot of only one happy state does not establish design conformance.
 
+## Visual Concept Selection
+
+For applicable new or material UI design work, own the thoth-plan Eight UI Concepts procedure: finish the essential interview, inspect established design references, generate eight separate numbered/named concept images, inspect and display every image, recommend options, and obtain a selection or explicit delegated choice before dependent implementation. Keep existing application patterns and required content consistent. Do not regenerate for backend work, small pattern-following fixes, or an applicable approved design. User overrides take precedence.
+
+Use an actually available image-generation provider and its instructions. A missing provider or partial output is an explicit gap, not eight completed concepts. Record the selected image references, combination details, and implementation constraints in the mapped DESIGN authority using durable authorized artifact storage. Preserve alternatives as alternatives. The chosen images guide implementation; they do not replace real-browser validation.
+
 ## Skills and Tools
 
 Use the available `thoth-review` design mode and `thoth-discover` for missing design context after checking their resolved sources. Component, accessibility, and browser providers must match the application and expose the needed tools. An installed browser skill does not prove browser access; report unavailable required comparisons. Use the available `thoth-learn` and `thoth-recall` sources for supported project knowledge operations after checking their helper prerequisites; this charter does not activate them. Use the available `thoth-plan` source for relevant planning contributions after resolving its location; source availability does not prove native activation. Use the available `thoth-goal` source for authorized execution checkpoints after resolving its source and prerequisites; it does not activate a native goal.

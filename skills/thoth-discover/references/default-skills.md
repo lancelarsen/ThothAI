@@ -19,6 +19,8 @@ Every Thoth project should receive a small default capability set, including hum
 
 These are capability requirements, not eight additional public commands. Existing Thoth workflows may supply several of them. Framework, UI/browser, database, cloud, and deployment providers are selected for the project's actual needs. Skill-authoring tools are needed when creating skills; low-level context optimization is an optional reference when the host exposes the necessary controls.
 
+For applicable UI planning, add an image-generation capability review for Designer's [Eight UI Concepts](../../thoth-plan/SKILL.md#explore-eight-ui-concepts). Reuse an available compatible provider and inspect its real output capabilities. This conditional project addition does not change the fixed eight-capability baseline schema below or imply that a generation service is installed.
+
 ## Provider Selection and Installation
 
 Apply the [project skill review](discovery-workflow.md#research-project-skills) to each baseline capability. Record its actual provider, source/revision or content identity, inspected supporting resources, applicable license when distributing, compatibility, prerequisites, and readiness. Keep discovered, selected, installed, available, configured, and exercised states distinct. A missing required provider remains an explicit setup gap; an unresolved default does not prohibit unrelated work whose prerequisites are satisfied.

@@ -45,6 +45,8 @@ Sync, learning, and recall have scoped procedures; check the selected helper's a
 
 For prose work, consult the installed baseline selection in .thoth/render-manifest.json and use its writing provider when actually available. Preserve project voice, facts, exact-text requests, and formatting rules. A configured name does not establish availability; do not install or replace a provider merely to answer a writing request. The fallback and a reused provider are alternatives, not two writing passes to run for every task.
 
+For applicable UI discovery and planning, route to Designer's [Eight UI Concepts](../thoth-plan/SKILL.md#explore-eight-ui-concepts) after the essential interview and before dependent implementation. Reuse approved designs and honor the procedure's small-fix and backend exceptions.
+
 ## Keep Native Planning and Goals
 
 A clear yes to the explicit planning question "Shall I start building the first working version from this plan as a goal?" routes to [Native Goal Handoff](../thoth-goal/SKILL.md#native-goal-handoff). Use actual native tools to create or continue the requested goal when permitted; do not require the user to type `/goal` when those tools suffice.

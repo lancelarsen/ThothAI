@@ -45,6 +45,8 @@ Before ending as complete, verify every required outcome, including qualitative 
 
 Before any specialist dispatch, read [Visible Coordination](references/coordination.md#visible-coordination). Apply its lightweight visibility rules even to a small review; keep structured briefs and results for substantive work. Honor the installed delegation policy and actual host permissions.
 
+When a new or material UI design choice remains unresolved, return to [Eight UI Concepts](../thoth-plan/SKILL.md#explore-eight-ui-concepts) before dependent implementation; preserve the existing goal and continue independent work. Reuse an applicable approved design instead of generating again.
+
 Before material UI changes, have Designer identify the closest production reference and its components, spacing, controls, states, and responsive behavior. Consult Architect before changing shared interfaces, data contracts, migrations, or layer boundaries. Involve Security for affected trust boundaries and Gatekeeper for relevant deployment, monitoring, rollback, or recovery decisions. These consultations can be honest role passes when independent agents are unavailable; role labels grant no permissions.
 
 Read a selected provider's actual skill/source and necessary references before using it. Check compatibility with project rules, current tools, and authorization. Installed or listed availability does not establish execution. Use an alternative only when it supplies the required capability; retain an unmet check when it does not. Missing capabilities do not prevent independent useful work.

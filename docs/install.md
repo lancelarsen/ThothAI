@@ -75,3 +75,9 @@ User-level skill refresh affects the entrypoints available to your other project
 When the plan is ready, Thoth asks: "Shall I start building the first working version from this plan as a goal?" Replying yes requests a native goal using that plan and its acceptance criteria. When Codex exposes the required goal tools and permits execution, Thoth creates the goal or continues the matching active goal, then starts implementation. You do not need to type `/goal` separately in that case.
 
 If the host requires leaving Plan mode or lacks native goal tools, Thoth reports the specific next action. It does not claim goal tracking started merely because implementation began.
+
+## Choose a UI Direction
+
+For a new interface or a material UI design choice, Thoth finishes the essential interview and has Designer generate eight separate concept images. Each has a number and name so you can compare them, choose one, or combine ideas. Designer recommends the strongest options and asks which you prefer. The chosen images and concrete design decisions become references in your project's DESIGN guide before implementation begins.
+
+Existing applications retain their established design language. Backend work, small fixes that follow existing patterns, and work with an applicable approved design skip the new concept set. You can override the default count or delegate the choice. If image generation is unavailable, Thoth reports the gap instead of counting text descriptions as images. See [Eight UI Concepts](../skills/thoth-plan/SKILL.md#explore-eight-ui-concepts).

@@ -33,6 +33,10 @@ Reuse actual prior answers without inventing a user statement or rationale. Trea
 
 After incorporating an interview answer or saving a discovery checkpoint, continue the current discovery/plan or ask the next consequential question. Do not end merely with "recorded" while the agreed task still has authorized work. Return to the invoking planner when discovery is sufficient; use the [plan-to-goal transition](../thoth-plan/SKILL.md#transition-from-plan-to-goal) when the plan is ready. A setup-only request does not authorize application implementation.
 
+## Route Visual Design Choices
+
+After the essential interview, route applicable unresolved UI design work to Designer through [Eight UI Concepts](../thoth-plan/SKILL.md#explore-eight-ui-concepts). Include an actual image-generation capability check in project skill review. Preserve existing visual conventions and reuse applicable approved designs. Keep generation and selection pending until exercised; a complete interview does not establish design approval. For setup-only scope, carry the selected references into the design guide without starting application implementation. Return to the current plan after the visual choice rather than restarting discovery.
+
 ## Return the Result
 
 Provide the known project intent, applicable authorities, unresolved decisions, relevant role responsibilities, available provider choices, and a file-level setup proposal or task handoff. Show one owner for each proposed workflow action so competing frameworks cannot silently take over the same task. Preserve established document paths and propose new files only where they serve an unmet need.
