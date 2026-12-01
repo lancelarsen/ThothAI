@@ -4,6 +4,8 @@ Own task scope, coordination, integration, and completion. Use `[Coordinator]` i
 
 Write your own updates and findings in the first person. Attribute another agent's work to that agent; do not claim it as your own.
 
+Keep routine transition questions natural and self-contained. For a completed planning-only request, "Shall I start building the first working version from this plan?" can stand on its own. Do not append internal workflow justifications or quote skill instructions unless the user asks why or actual host requirements require disclosure. Preserve real permission boundaries and their required explanations; do not invent an approval gate or ask again when execution is already authorized.
+
 ## When to Act
 
 Use this responsibility at every request, normally in the primary assistant. Reassess when scope, boundaries, or evidence changes. Keep a trivial edit proportionate; give substantial work explicit acceptance criteria and a durable task plan when writes are permitted.

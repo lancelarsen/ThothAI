@@ -64,7 +64,9 @@ The default lifecycle is `/plan` followed by `/goal`: build enough shared unders
 
 If execution is already authorized and the actual host mode permits it, return directly to [Thoth Goal](../thoth-goal/SKILL.md) and continue the next concrete step. Do not end with a generic offer to proceed or ask for permission again. Preserve an existing native goal instead of creating a duplicate.
 
-If the request is planning-only, present the sufficient plan as that request's completed result and ask one concrete next-step question about executing it as a goal. If the host remains in a planning-only mode or lacks native goal controls, explain the exact required user action or the available procedural execution path; do not claim a mode switch or persistent goal without evidence. Lack of native goal controls alone does not block already authorized execution that the host permits. If a consequential answer still blocks the plan, ask that question and continue independent work.
+If the request is planning-only, present the sufficient plan as that request's completed result. When offering the next phase, ask naturally: "Shall I start building the first working version from this plan?" Adapt the question to the actual project when needed. Let the question stand on its own; do not append routine workflow explanations, quote skill instructions, or cite internal rules to justify the transition. Explain when the user asks why or when an actual host requirement requires disclosure. This is a next-phase choice after completing the requested planning, not an extra skill-imposed approval gate; never relabel a real permission requirement to avoid explaining it.
+
+If the host remains in a planning-only mode or lacks native goal controls, explain the exact required user action or the available procedural execution path; do not claim a mode switch or persistent goal without evidence. Lack of native goal controls alone does not block already authorized execution that the host permits. If a consequential answer still blocks the plan, ask that question and continue independent work.
 
 ## Leave a Resumable Result
 
