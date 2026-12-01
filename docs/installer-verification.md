@@ -1,5 +1,13 @@
 # Installer Verification
 
+## Natural Planning Transition
+
+The Windows installer selects source `300f718570a04fa2506809d742d32639b0dd5545`, helper version `0.1.0-dev.34`, with archive SHA-256 `787d016da680060c38dec2a2df15cb36720cb6c0a39b2e10533fb655a083d0ce`. Planning and Coordinator guidance keep the next-phase question natural, without routine internal-policy explanations. Actual host-required disclosures remain in force.
+
+All 36 rendering tests, seven bootstrap tests, canonical catalog validation, and Markdown checks passed. These checks verify instruction delivery, not a guarantee of future model wording.
+
+Windows/local NTFS bootstrap also passed using the selected published archive and cached runtime downloads. All 41 packaged skill, role, and catalog assets matched the archive exactly. No existing project sync or model-led planning trial was run for this wording change.
+
 ## Complete Update Command
 
 The Windows installer selects source `061c9d90bf000edd4477eefc0e34c11aef1466d9` with archive SHA-256 `3456f3ec5b7b74d56b1eb4dc7609b440b27d4c4db2eab00aa842b6a186a03ee9`. It includes the `$thoth update` routing and complete update procedure, covering sibling skills, supported managed components, relevant project-owned guidance, and memory preservation checks. The helper version remains `0.1.0-dev.34`.
