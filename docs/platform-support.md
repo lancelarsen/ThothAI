@@ -7,11 +7,11 @@ Thoth's product requirement is to work in any project, existing or new, wherever
 | Platform | Implementation | Verification And Delivery |
 |---|---|---|
 | Windows x64, local NTFS | Available through the published installer | Existing guided setup and recovery acceptance evidence |
-| macOS x64 and ARM64, including Apple Silicon | Source published as `0.1.0-dev.35` | Native execution and pinned-installer adoption pending |
-| Linux x64 and ARM64 | Source published as `0.1.0-dev.35` | Native execution and pinned-installer adoption pending |
+| macOS x64 and ARM64, including Apple Silicon | Source published as `0.1.0-dev.36` | Native execution and pinned-installer adoption pending |
+| Linux x64 and ARM64 | Source published as `0.1.0-dev.36` | Native execution and pinned-installer adoption pending |
 | Windows ARM64 | Product target | Current Windows native helper remains x64 |
 
-The Windows installer selects dev.35 from immutable source revision `7aef0b5f41bd94089f734e7e1c0d1167ce883dcf`. The distinct version corrects reuse of the dev.34 label for changed measured content; the same-label sync guard remains intact. See [current release verification](installer-verification.md#current-dev35-release) for the exact archive checksum and remaining update checks. The Mac/Linux code is also published, but Unix provisioning remains an explicit trusted-source-checkout path pending native qualification. Updating the Windows pin does not establish native Mac/Linux acceptance.
+The Windows installer selects dev.36 from immutable source revision `4b36a849d4bf29217c36575da1634a16fef6b9a3`. The distinct version corrects reuse of the dev.34 label for changed measured content; the same-label sync guard remains intact. See [current release verification](installer-verification.md#current-dev36-release) for the exact archive checksum and remaining update checks. The Mac/Linux code is also published, but Unix provisioning remains an explicit trusted-source-checkout path pending native qualification. Updating the Windows pin does not establish native Mac/Linux acceptance.
 
 ## Mac And Linux Implementation
 

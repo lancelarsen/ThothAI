@@ -1,8 +1,18 @@
 # Installer Verification
 
-## Current Dev.35 Release
+## Current Dev.36 Release
 
-The Windows installer selects immutable helper source `7aef0b5f41bd94089f734e7e1c0d1167ce883dcf`, version `0.1.0-dev.35`, with archive SHA-256 `cdf4490490fa3187850f94f0f9bb82b747e21a9c2dbdf159ea63f5e9dd1aece5`. The new version gives changed measured helper content a distinct release identity. The existing sync guard continues to reject different content under a previously published label.
+The Windows installer selects source `4b36a849d4bf29217c36575da1634a16fef6b9a3`, helper `0.1.0-dev.36`, with archive SHA-256 `6bfa98245bf063cfbf96c40b59b68d8d2a5e2df68fa226a42149e794a3fd6b85`. Changed canonical instructions receive a distinct release identity; the same-label content guard remains intact.
+
+The plan question explicitly offers goal execution. A clear yes routes through native goal-state inspection, creation when needed and permitted, verified results, and immediate implementation. Matching active goals are reused; conflicting, paused, limited, unavailable, and uncertain states retain actual host controls. No token budget is invented.
+
+Independent source review found no required corrections. The private build, 36 rendering tests, 14 sync-planner tests, seven bootstrap tests, canonical catalog validation, and private/public documentation checks passed. These are source and packaging checks, not an exercised fresh-chat native goal transition or a new real-project dev.35-to-dev.36 sync acceptance run. The earlier dev.35 update evidence remains separate below.
+
+Windows/local NTFS bootstrap completed from the selected dev.36 archive using cached runtime downloads. All 41 packaged skill, role, and catalog assets matched the archive byte-for-byte. This verifies package delivery without changing an existing application or creating an unsolicited native test goal.
+
+## Historical Dev.35 Release
+
+That installer selected immutable helper source `7aef0b5f41bd94089f734e7e1c0d1167ce883dcf`, version `0.1.0-dev.35`, with archive SHA-256 `cdf4490490fa3187850f94f0f9bb82b747e21a9c2dbdf159ea63f5e9dd1aece5`. The new version gives changed measured helper content a distinct release identity. The existing sync guard continues to reject different content under a previously published label.
 
 The clean public checkout passed the package/catalog check, build, and documentation validation covering 47 files and 162 references. Its mechanical notice check passed with the longstanding unresolved attribution finding; this is not a licensing-clearance claim. Seven Python bootstrap tests and fourteen planner tests passed in the private source checkout; the public source intentionally excludes those tests. Source documentation validation also passed for 411 files and 1,995 references. These results do not repeat the historical full guided-setup acceptance below or establish native Mac/Linux acceptance.
 
