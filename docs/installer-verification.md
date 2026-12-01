@@ -1,6 +1,16 @@
 # Installer Verification
 
-## Current Dev.36 Release
+## Current Dev.37 Release
+
+The Windows installer selects source `6aa2a5a51ad1d1d76a28564e833777424cf1fb33`, helper `0.1.0-dev.37`, with archive SHA-256 `795aee6352b7f7dac0211f54ec83ad840069e7d345fe6f7b5f412b4a8abf20cc`. This distinct release adds eight UI concepts to applicable design planning while preserving the same-label content guard.
+
+Designer owns generation, inspection, display, selection, and durable approved references after the essential interview and before dependent implementation. Existing design language, approved designs, backend/small-fix exceptions, explicit user overrides, provider failures, and private storage remain explicit. Image generation is a conditional project capability, not a change to the fixed baseline schema.
+
+Independent source review found no required corrections. Private/public builds, canonical catalog checks, documentation validation, 36 rendering tests, 14 sync-planner tests, and seven bootstrap tests passed. This is source and delivery evidence, not a live eight-image design-selection trial or real-project dev.36-to-dev.37 sync acceptance. No sample product images were generated as part of this workflow change.
+
+Windows/local NTFS bootstrap completed from the selected dev.37 archive with cached runtime downloads. All 41 packaged skill, role, and catalog assets matched the archive byte-for-byte. This verifies package delivery without changing an existing application or asserting exercised model behavior.
+
+## Historical Dev.36 Release
 
 The Windows installer selects source `4b36a849d4bf29217c36575da1634a16fef6b9a3`, helper `0.1.0-dev.36`, with archive SHA-256 `6bfa98245bf063cfbf96c40b59b68d8d2a5e2df68fa226a42149e794a3fd6b85`. Changed canonical instructions receive a distinct release identity; the same-label content guard remains intact.
 
