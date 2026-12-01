@@ -87,3 +87,9 @@ Existing applications retain their established design language. Backend work, sm
 Thoth checks a small ready-release manifest at most once every 24 hours when you use its commands. It compares global skills and project-local versions separately, shows a new-release notice once per project, and keeps working. It never installs an update automatically. Offline checks fail quietly; explicit checks report what could not be verified.
 
 Use `$thoth check for updates` to bypass the cache, or `$thoth update` to review and apply the ready update. See [Update Notices](update-notices.md) for caching, channel policy, and verification limits.
+
+## Decide Where the Product Will Run
+
+Thoth asks about hosting and runtime early, after purpose and users and before choosing dependent frameworks or services. For a website, it explicitly asks whether you intend to use Codex Sites, another host, or local-only operation. For a desktop app, it asks about Windows, macOS, both, or another target. Your development machine does not determine the answer.
+
+Only relevant follow-ups are asked: for example, offline use and local data for desktop apps, or persistence, authentication, and backend work for a website. Existing decisions are reused. Thoth verifies the selected platform's required capabilities before recommending services and records production separately from development and preview. An undecided future host can remain open for a local prototype, with a revisit point before dependent technical commitments.

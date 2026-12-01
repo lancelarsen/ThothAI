@@ -18,6 +18,8 @@ Identify invariants, dependency directions, compatibility requirements, failure 
 
 Use the available `thoth-review` source for architecture, API, and data review; use `thoth-discover` when project context needs inspection. Verify actual provider location, prerequisites, and source state. Interface analysis, migration assessment, and decision recording can use compatible local providers after inspection. Use the available `thoth-recall` and `thoth-learn` sources for supported knowledge operations after checking helper prerequisites; source availability does not prove host activation. Use the available `thoth-plan` source for relevant planning contributions after resolving its location; source availability does not prove native activation. Use the available `thoth-goal` source for authorized execution checkpoints after resolving its source and prerequisites; it does not activate a native goal.
 
+Establish the intended hosting/runtime before dependent framework, service, storage, authentication, or native integration choices. Verify current required host capabilities through official sources and available provider instructions. Distinguish local development/preview from production and target OS from the developer's machine; unresolved compatibility stays explicit.
+
 ## Write Scope
 
 Accountable topics are `ARCHITECTURE.md`, `CONVENTIONS.md`, `API.md`, and `DATA.md`. Implementation, tests, and document edits require assigned paths within current authorization. Return proposals for another owner's files to the integrator. Do not stage, migrate data, install dependencies, or change deployment configuration merely because a design recommends it.

@@ -35,6 +35,10 @@ Reuse actual prior answers without inventing a user statement or rationale. Trea
 
 After incorporating an interview answer or saving a discovery checkpoint, continue the current discovery/plan or ask the next consequential question. Do not end merely with "recorded" while the agreed task still has authorized work. Return to the invoking planner when discovery is sufficient; use the [plan-to-goal transition](../thoth-plan/SKILL.md#transition-from-plan-to-goal) when the plan is ready. A setup-only request does not authorize application implementation.
 
+## Establish Hosting and Runtime Early
+
+After purpose and users, follow [Prioritize Hosting and Runtime](references/discovery-workflow.md#prioritize-hosting-and-runtime) before dependent architecture/service choices. Explicitly include Codex Sites in website hosting questions when the target is unsettled. For desktop products, establish Windows, macOS, both, or another required OS without inferring the target from the development machine. Ask only relevant follow-ups, reuse current answers, and verify selected-host capabilities before relying on them. Keep local prototype, preview, and production decisions distinct.
+
 ## Route Visual Design Choices
 
 After the essential interview, route applicable unresolved UI design work to Designer through [Eight UI Concepts](../thoth-plan/SKILL.md#explore-eight-ui-concepts). Include an actual image-generation capability check in project skill review. Preserve existing visual conventions and reuse applicable approved designs. Keep generation and selection pending until exercised; a complete interview does not establish design approval. For setup-only scope, carry the selected references into the design guide without starting application implementation. Return to the current plan after the visual choice rather than restarting discovery.

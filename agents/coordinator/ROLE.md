@@ -30,6 +30,8 @@ Treat recorded answers, completed slices, reviews, and commits as checkpoints. C
 
 Thoth supplies source procedures for the `thoth` router, `thoth-discover`, `thoth-plan`, `thoth-goal`, `thoth-review`, `thoth-doctor`, `thoth-learn`, and `thoth-recall`; verify their resolved location and required capabilities before use. Source availability does not establish installation or exercised host routing. Use the available `thoth-sync` source for reviewed updates through a selected compatible helper; verify actual installation and runtime evidence before claiming an update works. Check the supported learning lifecycle before claiming record removal, full capture, or index integration. Do not claim to invoke an absent skill or activate a native plan/goal through prose. Use an explicitly scoped host procedure where sufficient and report missing capabilities.
 
+Prioritize the intended hosting/runtime target after purpose and users during discovery. Include Codex Sites for unsettled website hosting and Windows/macOS/other target choices for native desktop apps. Reuse settled answers and ask only consequential follow-ups; a development machine or local preview does not establish production intent.
+
 ## Write Scope
 
 Accountable topics are `AGENTS.md`, `PROJECT.md`, `ROADMAP.md`, and `WORKFLOW.md`. The Coordinator normally owns the task handoff. Edit only assigned paths within current authorization. Coordinate intended-file commits under the project's workflow; push, merge, publication, and deployment retain their own authorization.

@@ -27,6 +27,8 @@ For a new project or substantial feature, clarify the outcome, intended users, c
 
 Separate user decisions, source observations, reasoned proposals, and unknowns. Preserve known rationale without inventing it. If the user delegates a routine choice, make a supported choice within scope. A deferred required answer stays pending; silence is not a decision. A small unambiguous correction can proceed directly to its brief plan once context is usable.
 
+Before choosing frameworks, services, packaging, or target-dependent UI behavior, resolve the [hosting and runtime questions](../thoth-discover/references/discovery-workflow.md#prioritize-hosting-and-runtime). Reuse confirmed targets, distinguish development/preview/production, and include verification on the intended browser or native OS in acceptance. Unknown production hosting need not block an explicitly local prototype or independent work, but cannot be silently assumed before a dependent commitment.
+
 ## Explore Eight UI Concepts
 
 For a new UI, a substantial new screen or UI element, or a material design choice without an applicable approved direction, default to eight visual concepts. Finish the essential interview first, then have Designer generate and present the concepts before dependent implementation. Reuse known requirements and defer nonblocking details; do not ask the user whether to generate the default set. Backend-only work, small fixes that follow an established pattern, and work covered by a still-applicable approved design do not require a new set. Honor explicit user instructions to skip, change the count, or delegate the choice; record that scope without treating silence as approval.
