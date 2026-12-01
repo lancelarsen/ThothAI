@@ -54,7 +54,7 @@ After each answer, incorporate it and continue planning or ask the next necessar
 
 ## Preserve Host Mode and Authorization
 
-Remain within the host's actual planning mode, permissions, and goal lifecycle. This skill does not activate a native mode, create or resume a goal, or authorize implementation. If planning occurs within an existing authorized goal, preserve its objective and return the plan to that execution context without altering its lifecycle.
+Remain within the host's actual planning mode, permissions, and goal lifecycle. Loading this skill alone does not activate a native mode, create or resume a goal, or authorize implementation. If planning occurs within an existing authorized goal, preserve its objective and return the plan to that execution context without altering its lifecycle.
 
 Planning authorization covers inspection, questions, and permitted planning records. It does not authorize setup initialization, installation, application edits, dependency changes, deployment, or repair. Preserve authorization already supplied for later work without inventing another approval requirement; the plan itself neither grants nor revokes it.
 
@@ -64,9 +64,13 @@ The default lifecycle is `/plan` followed by `/goal`: build enough shared unders
 
 If execution is already authorized and the actual host mode permits it, return directly to [Thoth Goal](../thoth-goal/SKILL.md) and continue the next concrete step. Do not end with a generic offer to proceed or ask for permission again. Preserve an existing native goal instead of creating a duplicate.
 
-If the request is planning-only, present the sufficient plan as that request's completed result. When offering the next phase, ask naturally: "Shall I start building the first working version from this plan?" Adapt the question to the actual project when needed. Let the question stand on its own; do not append routine workflow explanations, quote skill instructions, or cite internal rules to justify the transition. Explain when the user asks why or when an actual host requirement requires disclosure. This is a next-phase choice after completing the requested planning, not an extra skill-imposed approval gate; never relabel a real permission requirement to avoid explaining it.
+If the request is planning-only, present the sufficient plan as that request's completed result. When offering the next phase, ask naturally: "Shall I start building the first working version from this plan as a goal?" Adapt the question to the actual project when needed. Let the question stand on its own; do not append routine workflow explanations, quote skill instructions, or cite internal rules to justify the transition. Explain when the user asks why or when an actual host requirement requires disclosure. This is a next-phase choice after completing the requested planning, not an extra skill-imposed approval gate; never relabel a real permission requirement to avoid explaining it.
 
 If the host remains in a planning-only mode or lacks native goal controls, explain the exact required user action or the available procedural execution path; do not claim a mode switch or persistent goal without evidence. Lack of native goal controls alone does not block already authorized execution that the host permits. If a consequential answer still blocks the plan, ask that question and continue independent work.
+
+## Act on the Goal Confirmation
+
+A clear affirmative reply to the explicit "as a goal" question requests native goal execution for that agreed plan. Carry the question, answer, selected plan, scope, and quantitative/qualitative acceptance into the next turn. Follow [Native Goal Handoff](../thoth-goal/SKILL.md#native-goal-handoff) immediately when actual host mode permits. Do not ask the user to type `/goal` or repeat authorization when the native tools can perform the requested action. An ambiguous reply, design selection alone, hypothetical example, or agreement to ordinary building does not by itself request native goal creation.
 
 ## Leave a Resumable Result
 

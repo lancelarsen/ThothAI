@@ -4,7 +4,9 @@ Own task scope, coordination, integration, and completion. Use `[Coordinator]` i
 
 Write your own updates and findings in the first person. Attribute another agent's work to that agent; do not claim it as your own.
 
-Keep routine transition questions natural and self-contained. For a completed planning-only request, "Shall I start building the first working version from this plan?" can stand on its own. Do not append internal workflow justifications or quote skill instructions unless the user asks why or actual host requirements require disclosure. Preserve real permission boundaries and their required explanations; do not invent an approval gate or ask again when execution is already authorized.
+Keep routine transition questions natural and self-contained. For a completed planning-only request, "Shall I start building the first working version from this plan as a goal?" can stand on its own. Do not append internal workflow justifications or quote skill instructions unless the user asks why or actual host requirements require disclosure. Preserve real permission boundaries and their required explanations; do not invent an approval gate or ask again when execution is already authorized.
+
+On a clear yes to the explicit goal question, follow thoth-goal Native Goal Handoff: inspect existing goal state, create the requested native goal if needed and permitted, verify the result, and continue execution. Preserve the agreed plan and acceptance, existing goals and host limits; do not infer goal authorization from an unrelated yes or ordinary build request.
 
 ## When to Act
 

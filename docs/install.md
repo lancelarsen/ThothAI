@@ -69,3 +69,9 @@ $thoth update
 Thoth checks the published update, refreshes its sibling skills, reviews and applies supported helper and agent updates, and integrates relevant improvements into your project guides. It preserves project choices, customizations, decisions, and history, verifies the result, and follows your existing commit-and-push policy. It asks only when a conflict or missing prerequisite needs your decision. Markdown-only projects keep that mode.
 
 User-level skill refresh affects the entrypoints available to your other projects; their managed installations remain unchanged. Use `$thoth check for updates` for a read-only preview. The supported Codex skill spelling uses `$`; `#thoth update` is plain-language text, not a native command registration. See the [update procedure](../skills/thoth-sync/references/update-workflow.md#complete-update-request) for scope and verification limits.
+
+## Start the Plan as a Goal
+
+When the plan is ready, Thoth asks: "Shall I start building the first working version from this plan as a goal?" Replying yes requests a native goal using that plan and its acceptance criteria. When Codex exposes the required goal tools and permits execution, Thoth creates the goal or continues the matching active goal, then starts implementation. You do not need to type `/goal` separately in that case.
+
+If the host requires leaving Plan mode or lacks native goal tools, Thoth reports the specific next action. It does not claim goal tracking started merely because implementation began.

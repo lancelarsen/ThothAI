@@ -47,6 +47,8 @@ For prose work, consult the installed baseline selection in .thoth/render-manife
 
 ## Keep Native Planning and Goals
 
+A clear yes to the explicit planning question "Shall I start building the first working version from this plan as a goal?" routes to [Native Goal Handoff](../thoth-goal/SKILL.md#native-goal-handoff). Use actual native tools to create or continue the requested goal when permitted; do not require the user to type `/goal` when those tools suffice.
+
 Use the default sequence of a sufficient `/plan` followed by `/goal` execution. The plan should establish the objective, boundaries, next steps, and both quantitative and qualitative acceptance through a focused interview. Read [planning readiness and transition](../thoth-plan/SKILL.md#know-when-the-plan-is-sufficient) and [objective continuation](../thoth-goal/SKILL.md#continue-until-the-agreed-objective-is-done). Use actual host controls only when available and authorized; do not imply that prose switches native modes.
 
 After each answer or completed checkpoint, continue the next authorized action or ask the consequential question that blocks it. A saved decision, updated guide, review result, or commit is not a reason to stop. Reuse an existing sufficient plan and execution authorization. A setup-only request ends when setup is verified; ask whether to plan the first working version rather than treating setup permission as permission to build the application.
