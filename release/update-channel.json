@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "version": "0.1.0-dev.37",
-  "summary": "Eight UI concepts before design selection.",
-  "installerCommit": "c889d9518249f6e9b7b0e669d3e8a47f61de805a",
-  "helperSourceCommit": "6aa2a5a51ad1d1d76a28564e833777424cf1fb33"
+  "version": "0.1.0-dev.38",
+  "summary": "Lightweight daily update checks and per-project release notices.",
+  "installerCommit": "1859c557f6f46317a49d2accb7f40157ad0e0eba",
+  "helperSourceCommit": "7ec0e4f3e54868583cfea2a8dc31c209d22d96e7"
 }

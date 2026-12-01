@@ -12,6 +12,8 @@ This is script, source and packaging evidence. It does not establish automatic n
 
 Windows/local NTFS bootstrap completed from the selected dev.38 source archive with cached runtime downloads. All 43 packaged skill, role, and catalog assets matched the archive byte-for-byte, including the new checker and its local release identity.
 
+The published installer at `1859c557f6f46317a49d2accb7f40157ad0e0eba` returned the identical verified helper binding. All ten refreshed user skill directories matched its published bytes, and native Codex skills/list discovered all ten enabled in an empty project. The ready-release marker was advanced only after these installer and delivery checks passed.
+
 ## Historical Dev.37 Release
 
 The Windows installer selects source `6aa2a5a51ad1d1d76a28564e833777424cf1fb33`, helper `0.1.0-dev.37`, with archive SHA-256 `795aee6352b7f7dac0211f54ec83ad840069e7d345fe6f7b5f412b4a8abf20cc`. This distinct release adds eight UI concepts to applicable design planning while preserving the same-label content guard.
