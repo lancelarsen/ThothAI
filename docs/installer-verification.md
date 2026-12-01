@@ -14,6 +14,8 @@ Windows/local NTFS bootstrap completed from the selected dev.38 source archive w
 
 The published installer at `1859c557f6f46317a49d2accb7f40157ad0e0eba` returned the identical verified helper binding. All ten refreshed user skill directories matched its published bytes, and native Codex skills/list discovered all ten enabled in an empty project. The ready-release marker was advanced only after these installer and delivery checks passed.
 
+Live installed-script checks against the immutable published dev.38 marker passed network/cache/cache/forced-network behavior, separate per-project notice suppression, global-current/project-behind comparisons, and unchanged project-file hashes. Observed timings were 0.13-0.14 seconds for cached calls and 0.25-0.32 seconds for network calls on that run. The main-branch raw endpoint initially retained the prior marker after publication with a 300-second cache policy, even after local force refresh; this upstream-cache delay is distinct from the 24-hour local TTL.
+
 ## Historical Dev.37 Release
 
 The Windows installer selects source `6aa2a5a51ad1d1d76a28564e833777424cf1fb33`, helper `0.1.0-dev.37`, with archive SHA-256 `795aee6352b7f7dac0211f54ec83ad840069e7d345fe6f7b5f412b4a8abf20cc`. This distinct release adds eight UI concepts to applicable design planning while preserving the same-label content guard.

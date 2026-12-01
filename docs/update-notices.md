@@ -6,7 +6,7 @@ A top-level Thoth request runs the installed user skill's lightweight Python che
 
 When a newer ready release is known, Thoth shows one short notice per project per release and continues. A current global skill set does not hide an older project-local helper. Missing or malformed local identity is reported as unknown, not current. Versions ahead of the advertised channel are not downgraded.
 
-`$thoth check for updates` forces an immediate check and reports the result. `$thoth update` also checks immediately, then follows the existing reviewed update workflow using the selected ready installer. Neither command relies on the age of the automatic-check cache. The check itself only writes private advisory metadata outside the project.
+`$thoth check for updates` forces an immediate check and reports the result. `$thoth update` also checks immediately, then follows the existing reviewed update workflow using the selected ready installer. Neither command relies on the age of the automatic-check cache. Force refresh bypasses Thoth's local cache, not GitHub's upstream cache; immediately after publication, GitHub can briefly return the preceding ready marker. The check itself only writes private advisory metadata outside the project.
 
 Offline, invalid, or timed-out responses do not block ordinary work or produce repeated warnings. Failed automatic attempts use the same 24-hour backoff. Last successful information remains distinguishable from current network evidence. An explicit check reports unavailable or stale evidence honestly. A force request can check again without waiting for the backoff.
 
