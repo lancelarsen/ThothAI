@@ -1,6 +1,16 @@
 # Installer Verification
 
-## Current Dev.38 Release
+## Current Dev.39 Release
+
+The Windows installer selects source `700d5e2bf7ef7909da3af0a1fe94b88c45b3b677`, helper `0.1.0-dev.39`, with archive SHA-256 `a9a8fdc126c4eb8d1a81b2ba5909e945bfb7a274e0b4c8fe8767d09e83fbd7d4`. This distinct release prioritizes hosting/runtime questions during discovery before dependent frameworks, services, or packaging choices.
+
+Independent QA found no required correction in the interview instructions. They include Codex Sites for unsettled website hosting, Windows/macOS/other desktop targets, relevant follow-ups, reuse of current answers, local-versus-production distinctions, capability verification, and proportional handling of undecided prototypes. They do not declare any provider suitable without evidence or grant deployment authorization.
+
+Private/public build, catalog and documentation checks passed. Rendering and sync-planner tests passed 50 cases; bootstrap tests passed seven cases; update-checker tests passed 19 cases with one explicit native POSIX FIFO skip on Windows. This is source and packaging evidence, not a live interview trial or a new real-project dev.38-to-dev.39 sync acceptance run. No application host was selected or provisioned by this change.
+
+Windows/local NTFS bootstrap completed from the selected dev.39 archive using cached runtime downloads. All 43 packaged skill, role, and catalog assets matched the archive byte-for-byte.
+
+## Historical Dev.38 Release
 
 The Windows installer selects source `7ec0e4f3e54868583cfea2a8dc31c209d22d96e7`, helper `0.1.0-dev.38`, with archive SHA-256 `f0fc551c16603f0588c2aa44e8d44e84903a168b61c644ec613c686014ddedeb`. This distinct release adds an advisory cached update checker and ready-release manifest without changing sync authority or automatically installing updates.
 
