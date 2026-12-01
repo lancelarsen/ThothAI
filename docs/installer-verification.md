@@ -10,6 +10,8 @@ Private/public build, catalog and documentation checks passed. Rendering and syn
 
 Windows/local NTFS bootstrap completed from the selected dev.39 archive using cached runtime downloads. All 43 packaged skill, role, and catalog assets matched the archive byte-for-byte.
 
+The published installer at `193214c28489f6382125c83a8a28c73b9f24183d` returned the identical verified helper binding. All ten refreshed user skill directories matched its published files, and native Codex catalog discovery found all ten enabled in an empty project. The ready-release marker advanced after those delivery checks.
+
 ## Historical Dev.38 Release
 
 The Windows installer selects source `7ec0e4f3e54868583cfea2a8dc31c209d22d96e7`, helper `0.1.0-dev.38`, with archive SHA-256 `f0fc551c16603f0588c2aa44e8d44e84903a168b61c644ec613c686014ddedeb`. This distinct release adds an advisory cached update checker and ready-release manifest without changing sync authority or automatically installing updates.

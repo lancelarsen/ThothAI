@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "version": "0.1.0-dev.38",
-  "summary": "Lightweight daily update checks and per-project release notices.",
-  "installerCommit": "1859c557f6f46317a49d2accb7f40157ad0e0eba",
-  "helperSourceCommit": "7ec0e4f3e54868583cfea2a8dc31c209d22d96e7"
+  "version": "0.1.0-dev.39",
+  "summary": "Early hosting and platform questions during project interviews.",
+  "installerCommit": "193214c28489f6382125c83a8a28c73b9f24183d",
+  "helperSourceCommit": "700d5e2bf7ef7909da3af0a1fe94b88c45b3b677"
 }
