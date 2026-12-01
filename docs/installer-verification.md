@@ -1,6 +1,18 @@
 # Installer Verification
 
-## Current Dev.37 Release
+## Current Dev.38 Release
+
+The Windows installer selects source `7ec0e4f3e54868583cfea2a8dc31c209d22d96e7`, helper `0.1.0-dev.38`, with archive SHA-256 `f0fc551c16603f0588c2aa44e8d44e84903a168b61c644ec613c686014ddedeb`. This distinct release adds an advisory cached update checker and ready-release manifest without changing sync authority or automatically installing updates.
+
+The checker suite passed 19 tests with one explicit native POSIX FIFO skip on Windows. Tests cover exact TTL expiry, per-channel/shared caches, per-project/per-release notices, forced checks, numeric prereleases, unknown identity, stale/offline/malformed/oversized results, redirected transport refusal, filesystem and persistence failures, late-worker no-write behavior, and actual subprocess lock contention. The mocked pre-open FIFO test passed; native Unix execution remains unverified. QA reviewed the corrected source and retained test log. Local version headers remain advisory, not integrity evidence.
+
+Private/public builds, canonical catalogs and documentation validation passed, along with 36 renderer tests, 14 sync-planner tests, and seven bootstrap tests. A live HTTPS probe against the deliberately retained previous ready marker completed in about 0.35 seconds; cached checks in two synthetic project fixtures took 0.12-0.18 seconds including Python startup. One fetched response served both projects, each with its own suppressed-repeat notice. These timings are observations on the tested Windows host, not latency guarantees. The three-second network wait excludes local startup and filesystem overhead.
+
+This is script, source and packaging evidence. It does not establish automatic native host interception, full real-project dev.37-to-dev.38 sync acceptance, or native Mac/Linux qualification. See [Update Notices](update-notices.md) for the invocation, cache and ready-publication contract.
+
+Windows/local NTFS bootstrap completed from the selected dev.38 source archive with cached runtime downloads. All 43 packaged skill, role, and catalog assets matched the archive byte-for-byte, including the new checker and its local release identity.
+
+## Historical Dev.37 Release
 
 The Windows installer selects source `6aa2a5a51ad1d1d76a28564e833777424cf1fb33`, helper `0.1.0-dev.37`, with archive SHA-256 `795aee6352b7f7dac0211f54ec83ad840069e7d345fe6f7b5f412b4a8abf20cc`. This distinct release adds eight UI concepts to applicable design planning while preserving the same-label content guard.
 
