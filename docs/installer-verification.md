@@ -36,12 +36,14 @@ The broader private source suite initially passed 46 of 47 cases. The remaining 
 
 ## Publish a Distinct Helper Release
 
-Changed measured helper content requires a new release version. Update the package version, package lock, and canonical catalog together, then verify the build, catalog, and relevant tests. Keep the sync guard that rejects different content under a previously published release label; do not weaken it to make an update pass.
+Changed measured helper content requires a new release version. Update the package version, package lock, installed skill `scripts/release-info.json`, and canonical catalog together, then verify the build, catalog, and relevant tests. Keep the sync guard that rejects different content under a previously published release label; do not weaken it to make an update pass.
 
 Publish in two phases:
 
 1. Publish the verified helper source under its distinct version and retain the immutable commit identity.
 2. Download that commit's source archive, verify its contents, compute its SHA-256, and update the bootstrap source/checksum pair. Verify bootstrap and the supported existing-project sync path before reporting update acceptance.
+
+After source and installer verification, advance the ready [update manifest](update-notices.md#ready-release-manifest) to that immutable installer commit. Keep the previous ready marker during intermediate publication so automatic checks never advertise unfinished changes.
 
 Keep the previous helper and project receipts available for recovery. Record source consistency, bootstrap, sync, and native-platform results separately. A version bump or successful archive download alone does not establish upgrade compatibility.
 

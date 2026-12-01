@@ -5,6 +5,8 @@ description: Diagnose a Thoth project's installation, tracked-file drift, pendin
 
 # Thoth Doctor
 
+For a direct top-level invocation, follow [Lightweight Update Notice](../thoth/SKILL.md#lightweight-update-notice) once; reuse a check already performed for this request. The advisory result never blocks the requested work or automatically installs an update.
+
 Use the Coordinator responsibility to explain the observed problem and gather bounded evidence. Distinguish installation state, current file observations, host discovery, and actual execution. A listed skill, valid manifest, successful startup, or running service does not prove that a workflow ran successfully.
 
 ## Inspect the Selected Installation

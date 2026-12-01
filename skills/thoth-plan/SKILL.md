@@ -5,6 +5,8 @@ description: Turn a project request into a scoped, verifiable plan using current
 
 # Thoth Plan
 
+For a direct top-level invocation, follow [Lightweight Update Notice](../thoth/SKILL.md#lightweight-update-notice) once; reuse a check already performed for this request. The advisory result never blocks the requested work or automatically installs an update.
+
 Start the first authored progress message, including the message before source inspection or tool calls, with the actual active role in brackets and write in first person. Use [Coordinator] for primary intake or the assigned role for an already delegated specialist.
 
 Use the Coordinator responsibility to define the requested outcome and prepare work the current execution context or a later session can implement and verify. Reuse the project's existing specification and planning system. A small clear change needs a brief task plan; substantial work needs enough durable context to resume without guessing.

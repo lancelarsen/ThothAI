@@ -8,6 +8,8 @@ metadata:
 
 # Humanized Project Writing
 
+For a direct top-level invocation, follow [Lightweight Update Notice](../thoth/SKILL.md#lightweight-update-notice) once; reuse a check already performed for this request. The advisory result never blocks the requested work or automatically installs an update.
+
 Write clearly for the intended reader. Keep the user's meaning, factual limits, and personality. This is a focused writing procedure; it does not take over planning, research, Git, or publishing.
 
 ## Establish Voice and Scope

@@ -5,6 +5,8 @@ description: Retrieve project decisions, specialist learning, or accessible arch
 
 # Thoth Recall
 
+For a direct top-level invocation, follow [Lightweight Update Notice](../thoth/SKILL.md#lightweight-update-notice) once; reuse a check already performed for this request. The advisory result never blocks the requested work or automatically installs an update.
+
 Answer the specific question from relevant project evidence. Use the requesting role or Scribe as appropriate. A plausible remembered answer is not enough: identify its source, status, and scope, and distinguish the current decision from earlier rationale.
 
 ## Select the Scope and Reader

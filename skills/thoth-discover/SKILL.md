@@ -5,6 +5,8 @@ description: Inspect a new or existing project's working agreements, reuse known
 
 # Thoth Discovery
 
+For a direct top-level invocation, follow [Lightweight Update Notice](../thoth/SKILL.md#lightweight-update-notice) once; reuse a check already performed for this request. The advisory result never blocks the requested work or automatically installs an update.
+
 Turn project evidence and the user's intent into a usable understanding of the work. Keep the user's existing specification system, project rules, and prior decisions authoritative. Discovery does not install Thoth, edit application code, or activate a native goal.
 
 ## Inspect Before Asking

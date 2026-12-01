@@ -5,6 +5,8 @@ description: Implement authorized project work or resume interrupted work from c
 
 # Thoth Goal
 
+For a direct top-level invocation, follow [Lightweight Update Notice](../thoth/SKILL.md#lightweight-update-notice) once; reuse a check already performed for this request. The advisory result never blocks the requested work or automatically installs an update.
+
 Start the first authored progress message, including the message before source inspection or tool calls, with the actual active role in brackets and write in first person. Use [Coordinator] for primary intake or the assigned role for an already delegated specialist.
 
 Use Coordinator to preserve the requested outcome and integrate work; use Developer for implementation and relevant specialists for their actual responsibilities. Carry authorized work through verification and its required handoff/check-in. A successful slice does not complete a larger objective.

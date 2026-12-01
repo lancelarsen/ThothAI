@@ -5,6 +5,8 @@ description: Save or correct project learning, retire or retract guidance, expli
 
 # Thoth Learn
 
+For a direct top-level invocation, follow [Lightweight Update Notice](../thoth/SKILL.md#lightweight-update-notice) once; reuse a check already performed for this request. The advisory result never blocks the requested work or automatically installs an update.
+
 Use the relevant specialist for domain learning and Scribe for shared decisions. Save what the evidence supports, preserve the user's scope, and report the actual record location. Learning supplies context for future work; it does not train the model or silently establish project policy.
 
 ## Resolve the Intent

@@ -81,3 +81,9 @@ If the host requires leaving Plan mode or lacks native goal tools, Thoth reports
 For a new interface or a material UI design choice, Thoth finishes the essential interview and has Designer generate eight separate concept images. Each has a number and name so you can compare them, choose one, or combine ideas. Designer recommends the strongest options and asks which you prefer. The chosen images and concrete design decisions become references in your project's DESIGN guide before implementation begins.
 
 Existing applications retain their established design language. Backend work, small fixes that follow existing patterns, and work with an applicable approved design skip the new concept set. You can override the default count or delegate the choice. If image generation is unavailable, Thoth reports the gap instead of counting text descriptions as images. See [Eight UI Concepts](../skills/thoth-plan/SKILL.md#explore-eight-ui-concepts).
+
+## Stay Informed About Updates
+
+Thoth checks a small ready-release manifest at most once every 24 hours when you use its commands. It compares global skills and project-local versions separately, shows a new-release notice once per project, and keeps working. It never installs an update automatically. Offline checks fail quietly; explicit checks report what could not be verified.
+
+Use `$thoth check for updates` to bypass the cache, or `$thoth update` to review and apply the ready update. See [Update Notices](update-notices.md) for caching, channel policy, and verification limits.

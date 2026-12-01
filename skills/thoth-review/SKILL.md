@@ -5,6 +5,8 @@ description: Review a specific project change or setup proposal against its gove
 
 # Thoth Review
 
+For a direct top-level invocation, follow [Lightweight Update Notice](../thoth/SKILL.md#lightweight-update-notice) once; reuse a check already performed for this request. The advisory result never blocks the requested work or automatically installs an update.
+
 Assess the requested outcome against the actual changed state. QA coordinates verification assessment; relevant domain owners contribute findings, Gatekeeper assesses readiness, and Coordinator owns overall completion. Use actual role labels, including uppercase [QA]. A sequential role pass is not an independent review.
 
 ## Establish the Review

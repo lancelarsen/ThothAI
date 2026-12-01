@@ -5,6 +5,8 @@ description: Review and apply an authorized Thoth core or module update while pr
 
 # Thoth Sync
 
+For a direct top-level invocation, follow [Lightweight Update Notice](../thoth/SKILL.md#lightweight-update-notice) once; reuse a check already performed for this request. The advisory result never blocks the requested work or automatically installs an update.
+
 Use Coordinator to integrate an update and relevant owners to review changed rules. Follow the [update procedure](references/update-workflow.md) for target selection, review, apply, and receipt recovery. The source supplies instructions; verify the chosen helper actually supports the required commands and transition.
 
 Treat `$thoth update` as authorization to complete the [full update request](references/update-workflow.md#complete-update-request), including published skill refresh, supported managed components, relevant project guidance, and preservation checks. Ask only for a consequential conflict, changed trust source, or unsupported prerequisite that needs the user. Do not stop after updating one component.
