@@ -1,6 +1,14 @@
 # Installer Verification
 
-## Current Dev.39 Release
+## Current Dev.40 Release
+
+The Windows installer selects source `1d79432c339af1278b5fafbbcf86284151edf326`, helper `0.1.0-dev.40`, with archive SHA-256 `5c9a50eeebb4401b2f23cbf685c2a0c8b24892c5706b60d566cf4704772c7f01`. Ten role skills share one routing procedure and generated canonical charters. Managed rendering includes selected roles; host review checks selected-name conflicts and exact user-copy resources.
+
+The integrated host, renderer, and sync checks passed 90 tests with one native Unix trust skip. A copied-helper test verified measurement of all role skill and metadata files and refusal of changed or missing files. Bootstrap unit checks passed seven cases; update checker checks passed 19 with one native POSIX FIFO skip. Generated skill validation and private/public Markdown checks passed.
+
+Windows/local NTFS bootstrap passed against the final published source using cached runtime downloads. Installed-skill refresh and native catalog verification are pending. Source and modeled-host tests do not establish a live model-led role conversation or a real existing-project update.
+
+## Historical Dev.39 Release
 
 The Windows installer selects source `700d5e2bf7ef7909da3af0a1fe94b88c45b3b677`, helper `0.1.0-dev.39`, with archive SHA-256 `a9a8fdc126c4eb8d1a81b2ba5909e945bfb7a274e0b4c8fe8767d09e83fbd7d4`. This distinct release prioritizes hosting/runtime questions during discovery before dependent frameworks, services, or packaging choices.
 
