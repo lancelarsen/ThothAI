@@ -13,7 +13,7 @@ import { proposeSetup } from '../../discovery/src/setup.js';
 import { loadCanonicalBundle } from '../../render/src/index.js';
 import { previousWritingSelection } from '../../codex/src/writing-baseline.js';
 import { openCodexReviewTransport, type OpenCodexReviewTransport } from '../../codex/src/review-transport.js';
-import { renderWithCodexReview, revalidateCodexHost, type CodexHostReview } from '../../codex/src/host-review.js';
+import { renderWithCodexReview, revalidateCodexHost, selectedRoleSkillNames, type CodexHostReview } from '../../codex/src/host-review.js';
 import { previewProject } from '../../reconcile/src/preview.js';
 import { prepareUpdate, resumeUpdate, type ObservedFile, type TransactionWorkspace } from '../../transactions/src/index.js';
 import { openWorkspace, type Workspace, type WorkspaceOptions } from '../../transactions/src/workspace.js';
@@ -95,7 +95,7 @@ async function reviewed(context:Context,request:SyncRequestV1,host:SetupHost){
   syncCheck(!(previousDefaults&&request.workflow.schemaVersion===2),'An installed full baseline requires version 3 review; a writing-only request cannot discard its other capability selections.');
   const currentProfile=request.workflow.schemaVersion===3||request.workflow.schemaVersion===4?request.workflow.baseline:request.workflow.schemaVersion===1&&previousDefaults?DEFAULT_BASELINE_V2:null;
   const profile=request.workflow.schemaVersion===2?request.workflow.baseline:!currentProfile&&previous?DEFAULT_BASELINE:null;
-  const options={codexHome:context.transport.identity.codexHome,nativeRoles:false,installation,preserveRemovedRouting,
+  const options={selectedRoleSkills:selectedRoleSkillNames(proposal),codexHome:context.transport.identity.codexHome,nativeRoles:false,installation,preserveRemovedRouting,
     ...(request.workflow.schemaVersion===4?{coordinationMode:'delegated' as const}:{}),
     ...(currentProfile?{baseline:{profile:currentProfile,proposal,packagedFiles:canonical.files,previous:previousDefaults}}:{}),
     ...(profile?{writing:{profile,proposal,packagedFiles:canonical.files,previous}}:{})};

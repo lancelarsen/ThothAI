@@ -8,7 +8,7 @@ import { readArtifact } from "../../filesystem/src/project-files.js";
 import { proposeSetup } from "../../discovery/src/setup.js";
 import { loadCanonicalBundle, createCodexReconciliation } from "../../render/src/index.js";
 import { openCodexReviewTransport, type OpenCodexReviewTransport } from "../../codex/src/review-transport.js";
-import { renderWithCodexReview, revalidateCodexHost, type CodexHostReview } from "../../codex/src/host-review.js";
+import { renderWithCodexReview, revalidateCodexHost, selectedRoleSkillNames, type CodexHostReview } from "../../codex/src/host-review.js";
 import { previewProject } from "../../reconcile/src/preview.js";
 import { prepareUpdate, resumeUpdate, rollbackUpdate } from "../../transactions/src/index.js";
 import { openWorkspace, type Workspace } from "../../transactions/src/workspace.js";
@@ -135,7 +135,7 @@ async function reviewed(context:Context,request:SetupWorkflowRequest,host:SetupH
   check(!(previousDefaults&&request.schemaVersion===2),"An installed full baseline requires version 3 review; a writing-only request cannot discard its other capability selections.");
   const currentProfile=request.schemaVersion===3||request.schemaVersion===4?request.baseline:request.schemaVersion===1&&(installation.installedVersion===null||previousDefaults)?DEFAULT_BASELINE_V2:null;
   const baselineProfile=request.schemaVersion===2?request.baseline:!currentProfile&&previous?DEFAULT_BASELINE:null;
-  const options={codexHome:context.transport.identity.codexHome,nativeRoles:false,installation,
+  const options={selectedRoleSkills:selectedRoleSkillNames(proposal),codexHome:context.transport.identity.codexHome,nativeRoles:false,installation,
     ...(request.schemaVersion===4?{coordinationMode:"delegated" as const}:{}),
     ...(currentProfile?{baseline:{profile:currentProfile,proposal,packagedFiles:canonical.files,previous:previousDefaults}}:{}),
     ...(baselineProfile?{writing:{profile:baselineProfile,proposal,packagedFiles:canonical.files,previous}}:{})};

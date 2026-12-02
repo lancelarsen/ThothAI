@@ -7,7 +7,7 @@ import { stat } from "node:fs/promises";
 import { dirname, isAbsolute, join } from "node:path";
 import { validateProjectRelativePath } from "../../contracts/src/index.js";
 import { validateInstallationState, type InstallationState } from "../../contracts/src/installation.js";
-import { validateSetupProposal } from "../../contracts/src/setup.js";
+import { validateSetupProposal, type SetupProposalV1 } from "../../contracts/src/setup.js";
 import { parseHelperPin } from "../../contracts/src/helper-pin.js";
 import { canonicalJson, contentOf, digestRecord, type FileContent } from "../../contracts/src/reconciliation.js";
 import { canonicalProjectRoot, readArtifact, ArtifactError } from "../../filesystem/src/project-files.js";
@@ -24,10 +24,12 @@ export interface CodexReviewTransport {
 }
 export interface HostReviewOptions {
   projectRoot:string;codexHome:string;routingPath:string;nativeRoles:boolean;
+  selectedRoleSkills?:readonly string[];
   preserveRemovedRouting?:boolean;
   coordinationMode?:"delegated";
   installation?:InstallationState;writing?:WritingReviewContext;baseline?:DefaultReviewContext;
 }
+export function selectedRoleSkillNames(proposal:SetupProposalV1):string[]{return proposal.roles.filter(role=>role.status==='selected').map(role=>`thoth-${role.role}`).sort();}
 export interface InstructionObservation {directory:string;path:string;sha256:string|null;sizeBytes:number|null;selected:boolean;kind:"project"|"global"}
 interface ReadInstruction extends InstructionObservation {content:FileContent|null}
 export interface CodexHostReview {
@@ -95,10 +97,10 @@ export async function inspectCodexHost(options:HostReviewOptions,transport:Codex
   try{catalogResponse=copy(await transport.request("skills/list",{cwds:[root],forceReload:true}));}catch{issues.push("Could not refresh the selected runtime skill catalog.");}
   if(catalogResponse!==undefined)try{
     const catalog=normalizeCodexSkillCatalog(catalogResponse,root);writingCatalog=catalog;catalogDigest=digestRecord(catalog);host.skillCatalogReviewed=true;
-    if(options.baseline)userCopies=await reviewedUserCopies(catalog,home);
+    if(options.baseline||options.selectedRoleSkills?.length)userCopies=await reviewedUserCopies(catalog,home);
     for(const item of catalog){
       if(userCopies.has(item.path)&&item.scope==="user"&&item.enabled)continue;
-      if(!IMPLEMENTED_SKILLS.some(name=>name===item.name))continue;
+      if(!IMPLEMENTED_SKILLS.some(name=>name===item.name)&&!options.selectedRoleSkills?.includes(item.name))continue;
       const expected=`.agents/skills/${item.name}/SKILL.md`;
       const owned=installation?.artifacts.some(file=>file.path===expected&&file.ownership==="managed"&&file.baseline!==null);
       if(!item.enabled||!owned||!isAbsolute(item.path)||item.path!==join(root,expected))host.conflictingSkillNames.push(item.name);
@@ -193,7 +195,8 @@ export async function renderWithCodexReview(input:CheckedRenderInput,canonical:u
   const pin=helperPin===undefined?undefined:parseHelperPin(helperPin);
   const proposal=validateSetupProposal(input.proposal);check(proposal.valid,"Invalid setup proposal.");
   if(options.installation)check(options.installation.projectId===proposal.value.projectId,"Installation belongs to another project identity.");
-  const review=await inspectCodexHost({...options,projectRoot:input.proposal.projectRoot,routingPath:input.routing.path},transport);
+  const selectedRoleSkills=selectedRoleSkillNames(input.proposal);
+  const review=await inspectCodexHost({...options,selectedRoleSkills,projectRoot:input.proposal.projectRoot,routingPath:input.routing.path},transport);
   check(review.projectRoot===input.proposal.projectRoot,"Proposal must use the canonical reviewed project root.");
   if(review.status!=="reviewed")return {review,rendered:null,request:null};
   check(input.schemaVersion===1||input.schemaVersion===2&&options.writing!==undefined||input.schemaVersion===3&&options.baseline!==undefined||input.schemaVersion===4&&options.baseline!==undefined&&options.coordinationMode==="delegated","Versioned rendering requires its independently inspected baseline context.");

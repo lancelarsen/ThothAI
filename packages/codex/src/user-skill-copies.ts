@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { readArtifact } from "../../filesystem/src/project-files.js";
-import { CANONICAL_ASSET_PATHS, loadCanonicalBundle } from "../../render/src/index.js";
+import { CANONICAL_ASSET_PATHS, ROLE_SKILL_ASSET_PATHS, loadCanonicalBundle } from "../../render/src/index.js";
 import type { WritingCatalogEntry } from "./writing-baseline.js";
 
 /** User-installed copies of our packaged procedures can coexist with project-owned
@@ -15,7 +15,8 @@ export async function reviewedUserCopies(catalog: readonly WritingCatalogEntry[]
   const bundle = await loadCanonicalBundle();
   for (const candidate of candidates) {
     if (catalog.filter(item => item.name === candidate.name && item.scope === "user").length !== 1) continue;
-    const files = bundle.files.filter(file => file.path.startsWith(`skills/${candidate.name}/`));
+    const roleSkill=ROLE_SKILL_ASSET_PATHS.includes(`skills/${candidate.name}/SKILL.md`);
+    const files = bundle.files.filter(file => file.path.startsWith(`skills/${candidate.name}/`)||roleSkill&&file.path.startsWith('skills/thoth/'));
     try {
       let matches = files.length > 0;
       for (const file of files) {
