@@ -195,7 +195,10 @@ export async function renderWithCodexReview(input:CheckedRenderInput,canonical:u
   const pin=helperPin===undefined?undefined:parseHelperPin(helperPin);
   const proposal=validateSetupProposal(input.proposal);check(proposal.valid,"Invalid setup proposal.");
   if(options.installation)check(options.installation.projectId===proposal.value.projectId,"Installation belongs to another project identity.");
-  const selectedRoleSkills=selectedRoleSkillNames(input.proposal);
+  // Only names emitted by this target participate; historical bundles predate
+  // the role skill entrypoints even when their role charters were selected.
+  const target=canonical as {files?:{path?:unknown}[]};
+  const selectedRoleSkills=selectedRoleSkillNames(input.proposal).filter(name=>Array.isArray(target?.files)&&target.files.some(file=>file.path===`skills/${name}/SKILL.md`));
   const review=await inspectCodexHost({...options,selectedRoleSkills,projectRoot:input.proposal.projectRoot,routingPath:input.routing.path},transport);
   check(review.projectRoot===input.proposal.projectRoot,"Proposal must use the canonical reviewed project root.");
   if(review.status!=="reviewed")return {review,rendered:null,request:null};
