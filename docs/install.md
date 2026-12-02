@@ -7,10 +7,16 @@ ThothAI brings project knowledge, skills, specialist responsibilities, and memor
 Open Codex and paste this into a chat:
 
 ```text
-$skill-installer Install all ten sibling skills under skills/ from https://github.com/lancelarsen/ThothAI using the same main revision. Keep their directory names. If a destination already exists, preserve it and tell me which copies still need attention.
+$skill-installer Install all sibling skills under skills/ from https://github.com/lancelarsen/ThothAI using the same main revision. Keep their directory names. If a destination already exists, preserve it and tell me which copies still need attention.
 ```
 
-The ten names are `thoth`, `thoth-discover`, `thoth-doctor`, `thoth-goal`, `thoth-humanize`, `thoth-learn`, `thoth-plan`, `thoth-recall`, `thoth-review`, and `thoth-sync`. The main skill uses the other folders for its procedures and references. The built-in installer accepts all ten paths in one invocation. It needs network access to GitHub and Python to run its installer.
+The ten workflow and utility names are `thoth`, `thoth-discover`, `thoth-doctor`, `thoth-goal`, `thoth-humanize`, `thoth-learn`, `thoth-plan`, `thoth-recall`, `thoth-review`, and `thoth-sync`. The main skill uses the other folders for its procedures and references. Also install the ten role entrypoints: `thoth-coordinator`, `thoth-architect`, `thoth-designer`, `thoth-developer`, `thoth-qa`, `thoth-documentation`, `thoth-scribe`, `thoth-researcher`, `thoth-security`, and `thoth-gatekeeper`. Install all twenty sibling directories from the same revision; the built-in installer accepts all paths in one invocation. It needs network access to GitHub and Python to run its installer.
+
+## Talk to a Role
+
+Type `@thoth` in Codex's skill picker and select **Thoth QA**, **Thoth Developer**, or another role, then write your request. You can also use `$thoth-qa What could break with this change?` or `$thoth-designer Remember to avoid icon-only buttons in this project.`
+
+Role entrypoints share Thoth's existing workflows. Questions stay questions; explicit remember requests use project learning and the appropriate authority. A role skill does not itself launch a separate agent. The host controls picker presentation and filtering; the skill metadata supplies the role's display name, including **Thoth QA**. Managed projects include entrypoints for selected roles and preserve disabled roles during updates.
 
 ## Set Up a Project
 
@@ -20,7 +26,7 @@ Open the project folder in Codex and start a fresh chat:
 $thoth Set up this project.
 ```
 
-The Windows x64 installer selects helper `0.1.0-dev.39` from immutable source revision `700d5e2bf7ef7909da3af0a1fe94b88c45b3b677`, with archive SHA-256 `a9a8fdc126c4eb8d1a81b2ba5909e945bfb7a274e0b4c8fe8767d09e83fbd7d4`. This distinct release identity preserves the guard against changed helper content under an earlier version label. See [installer verification](installer-verification.md#current-dev39-release) for completed checks and pending managed-update acceptance. Use a local NTFS checkout. Mac/Linux source is published, but native verification remains pending and Unix provisioning still requires an explicit trusted source checkout. See [platform support](platform-support.md) for prerequisites and verification status. Codex needs access to the project and your Codex home, and network access for the first installation. Bootstrap uses Python 3.9 or newer. The first download can exceed 400 MB when portable PowerShell and Git are needed. Subsequent setup runs verify the cached tools. Open the folder as a trusted project in Codex. The helper respects your existing trust settings.
+The Windows x64 installer selects helper `0.1.0-dev.39` from immutable source revision `700d5e2bf7ef7909da3af0a1fe94b88c45b3b677`, with archive SHA-256 `a9a8fdc126c4eb8d1a81b2ba5909e945bfb7a274e0b4c8fe8767d09e83fbd7d4`. This distinct release identity preserves the guard against changed helper content under an earlier version label. See [installer verification](installer-verification.md#current-dev39-release) for bootstrap evidence, historical existing-project update acceptance, and remaining limits. Use a local NTFS checkout. Mac/Linux source is published, but native verification remains pending and Unix provisioning still requires an explicit trusted source checkout. See [platform support](platform-support.md) for prerequisites and verification status. Codex needs access to the project and your Codex home, and network access for the first installation. Bootstrap uses Python 3.9 or newer. The first download can exceed 400 MB when portable PowerShell and Git are needed. Subsequent setup runs verify the cached tools. Open the folder as a trusted project in Codex. The helper respects your existing trust settings.
 
 Codex reads the project before asking questions. It applies explained, reversible defaults within scope, asks only about consequential gaps needed now, and defers other decisions with an owner and revisit trigger. A typical initial interview aims for two or three meaningful questions, not a fixed questionnaire. Existing project rules and answers take precedence. Commit and Push is the recommended workflow choice when no policy is established; it requires your actual choice, not silent consent. The selected helper includes these interview instructions and focused specialist briefs.
 

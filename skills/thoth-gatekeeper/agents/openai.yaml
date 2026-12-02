@@ -1,0 +1,4 @@
+interface:
+  display_name: "Thoth Gatekeeper"
+  short_description: "Review releases, deployment, and recovery"
+  default_prompt: "Use $thoth-gatekeeper to help with this request."

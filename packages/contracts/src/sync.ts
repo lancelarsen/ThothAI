@@ -1,4 +1,4 @@
-import { STORED_AGENT_ROLES, validateProjectRelativePath } from "./index.js";
+import { AGENT_ROLES, STORED_AGENT_ROLES, validateProjectRelativePath } from "./index.js";
 import { canonicalJson, digestRecord } from "./reconciliation.js";
 import { parseSetupWorkflow, type SetupWorkflowRequest } from "./setup-workflow.js";
 import { assertDefaultInputBounds } from "./default-baseline.js";
@@ -52,6 +52,8 @@ export function catalogAsset(source:string|null,control?:string):{moduleId:strin
   }
   syncCheck(validateProjectRelativePath(source).valid,"Invalid release source path.");
   if(source.startsWith("skills/")){
+    const role=AGENT_ROLES.find(role=>source===`skills/thoth-${role}/SKILL.md`||source===`skills/thoth-${role}/agents/openai.yaml`);
+    if(role)return {moduleId:`role.${role}`,asset:{id:source,source,destination:`.agents/${source}`,ownership:"managed",merge:"text"}};
     const parts=source.split("/");syncCheck(SYNC_SKILLS.includes(parts[1]!)&&parts.length>=3&&/\.(md|txt)$/.test(source),"Unknown skill resource.");
     return {moduleId:parts[1]==="thoth-humanize"?"writing":"core",asset:{id:source,source,destination:`.agents/${source}`,ownership:"managed",merge:"text"}};
   }

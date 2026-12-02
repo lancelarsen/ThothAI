@@ -1,6 +1,6 @@
 {
   "name": "thoth-workspace",
-  "version": "0.1.0-dev.39",
+  "version": "0.1.0-dev.40",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -50,14 +50,25 @@
     "release/licenses",
     "dist/packages/invocation/src",
     "packages/invocation/native/windows",
-    "packages/invocation/native/posix"
+    "packages/invocation/native/posix",
+    "skills/thoth-coordinator",
+    "skills/thoth-architect",
+    "skills/thoth-designer",
+    "skills/thoth-developer",
+    "skills/thoth-qa",
+    "skills/thoth-documentation",
+    "skills/thoth-scribe",
+    "skills/thoth-researcher",
+    "skills/thoth-security",
+    "skills/thoth-gatekeeper"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "npm run build && node --test dist/packages/*/test/*.test.js",
     "thoth": "node dist/packages/cli/src/main.js",
-    "check:docs": "node dist/scripts/check-docs.js"
+    "check:docs": "node dist/scripts/check-docs.js",
+    "check:roles": "python scripts/generate-role-skills.py --check"
   },
   "dependencies": {
     "ajv": "8.20.0",

@@ -40,7 +40,7 @@ export function readInstalledRelease(installation:InstallationState):InstalledRe
     if(file.ownership==='project'){syncCheck(file.kind==='document'&&file.source===null&&owned.baseline===null,'Unsupported project seed membership.');continue;}
     syncCheck(file.ownership==='managed'&&owned.baseline?.sha256===file.sha256,'Private managed baseline differs from manifest.');
     const mapping=catalogAsset(typeof file.source==='string'?file.source:null,file.path===PIN_PATH?'helper-pin':undefined);
-    syncCheck(mapping.asset.destination===file.path&&mapping.asset.ownership===file.ownership&&file.kind===(file.path===PIN_PATH?'record':mapping.moduleId.startsWith('role.')?'agent':'skill'),'Unknown legacy managed artifact mapping.');
+    syncCheck(mapping.asset.destination===file.path&&mapping.asset.ownership===file.ownership&&file.kind===(file.path===PIN_PATH?'record':typeof file.source==='string'&&file.source.startsWith('agents/')?'agent':'skill'),'Unknown legacy managed artifact mapping.');
     assets.push({id:mapping.asset.id,moduleId:mapping.moduleId,path:file.path,ownership:'managed',state:'selected',upstreamSha256:file.sha256,removedBy:null});
   }
   const routePath=m.routing.path;

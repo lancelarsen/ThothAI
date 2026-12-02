@@ -189,6 +189,83 @@
           "source": "skills/thoth/references/detach.md"
         },
         {
+          "destination": ".agents/skills/thoth/references/role-routing.md",
+          "id": "skills/thoth/references/role-routing.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth/references/role-routing.md"
+        },
+        {
+          "destination": ".agents/skills/thoth/references/roles/architect.md",
+          "id": "skills/thoth/references/roles/architect.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth/references/roles/architect.md"
+        },
+        {
+          "destination": ".agents/skills/thoth/references/roles/coordinator.md",
+          "id": "skills/thoth/references/roles/coordinator.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth/references/roles/coordinator.md"
+        },
+        {
+          "destination": ".agents/skills/thoth/references/roles/designer.md",
+          "id": "skills/thoth/references/roles/designer.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth/references/roles/designer.md"
+        },
+        {
+          "destination": ".agents/skills/thoth/references/roles/developer.md",
+          "id": "skills/thoth/references/roles/developer.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth/references/roles/developer.md"
+        },
+        {
+          "destination": ".agents/skills/thoth/references/roles/documentation.md",
+          "id": "skills/thoth/references/roles/documentation.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth/references/roles/documentation.md"
+        },
+        {
+          "destination": ".agents/skills/thoth/references/roles/gatekeeper.md",
+          "id": "skills/thoth/references/roles/gatekeeper.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth/references/roles/gatekeeper.md"
+        },
+        {
+          "destination": ".agents/skills/thoth/references/roles/qa.md",
+          "id": "skills/thoth/references/roles/qa.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth/references/roles/qa.md"
+        },
+        {
+          "destination": ".agents/skills/thoth/references/roles/researcher.md",
+          "id": "skills/thoth/references/roles/researcher.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth/references/roles/researcher.md"
+        },
+        {
+          "destination": ".agents/skills/thoth/references/roles/scribe.md",
+          "id": "skills/thoth/references/roles/scribe.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth/references/roles/scribe.md"
+        },
+        {
+          "destination": ".agents/skills/thoth/references/roles/security.md",
+          "id": "skills/thoth/references/roles/security.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth/references/roles/security.md"
+        },
+        {
           "destination": ".agents/skills/thoth/SKILL.md",
           "id": "skills/thoth/SKILL.md",
           "merge": "text",
@@ -199,7 +276,7 @@
       "dependencies": [],
       "id": "core",
       "required": true,
-      "version": "0.1.0-dev.39"
+      "version": "0.1.0-dev.40"
     },
     {
       "assets": [
@@ -209,6 +286,20 @@
           "merge": "text",
           "ownership": "managed",
           "source": "agents/architect/ROLE.md"
+        },
+        {
+          "destination": ".agents/skills/thoth-architect/agents/openai.yaml",
+          "id": "skills/thoth-architect/agents/openai.yaml",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-architect/agents/openai.yaml"
+        },
+        {
+          "destination": ".agents/skills/thoth-architect/SKILL.md",
+          "id": "skills/thoth-architect/SKILL.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-architect/SKILL.md"
         }
       ],
       "dependencies": [
@@ -216,7 +307,7 @@
       ],
       "id": "role.architect",
       "required": false,
-      "version": "0.1.0-dev.39"
+      "version": "0.1.0-dev.40"
     },
     {
       "assets": [
@@ -226,6 +317,20 @@
           "merge": "text",
           "ownership": "managed",
           "source": "agents/coordinator/ROLE.md"
+        },
+        {
+          "destination": ".agents/skills/thoth-coordinator/agents/openai.yaml",
+          "id": "skills/thoth-coordinator/agents/openai.yaml",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-coordinator/agents/openai.yaml"
+        },
+        {
+          "destination": ".agents/skills/thoth-coordinator/SKILL.md",
+          "id": "skills/thoth-coordinator/SKILL.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-coordinator/SKILL.md"
         }
       ],
       "dependencies": [
@@ -233,7 +338,7 @@
       ],
       "id": "role.coordinator",
       "required": false,
-      "version": "0.1.0-dev.39"
+      "version": "0.1.0-dev.40"
     },
     {
       "assets": [
@@ -243,6 +348,20 @@
           "merge": "text",
           "ownership": "managed",
           "source": "agents/designer/ROLE.md"
+        },
+        {
+          "destination": ".agents/skills/thoth-designer/agents/openai.yaml",
+          "id": "skills/thoth-designer/agents/openai.yaml",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-designer/agents/openai.yaml"
+        },
+        {
+          "destination": ".agents/skills/thoth-designer/SKILL.md",
+          "id": "skills/thoth-designer/SKILL.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-designer/SKILL.md"
         }
       ],
       "dependencies": [
@@ -250,7 +369,7 @@
       ],
       "id": "role.designer",
       "required": false,
-      "version": "0.1.0-dev.39"
+      "version": "0.1.0-dev.40"
     },
     {
       "assets": [
@@ -260,6 +379,20 @@
           "merge": "text",
           "ownership": "managed",
           "source": "agents/developer/ROLE.md"
+        },
+        {
+          "destination": ".agents/skills/thoth-developer/agents/openai.yaml",
+          "id": "skills/thoth-developer/agents/openai.yaml",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-developer/agents/openai.yaml"
+        },
+        {
+          "destination": ".agents/skills/thoth-developer/SKILL.md",
+          "id": "skills/thoth-developer/SKILL.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-developer/SKILL.md"
         }
       ],
       "dependencies": [
@@ -267,7 +400,7 @@
       ],
       "id": "role.developer",
       "required": false,
-      "version": "0.1.0-dev.39"
+      "version": "0.1.0-dev.40"
     },
     {
       "assets": [
@@ -277,6 +410,20 @@
           "merge": "text",
           "ownership": "managed",
           "source": "agents/documentation/ROLE.md"
+        },
+        {
+          "destination": ".agents/skills/thoth-documentation/agents/openai.yaml",
+          "id": "skills/thoth-documentation/agents/openai.yaml",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-documentation/agents/openai.yaml"
+        },
+        {
+          "destination": ".agents/skills/thoth-documentation/SKILL.md",
+          "id": "skills/thoth-documentation/SKILL.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-documentation/SKILL.md"
         }
       ],
       "dependencies": [
@@ -284,7 +431,7 @@
       ],
       "id": "role.documentation",
       "required": false,
-      "version": "0.1.0-dev.39"
+      "version": "0.1.0-dev.40"
     },
     {
       "assets": [
@@ -294,6 +441,20 @@
           "merge": "text",
           "ownership": "managed",
           "source": "agents/gatekeeper/ROLE.md"
+        },
+        {
+          "destination": ".agents/skills/thoth-gatekeeper/agents/openai.yaml",
+          "id": "skills/thoth-gatekeeper/agents/openai.yaml",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-gatekeeper/agents/openai.yaml"
+        },
+        {
+          "destination": ".agents/skills/thoth-gatekeeper/SKILL.md",
+          "id": "skills/thoth-gatekeeper/SKILL.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-gatekeeper/SKILL.md"
         }
       ],
       "dependencies": [
@@ -301,7 +462,7 @@
       ],
       "id": "role.gatekeeper",
       "required": false,
-      "version": "0.1.0-dev.39"
+      "version": "0.1.0-dev.40"
     },
     {
       "assets": [
@@ -311,6 +472,20 @@
           "merge": "text",
           "ownership": "managed",
           "source": "agents/qa/ROLE.md"
+        },
+        {
+          "destination": ".agents/skills/thoth-qa/agents/openai.yaml",
+          "id": "skills/thoth-qa/agents/openai.yaml",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-qa/agents/openai.yaml"
+        },
+        {
+          "destination": ".agents/skills/thoth-qa/SKILL.md",
+          "id": "skills/thoth-qa/SKILL.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-qa/SKILL.md"
         }
       ],
       "dependencies": [
@@ -318,7 +493,7 @@
       ],
       "id": "role.qa",
       "required": false,
-      "version": "0.1.0-dev.39"
+      "version": "0.1.0-dev.40"
     },
     {
       "assets": [
@@ -328,6 +503,20 @@
           "merge": "text",
           "ownership": "managed",
           "source": "agents/researcher/ROLE.md"
+        },
+        {
+          "destination": ".agents/skills/thoth-researcher/agents/openai.yaml",
+          "id": "skills/thoth-researcher/agents/openai.yaml",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-researcher/agents/openai.yaml"
+        },
+        {
+          "destination": ".agents/skills/thoth-researcher/SKILL.md",
+          "id": "skills/thoth-researcher/SKILL.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-researcher/SKILL.md"
         }
       ],
       "dependencies": [
@@ -335,7 +524,7 @@
       ],
       "id": "role.researcher",
       "required": false,
-      "version": "0.1.0-dev.39"
+      "version": "0.1.0-dev.40"
     },
     {
       "assets": [
@@ -345,6 +534,20 @@
           "merge": "text",
           "ownership": "managed",
           "source": "agents/scribe/ROLE.md"
+        },
+        {
+          "destination": ".agents/skills/thoth-scribe/agents/openai.yaml",
+          "id": "skills/thoth-scribe/agents/openai.yaml",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-scribe/agents/openai.yaml"
+        },
+        {
+          "destination": ".agents/skills/thoth-scribe/SKILL.md",
+          "id": "skills/thoth-scribe/SKILL.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-scribe/SKILL.md"
         }
       ],
       "dependencies": [
@@ -352,7 +555,7 @@
       ],
       "id": "role.scribe",
       "required": false,
-      "version": "0.1.0-dev.39"
+      "version": "0.1.0-dev.40"
     },
     {
       "assets": [
@@ -362,6 +565,20 @@
           "merge": "text",
           "ownership": "managed",
           "source": "agents/security/ROLE.md"
+        },
+        {
+          "destination": ".agents/skills/thoth-security/agents/openai.yaml",
+          "id": "skills/thoth-security/agents/openai.yaml",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-security/agents/openai.yaml"
+        },
+        {
+          "destination": ".agents/skills/thoth-security/SKILL.md",
+          "id": "skills/thoth-security/SKILL.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-security/SKILL.md"
         }
       ],
       "dependencies": [
@@ -369,7 +586,7 @@
       ],
       "id": "role.security",
       "required": false,
-      "version": "0.1.0-dev.39"
+      "version": "0.1.0-dev.40"
     },
     {
       "assets": [
@@ -393,14 +610,14 @@
       ],
       "id": "writing",
       "required": false,
-      "version": "0.1.0-dev.39"
+      "version": "0.1.0-dev.40"
     }
   ],
   "recordType": "thoth-release-catalog",
   "release": {
-    "canonicalBundleDigest": "6086ef9f31970ce5367178ae6a982ba1fbc48e7f86edebf2bb4792a48b92083c",
+    "canonicalBundleDigest": "c3d4b466a318222dfd959f5093ade808131bacf6c55c6e3b3b3ebac449422804",
     "packageName": "thoth-workspace",
-    "version": "0.1.0-dev.39"
+    "version": "0.1.0-dev.40"
   },
   "schemaVersion": 3
 }

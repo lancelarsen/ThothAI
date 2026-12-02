@@ -1,0 +1,67 @@
+"""Generate small role entrypoints from canonical charters; --check detects drift."""
+import argparse
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+DESCRIPTIONS = {
+    "coordinator": "Coordinate scope, specialists, and next steps",
+    "architect": "Discuss application structure and boundaries",
+    "designer": "Shape interfaces and maintain design guidance",
+    "developer": "Implement changes and explain application code",
+    "qa": "Review behavior, tests, and verification gaps",
+    "documentation": "Maintain clear project guides and references",
+    "scribe": "Preserve decisions, rationale, and project history",
+    "researcher": "Investigate sources, capabilities, and skills",
+    "security": "Assess trust boundaries and security concerns",
+    "gatekeeper": "Review releases, deployment, and recovery",
+}
+
+
+def outputs():
+    for role, description in DESCRIPTIONS.items():
+        charter = (ROOT / "agents" / role / "ROLE.md").read_text(encoding="utf-8")
+        label = charter.splitlines()[0].removeprefix("# ")
+        name = f"thoth-{role}"
+        yield f"skills/thoth/references/roles/{role}.md", charter
+        yield f"skills/{name}/SKILL.md", f'''---
+name: {name}
+description: Address Thoth's {label} role to ask questions, assign scoped work, or remember project guidance. {description}.
+---
+
+# Thoth {label}
+
+Respond as **{label}**, using `[{label}]` and first-person updates. Follow the shared [Role Routing](../thoth/references/role-routing.md) procedure with role `{role}` and the bundled [{label} charter](../thoth/references/roles/{role}.md). Load the project's selected charter and relevant authorities as that procedure directs.
+
+This entrypoint does not itself start a separate agent, create a goal, or authorize broader work. Keep the user's actual question or assignment as the scope.
+'''
+        yield f"skills/{name}/agents/openai.yaml", "interface:\n" + "".join(
+            f"  {key}: {json.dumps(value)}\n" for key, value in {
+                "display_name": f"Thoth {label}",
+                "short_description": description,
+                "default_prompt": f"Use ${name} to help with this request.",
+            }.items()
+        )
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true")
+    args = parser.parse_args()
+    stale = []
+    for relative, content in outputs():
+        path = ROOT / relative
+        expected = content.encode("utf-8")
+        if args.check:
+            if not path.is_file() or path.read_bytes() != expected:
+                stale.append(relative)
+        else:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(expected)
+    if stale:
+        raise SystemExit("Regenerate role skills: " + ", ".join(stale))
+    print("Role entrypoints and bundled charters are current.")
+
+
+if __name__ == "__main__":
+    main()

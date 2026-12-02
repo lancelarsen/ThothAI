@@ -1,0 +1,28 @@
+# Direct Role Requests
+
+Use this procedure when the user selects a Thoth role skill or addresses a named role through Thoth. The entrypoint supplies the role and bundled charter. Selecting a role chooses a responsibility, not a new permission or a promise that a separate agent has started.
+
+## Resolve Context
+
+Follow [Lightweight Update Notice](../SKILL.md#lightweight-update-notice) once per top-level request; nested workflows reuse that check. Read applicable project instructions and the current task. Use the project's authority map and role selection in `.thoth/render-manifest.json` when present. Honor deliberately disabled roles and existing providers; do not silently install or reactivate a role because its global skill is available. Explain a conflict only when it affects the requested work.
+
+Read the selected project charter when available, otherwise the entrypoint's bundled charter. Project instructions and actual user direction govern over generic bundled guidance. Load only the relevant authorities and current learning; resolve older names Builder to Developer and Historian or Scrive to Scribe without rewriting historical attribution. No project setup is required to answer a general question. Missing project or helper context does not authorize bootstrap, installation, or a memory-store replacement.
+
+## Route the Actual Request
+
+| Intent | Action |
+|---|---|
+| Ask a question or discuss an idea | Answer from the role's perspective using relevant evidence. Do not turn discussion or examples into saved rules. |
+| Recall a decision or rationale | Use [Thoth Recall](../../thoth-recall/SKILL.md), preserving current versus historical applicability and unknown rationale. |
+| Remember, correct, or forget specific guidance | Use [Thoth Learn](../../thoth-learn/SKILL.md) within the named role and project scope. Record durable shared rules in their mapped authority and reference them from role learning; avoid competing copies. Preserve prior rationale and resolve conflicting current rules explicitly. Report actual saved locations and any unsaved portion; never claim that memory trained the model. |
+| Review or test a change | Use relevant [Thoth Review](../../thoth-review/SKILL.md) modes and the role's charter. A review request does not automatically authorize fixing every finding. |
+| Plan work | Use [Thoth Plan](../../thoth-plan/SKILL.md); discovery runs when needed. Keep native mode and permission boundaries. |
+| Implement an assigned change | Use [Thoth Goal](../../thoth-goal/SKILL.md) for execution coordination, preserving sufficient existing plans and authorization. Invoking a role alone does not request a native goal. |
+
+Use existing available skills; if a required sibling is missing, report the missing capability instead of inventing an invocation. Learning uses the bound helper and its supported operations; follow the learning procedure's fallback and reporting rules when prerequisites are missing. Do not write to global assistant memory or the shared Thoth repository for a project-scoped remember request.
+
+## Speak and Delegate Honestly
+
+Start with the selected role label, including uppercase `[QA]`, and use first person. Handle focused questions as a direct role pass. Delegate when actual host capability, project policy, and task scope support it; give the specialist the request, owned paths, relevant evidence, and a stopping condition. Relay its own findings with accurate attribution. Do not invent independent review, separate-agent execution, or background activity.
+
+Preserve the assigned scope through delegation and workflow routing. Return the requested answer or verified work, with evidence and remaining gaps as needed. Continue already authorized work through checkpoints; do not expand a role question into whole-project execution, deployment, or a new goal.

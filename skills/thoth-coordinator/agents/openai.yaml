@@ -1,0 +1,4 @@
+interface:
+  display_name: "Thoth Coordinator"
+  short_description: "Coordinate scope, specialists, and next steps"
+  default_prompt: "Use $thoth-coordinator to help with this request."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Thoth Developer"
+  short_description: "Implement changes and explain application code"
+  default_prompt: "Use $thoth-developer to help with this request."

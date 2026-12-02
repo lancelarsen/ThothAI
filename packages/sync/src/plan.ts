@@ -2,7 +2,8 @@ import { contentOf, digestRecord, validateReconciliationRequest, type FileConten
 import { parseReleaseCatalog, parseSyncRequest, parseSyncState, SYNC_FORMATS, SYNC_STATE_PATH, syncCheck, type ReleaseCatalog, type SyncAssetState, type SyncRequestV1, type SyncStateV1 } from '../../contracts/src/sync.js';
 import { validateInstallationState, type InstallationState } from '../../contracts/src/installation.js';
 import { parseHelperPin, type HelperPinV1 } from '../../contracts/src/helper-pin.js';
-import { createCodexReconciliation, type CanonicalBundle, type CodexRenderRequest } from '../../render/src/index.js';
+import { createCodexReconciliation, ROLE_ENTRYPOINT_ASSET_PATHS, ROLE_SHARED_ASSET_PATHS, type CanonicalBundle, type CodexRenderRequest } from '../../render/src/index.js';
+import { canonicalAgentRole } from '../../contracts/src/index.js';
 import { inspectRoutingBlock } from '../../reconcile/src/routing-block.js';
 import { decodeControl, MANIFEST_PATH, PIN_PATH, readInstalledRelease, type InstalledRelease } from './installed.js';
 import { validateCatalogBundle } from './catalog.js';
@@ -54,7 +55,7 @@ export function planSync(input:{request:SyncRequestV1;installation:InstallationS
   for(const mod of catalog.modules){
     if(enabled.has(mod.id))for(const dep of mod.dependencies)syncCheck(enabled.has(dep),'Enabled module has a disabled dependency.');
     if(mod.id.startsWith('role.')){
-      const selected=input.renderRequest.proposal.roles.some(role=>`role.${role.role}`===mod.id&&role.status==='selected');
+      const selected=input.renderRequest.proposal.roles.some(role=>`role.${canonicalAgentRole(role.role)}`===mod.id&&role.status==='selected');
       if(selected!==enabled.has(mod.id))issues.push(`Semantic role selection must match preserved or explicit module choice: ${mod.id}`);
     }
     if(mod.id==='writing'){
@@ -87,7 +88,13 @@ export function planSync(input:{request:SyncRequestV1;installation:InstallationS
   const retainedSources=new Set(assets.filter(asset=>asset.state==='selected').map(asset=>asset.id));
   const requireSource=(source:string,reason:string)=>{if(!retainedSources.has(source))issues.push(`${reason}: ${source}`);};
   requireSource('skills/thoth/SKILL.md','Core coordination entrypoint must remain emitted');
-  for(const role of input.renderRequest.proposal.roles)if(role.status==='selected')requireSource(`agents/${role.role}/ROLE.md`,'Selected responsibility requires its emitted role charter');
+  const roleEntrypoints=input.canonical.files.some(file=>ROLE_ENTRYPOINT_ASSET_PATHS.includes(file.path));
+  for(const role of input.renderRequest.proposal.roles)if(role.status==='selected'){
+    const canonical=roleEntrypoints?canonicalAgentRole(role.role):role.role;
+    requireSource(`agents/${canonical}/ROLE.md`,'Selected responsibility requires its emitted role charter');
+    if(roleEntrypoints)for(const path of [`skills/thoth-${canonical}/SKILL.md`,`skills/thoth-${canonical}/agents/openai.yaml`,...ROLE_SHARED_ASSET_PATHS])requireSource(path,'Selected role entrypoint requires its complete shared resource closure');
+  }
+  if(roleEntrypoints)for(const path of ROLE_SHARED_ASSET_PATHS)requireSource(path,'Core role routing requires its complete shared charter closure');
   if(input.renderRequest.schemaVersion===2&&input.renderRequest.baseline.selection?.kind==='packaged')for(const source of ['skills/thoth-humanize/SKILL.md','skills/thoth-humanize/LICENSE.txt'])requireSource(source,'Selected packaged writing requires its complete resource pair');
   if(input.renderRequest.schemaVersion===3||input.renderRequest.schemaVersion===4)for(const capability of input.renderRequest.baseline.capabilities){
     if(capability.selection?.kind==='procedure')for(const resource of capability.selection.resources)requireSource(resource.path,`Selected default ${capability.capabilityId} requires its complete resources`);

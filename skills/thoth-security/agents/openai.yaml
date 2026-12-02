@@ -1,0 +1,4 @@
+interface:
+  display_name: "Thoth Security"
+  short_description: "Assess trust boundaries and security concerns"
+  default_prompt: "Use $thoth-security to help with this request."

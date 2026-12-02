@@ -11,7 +11,7 @@ Our goal is to bring that support to **any project, existing or new**, wherever 
 First, install Thoth once. Open Codex and paste this request into a chat:
 
 ```text
-$skill-installer Install all ten Thoth skills from https://github.com/lancelarsen/ThothAI on main. Install every skills/thoth* directory together, including skills/thoth itself.
+$skill-installer Install all Thoth skills from https://github.com/lancelarsen/ThothAI on main. Install every skills/thoth* directory together, including skills/thoth itself.
 ```
 
 Then open your project in Codex and enter this in a fresh chat:
@@ -48,7 +48,7 @@ The main `thoth` skill routes requests to eight focused workflows. Together they
 | [Doctor](skills/thoth-doctor/SKILL.md) | Diagnose installation state and capability gaps |
 | [Sync](skills/thoth-sync/SKILL.md) | Adopt reviewed core updates while preserving project knowledge |
 
-The supporting [Humanize](skills/thoth-humanize/SKILL.md) writing utility makes ten installed skill directories. Project-specific skills can supplement these workflows after review of their suitability and actual availability.
+The supporting [Humanize](skills/thoth-humanize/SKILL.md) writing utility joins the nine workflow skills and ten role entrypoints. Project-specific skills can supplement these workflows after review of their suitability and actual availability.
 
 ## Bring in the Right Specialists
 

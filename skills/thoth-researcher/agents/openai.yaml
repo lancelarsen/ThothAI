@@ -1,0 +1,4 @@
+interface:
+  display_name: "Thoth Researcher"
+  short_description: "Investigate sources, capabilities, and skills"
+  default_prompt: "Use $thoth-researcher to help with this request."

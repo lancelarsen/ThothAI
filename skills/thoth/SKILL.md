@@ -11,6 +11,8 @@ Use the Coordinator responsibility to identify the requested outcome, select the
 
 ## Establish Scope
 
+For a named role request such as `$thoth QA`, `@thoth Developer`, or a selected Thoth role skill, follow [Direct Role Requests](references/role-routing.md) with that role and its bundled charter under `references/roles/`. The picker entrypoints use names `thoth-<role>`; ordinary mention text routes by intent, not a custom command parser. Preserve the requested question, assignment, or learning scope.
+
 Inspect the selected project, applicable instructions, relevant authorities, and current task or installation evidence. Reuse known intent and answers. Existing specification systems and project decisions retain their authority. A familiar filename or routing block alone does not prove a completed installation.
 
 Distinguish a first setup, work in an existing project, diagnosis, and an update. Repeated invocation continues from actual state; it does not restart setup or reset project learning. Preserve current authorization and host permissions. Do not request confirmation again for an already authorized action or for loading an internal prerequisite. Ask only for consequential missing information or authority that the task actually lacks.

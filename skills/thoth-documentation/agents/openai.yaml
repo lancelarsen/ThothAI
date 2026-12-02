@@ -1,0 +1,4 @@
+interface:
+  display_name: "Thoth Documentation"
+  short_description: "Maintain clear project guides and references"
+  default_prompt: "Use $thoth-documentation to help with this request."
