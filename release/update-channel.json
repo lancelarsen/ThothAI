@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "version": "0.1.0-dev.39",
-  "summary": "Early hosting and platform questions during project interviews.",
-  "installerCommit": "193214c28489f6382125c83a8a28c73b9f24183d",
-  "helperSourceCommit": "700d5e2bf7ef7909da3af0a1fe94b88c45b3b677"
+  "version": "0.1.0-dev.40",
+  "summary": "Direct picker entrypoints for all ten Thoth roles.",
+  "installerCommit": "a8fb9893082838a162211124be9d88ce26a82fd8",
+  "helperSourceCommit": "1d79432c339af1278b5fafbbcf86284151edf326"
 }

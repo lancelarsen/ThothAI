@@ -6,7 +6,7 @@ The Windows installer selects source `1d79432c339af1278b5fafbbcf86284151edf326`,
 
 The integrated host, renderer, and sync checks passed 90 tests with one native Unix trust skip. A copied-helper test verified measurement of all role skill and metadata files and refusal of changed or missing files. Bootstrap unit checks passed seven cases; update checker checks passed 19 with one native POSIX FIFO skip. Generated skill validation and private/public Markdown checks passed.
 
-Windows/local NTFS bootstrap passed against the final published source using cached runtime downloads. Installed-skill refresh and native catalog verification are pending. Source and modeled-host tests do not establish a live model-led role conversation or a real existing-project update.
+Windows/local NTFS bootstrap passed against the final published source using cached runtime downloads. All 74 helper skill, role, and catalog assets matched the published archive. Published installer `a8fb9893082838a162211124be9d88ce26a82fd8` returned the identical binding. All 63 installed files across twenty skill directories matched that revision. A fresh native Codex catalog found all twenty enabled and supplied the exact ten role display names, including Thoth QA. The ready marker advances after these checks. Source and modeled-host tests do not establish a live model-led role conversation or a real existing-project update.
 
 ## Historical Dev.39 Release
 
