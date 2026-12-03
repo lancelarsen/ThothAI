@@ -14,9 +14,9 @@ The ten workflow and utility names are `thoth`, `thoth-discover`, `thoth-doctor`
 
 ## Talk to a Role
 
-Type `@thoth` in Codex's skill picker and select **Thoth QA**, **Thoth Developer**, or another role, then write your request. You can also use `$thoth-qa What could break with this change?` or `$thoth-designer Remember to avoid icon-only buttons in this project.`
+Type `@thoth role` in Codex's skill picker and select **Thoth Role QA**, **Thoth Role Developer**, or another role. Then write your request. You can also use `$thoth-qa What could break with this change?` or `$thoth-designer Remember to avoid icon-only buttons in this project.`
 
-Role entrypoints share Thoth's existing workflows. Questions stay questions; explicit remember requests use project learning and the appropriate authority. A role skill does not itself launch a separate agent. The host controls picker presentation and filtering; the skill metadata supplies the role's display name, including **Thoth QA**. Managed projects include entrypoints for selected roles and preserve disabled roles during updates.
+Role entrypoints share Thoth's existing workflows. Questions stay questions, and explicit remember requests use project learning and the appropriate authority. A role skill does not itself launch a separate agent. Codex controls how the picker filters and orders results. Managed projects include entrypoints for selected roles and preserve disabled roles during updates.
 
 ## Set Up a Project
 

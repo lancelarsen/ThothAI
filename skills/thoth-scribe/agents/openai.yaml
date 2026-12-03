@@ -1,4 +1,4 @@
 interface:
-  display_name: "Thoth Scribe"
+  display_name: "Thoth Role Scribe"
   short_description: "Preserve decisions, rationale, and project history"
   default_prompt: "Use $thoth-scribe to help with this request."

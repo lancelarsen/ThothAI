@@ -1,4 +1,4 @@
 interface:
-  display_name: "Thoth Designer"
+  display_name: "Thoth Role Designer"
   short_description: "Shape interfaces and maintain design guidance"
   default_prompt: "Use $thoth-designer to help with this request."

@@ -1,4 +1,4 @@
 interface:
-  display_name: "Thoth QA"
+  display_name: "Thoth Role QA"
   short_description: "Review behavior, tests, and verification gaps"
   default_prompt: "Use $thoth-qa to help with this request."

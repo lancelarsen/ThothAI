@@ -37,7 +37,7 @@ This entrypoint does not itself start a separate agent, create a goal, or author
 '''
         yield f"skills/{name}/agents/openai.yaml", "interface:\n" + "".join(
             f"  {key}: {json.dumps(value)}\n" for key, value in {
-                "display_name": f"Thoth {label}",
+                "display_name": f"Thoth Role {label}",
                 "short_description": description,
                 "default_prompt": f"Use ${name} to help with this request.",
             }.items()

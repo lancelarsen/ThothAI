@@ -1,4 +1,4 @@
 interface:
-  display_name: "Thoth Architect"
+  display_name: "Thoth Role Architect"
   short_description: "Discuss application structure and boundaries"
   default_prompt: "Use $thoth-architect to help with this request."
