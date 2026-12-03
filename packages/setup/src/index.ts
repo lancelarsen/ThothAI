@@ -22,7 +22,7 @@ import { DEFAULT_BASELINE } from "../../contracts/src/baseline.js";
 import { previousWritingSelection } from "../../codex/src/writing-baseline.js";
 import { DEFAULT_BASELINE_V2 } from "../../contracts/src/default-baseline.js";
 import { previousDefaultBaseline, previousDelegatedCoordination } from "../../codex/src/default-baseline.js";
-import { SYNC_STATE_PATH } from "../../contracts/src/sync.js";
+import { commandPickerSkillNames, SYNC_STATE_PATH } from "../../contracts/src/sync.js";
 import { createReleaseCatalog, loadReleaseCatalog } from "../../sync/src/catalog.js";
 import { hostRevalidationFailure } from "./host-revalidation.js";
 
@@ -135,7 +135,7 @@ async function reviewed(context:Context,request:SetupWorkflowRequest,host:SetupH
   check(!(previousDefaults&&request.schemaVersion===2),"An installed full baseline requires version 3 review; a writing-only request cannot discard its other capability selections.");
   const currentProfile=request.schemaVersion===3||request.schemaVersion===4?request.baseline:request.schemaVersion===1&&(installation.installedVersion===null||previousDefaults)?DEFAULT_BASELINE_V2:null;
   const baselineProfile=request.schemaVersion===2?request.baseline:!currentProfile&&previous?DEFAULT_BASELINE:null;
-  const options={selectedRoleSkills:selectedRoleSkillNames(proposal),includeCommands:true,codexHome:context.transport.identity.codexHome,nativeRoles:false,installation,
+  const options={selectedRoleSkills:selectedRoleSkillNames(proposal),commandSkills:commandPickerSkillNames(canonical.files),codexHome:context.transport.identity.codexHome,nativeRoles:false,installation,
     ...(request.schemaVersion===4?{coordinationMode:"delegated" as const}:{}),
     ...(currentProfile?{baseline:{profile:currentProfile,proposal,packagedFiles:canonical.files,previous:previousDefaults}}:{}),
     ...(baselineProfile?{writing:{profile:baselineProfile,proposal,packagedFiles:canonical.files,previous}}:{})};

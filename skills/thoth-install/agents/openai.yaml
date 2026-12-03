@@ -1,0 +1,4 @@
+interface:
+  display_name: "Thoth Install"
+  short_description: "Set up Thoth and start the guided interview"
+  default_prompt: "Use $thoth-install to set up Thoth in this project."

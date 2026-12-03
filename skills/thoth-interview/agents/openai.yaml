@@ -1,0 +1,4 @@
+interface:
+  display_name: "Thoth Interview"
+  short_description: "Start or revisit the project interview"
+  default_prompt: "Use $thoth-interview to revisit project decisions."

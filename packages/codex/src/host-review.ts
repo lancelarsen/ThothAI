@@ -1,5 +1,5 @@
 import { reviewedUserCopies } from "./user-skill-copies.js";
-import { COMMAND_ASSET_PATHS, COMMAND_SKILL } from "../../contracts/src/sync.js";
+import { commandPickerSkillNames } from "../../contracts/src/sync.js";
 import { resolveWritingBaseline, type WritingReviewContext, type WritingCatalogEntry } from "./writing-baseline.js";
 import type { BaselineResolutionV1 } from "../../contracts/src/baseline.js";
 import { assertDefaultInputBounds, type BaselineResolutionV2 } from "../../contracts/src/default-baseline.js";
@@ -26,7 +26,7 @@ export interface CodexReviewTransport {
 export interface HostReviewOptions {
   projectRoot:string;codexHome:string;routingPath:string;nativeRoles:boolean;
   selectedRoleSkills?:readonly string[];
-  includeCommands?:boolean;
+  commandSkills?:readonly string[];
   preserveRemovedRouting?:boolean;
   coordinationMode?:"delegated";
   installation?:InstallationState;writing?:WritingReviewContext;baseline?:DefaultReviewContext;
@@ -99,10 +99,10 @@ export async function inspectCodexHost(options:HostReviewOptions,transport:Codex
   try{catalogResponse=copy(await transport.request("skills/list",{cwds:[root],forceReload:true}));}catch{issues.push("Could not refresh the selected runtime skill catalog.");}
   if(catalogResponse!==undefined)try{
     const catalog=normalizeCodexSkillCatalog(catalogResponse,root);writingCatalog=catalog;catalogDigest=digestRecord(catalog);host.skillCatalogReviewed=true;
-    if(options.baseline||options.selectedRoleSkills?.length||options.includeCommands)userCopies=await reviewedUserCopies(catalog,home);
+    if(options.baseline||options.selectedRoleSkills?.length||options.commandSkills?.length)userCopies=await reviewedUserCopies(catalog,home);
     for(const item of catalog){
       if(userCopies.has(item.path)&&item.scope==="user"&&item.enabled)continue;
-      if(!IMPLEMENTED_SKILLS.some(name=>name===item.name)&&!options.selectedRoleSkills?.includes(item.name)&&!(options.includeCommands&&item.name===COMMAND_SKILL))continue;
+      if(!IMPLEMENTED_SKILLS.some(name=>name===item.name)&&!options.selectedRoleSkills?.includes(item.name)&&!options.commandSkills?.includes(item.name))continue;
       const expected=`.agents/skills/${item.name}/SKILL.md`;
       const owned=installation?.artifacts.some(file=>file.path===expected&&file.ownership==="managed"&&file.baseline!==null);
       if(!item.enabled||!owned||!isAbsolute(item.path)||item.path!==join(root,expected))host.conflictingSkillNames.push(item.name);
@@ -201,8 +201,8 @@ export async function renderWithCodexReview(input:CheckedRenderInput,canonical:u
   // the role skill entrypoints even when their role charters were selected.
   const target=canonical as {files?:{path?:unknown}[]};
   const selectedRoleSkills=selectedRoleSkillNames(input.proposal).filter(name=>Array.isArray(target?.files)&&target.files.some(file=>file.path===`skills/${name}/SKILL.md`));
-  const includeCommands=Array.isArray(target?.files)&&target.files.some(file=>file.path===COMMAND_ASSET_PATHS[0]);
-  const review=await inspectCodexHost({...options,selectedRoleSkills,includeCommands,projectRoot:input.proposal.projectRoot,routingPath:input.routing.path},transport);
+  const commandSkills=Array.isArray(target?.files)?commandPickerSkillNames(target.files):[];
+  const review=await inspectCodexHost({...options,selectedRoleSkills,commandSkills,projectRoot:input.proposal.projectRoot,routingPath:input.routing.path},transport);
   check(review.projectRoot===input.proposal.projectRoot,"Proposal must use the canonical reviewed project root.");
   if(review.status!=="reviewed")return {review,rendered:null,request:null};
   check(input.schemaVersion===1||input.schemaVersion===2&&options.writing!==undefined||input.schemaVersion===3&&options.baseline!==undefined||input.schemaVersion===4&&options.baseline!==undefined&&options.coordinationMode==="delegated","Versioned rendering requires its independently inspected baseline context.");

@@ -1,5 +1,5 @@
 import { contentOf, digestRecord, validateReconciliationRequest, type FileContent, type ReconciliationArtifact, type ReconciliationRequest } from '../../contracts/src/reconciliation.js';
-import { COMMAND_ASSET_PATHS, parseReleaseCatalog, parseSyncRequest, parseSyncState, SYNC_FORMATS, SYNC_STATE_PATH, syncCheck, type ReleaseCatalog, type SyncAssetState, type SyncRequestV1, type SyncStateV1 } from '../../contracts/src/sync.js';
+import { COMMAND_ASSET_PATHS, PROJECT_ACTION_ASSET_PATHS, parseReleaseCatalog, parseSyncRequest, parseSyncState, SYNC_FORMATS, SYNC_STATE_PATH, syncCheck, type ReleaseCatalog, type SyncAssetState, type SyncRequestV1, type SyncStateV1 } from '../../contracts/src/sync.js';
 import { validateInstallationState, type InstallationState } from '../../contracts/src/installation.js';
 import { parseHelperPin, type HelperPinV1 } from '../../contracts/src/helper-pin.js';
 import { createCodexReconciliation, ROLE_ENTRYPOINT_ASSET_PATHS, ROLE_SHARED_ASSET_PATHS, type CanonicalBundle, type CodexRenderRequest } from '../../render/src/index.js';
@@ -89,6 +89,7 @@ export function planSync(input:{request:SyncRequestV1;installation:InstallationS
   const requireSource=(source:string,reason:string)=>{if(!retainedSources.has(source))issues.push(`${reason}: ${source}`);};
   requireSource('skills/thoth/SKILL.md','Core coordination entrypoint must remain emitted');
   if(input.canonical.files.some(file=>COMMAND_ASSET_PATHS.includes(file.path)))for(const path of COMMAND_ASSET_PATHS)requireSource(path,'Thoth help requires its complete command list and picker entry');
+  if(input.canonical.files.some(file=>PROJECT_ACTION_ASSET_PATHS.includes(file.path)))for(const path of PROJECT_ACTION_ASSET_PATHS)requireSource(path,'Project actions require their complete picker entries');
   const roleEntrypoints=input.canonical.files.some(file=>ROLE_ENTRYPOINT_ASSET_PATHS.includes(file.path));
   for(const role of input.renderRequest.proposal.roles)if(role.status==='selected'){
     const canonical=roleEntrypoints?canonicalAgentRole(role.role):role.role;

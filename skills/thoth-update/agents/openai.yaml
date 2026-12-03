@@ -1,0 +1,4 @@
+interface:
+  display_name: "Thoth Update"
+  short_description: "Update Thoth from the configured release source"
+  default_prompt: "Use $thoth-update to update Thoth in this project."

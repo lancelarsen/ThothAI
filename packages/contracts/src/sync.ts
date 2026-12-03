@@ -9,6 +9,13 @@ export const SYNC_SKILLS = ["thoth","thoth-discover","thoth-plan","thoth-goal","
 export const COMMAND_SKILL = "thoth-commands";
 export const COMMAND_REFERENCE = "skills/thoth/references/commands.md";
 export const COMMAND_ASSET_PATHS = [`skills/${COMMAND_SKILL}/SKILL.md`, `skills/${COMMAND_SKILL}/agents/openai.yaml`, COMMAND_REFERENCE];
+export const PROJECT_ACTION_SKILLS = ["thoth-install", "thoth-update", "thoth-interview"] as const;
+export const PROJECT_ACTION_ASSET_PATHS = PROJECT_ACTION_SKILLS.flatMap(name=>[`skills/${name}/SKILL.md`, `skills/${name}/agents/openai.yaml`]);
+
+export function commandPickerSkillNames(files:readonly unknown[]):string[] {
+  return [COMMAND_SKILL,...PROJECT_ACTION_SKILLS].filter(name=>files.some(file=>
+    typeof file==="object"&&file!==null&&"path" in file&&file.path===`skills/${name}/SKILL.md`));
+}
 export interface ReleaseAsset {id:string;source:string|null;destination:string;ownership:"managed"|"mixed";merge:"text"|"control"|"routing"}
 export interface ReleaseModule {id:string;version:string;required:boolean;dependencies:string[];assets:ReleaseAsset[]}
 export interface ReleaseCatalogV1 {
@@ -55,7 +62,7 @@ export function catalogAsset(source:string|null,control?:string):{moduleId:strin
   }
   syncCheck(validateProjectRelativePath(source).valid,"Invalid release source path.");
   if(source.startsWith("skills/")){
-    if(COMMAND_ASSET_PATHS.includes(source))return {moduleId:"core",asset:{id:source,source,destination:`.agents/${source}`,ownership:"managed",merge:"text"}};
+    if(COMMAND_ASSET_PATHS.includes(source)||PROJECT_ACTION_ASSET_PATHS.includes(source))return {moduleId:"core",asset:{id:source,source,destination:`.agents/${source}`,ownership:"managed",merge:"text"}};
     const role=AGENT_ROLES.find(role=>source===`skills/thoth-${role}/SKILL.md`||source===`skills/thoth-${role}/agents/openai.yaml`);
     if(role)return {moduleId:`role.${role}`,asset:{id:source,source,destination:`.agents/${source}`,ownership:"managed",merge:"text"}};
     const parts=source.split("/");syncCheck(SYNC_SKILLS.includes(parts[1]!)&&parts.length>=3&&/\.(md|txt)$/.test(source),"Unknown skill resource.");

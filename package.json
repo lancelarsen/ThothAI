@@ -1,6 +1,6 @@
 {
   "name": "thoth-workspace",
-  "version": "0.1.0-dev.44",
+  "version": "0.1.0-dev.45",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -61,7 +61,10 @@
     "skills/thoth-researcher",
     "skills/thoth-security",
     "skills/thoth-gatekeeper",
-    "skills/thoth-commands"
+    "skills/thoth-commands",
+    "skills/thoth-install",
+    "skills/thoth-update",
+    "skills/thoth-interview"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",

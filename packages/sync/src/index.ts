@@ -2,7 +2,7 @@ import { digestInstallationState, validateInstallationState, type InstallationSt
 import { digestRecord } from '../../contracts/src/reconciliation.js';
 import { parseHelperPin } from '../../contracts/src/helper-pin.js';
 import { isAbsolute,relative,sep } from 'node:path';
-import { parseSyncRequest, syncCheck, type SyncRequestV1 } from '../../contracts/src/sync.js';
+import { commandPickerSkillNames, parseSyncRequest, syncCheck, type SyncRequestV1 } from '../../contracts/src/sync.js';
 import { DEFAULT_BASELINE } from '../../contracts/src/baseline.js';
 import { DEFAULT_BASELINE_V2 } from '../../contracts/src/default-baseline.js';
 import { previousDefaultBaseline, previousDelegatedCoordination } from '../../codex/src/default-baseline.js';
@@ -95,7 +95,7 @@ async function reviewed(context:Context,request:SyncRequestV1,host:SetupHost){
   syncCheck(!(previousDefaults&&request.workflow.schemaVersion===2),'An installed full baseline requires version 3 review; a writing-only request cannot discard its other capability selections.');
   const currentProfile=request.workflow.schemaVersion===3||request.workflow.schemaVersion===4?request.workflow.baseline:request.workflow.schemaVersion===1&&previousDefaults?DEFAULT_BASELINE_V2:null;
   const profile=request.workflow.schemaVersion===2?request.workflow.baseline:!currentProfile&&previous?DEFAULT_BASELINE:null;
-  const options={selectedRoleSkills:selectedRoleSkillNames(proposal),includeCommands:true,codexHome:context.transport.identity.codexHome,nativeRoles:false,installation,preserveRemovedRouting,
+  const options={selectedRoleSkills:selectedRoleSkillNames(proposal),commandSkills:commandPickerSkillNames(canonical.files),codexHome:context.transport.identity.codexHome,nativeRoles:false,installation,preserveRemovedRouting,
     ...(request.workflow.schemaVersion===4?{coordinationMode:'delegated' as const}:{}),
     ...(currentProfile?{baseline:{profile:currentProfile,proposal,packagedFiles:canonical.files,previous:previousDefaults}}:{}),
     ...(profile?{writing:{profile,proposal,packagedFiles:canonical.files,previous}}:{})};

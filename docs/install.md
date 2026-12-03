@@ -10,11 +10,13 @@ Open Codex and paste this into a chat:
 $skill-installer Install all sibling skills under skills/ from https://github.com/lancelarsen/ThothAI using the same main revision. Keep their directory names. If a destination already exists, preserve it and tell me which copies still need attention.
 ```
 
-Install all twenty-one sibling skill directories from the same revision. The built-in installer accepts all paths in one invocation and needs Python and GitHub access. The [command list](../skills/thoth/references/commands.md) covers every skill and role.
+Install all twenty-four sibling skill directories from the same revision. The built-in installer accepts all paths in one invocation and needs Python and GitHub access. The [command list](../skills/thoth/references/commands.md) covers every skill and role.
 
 ## Find a Command
 
 Type `$thoth` in the Codex composer and scroll the skill picker to browse installed Thoth skills. Select **Thoth Commands** or send `$thoth help` for the list in chat, with everyday commands first and all ten roles included.
+
+Select **Thoth Install**, **Thoth Update**, or **Thoth Interview** to open those workflows directly from the picker. The equivalent `$thoth install`, `$thoth update`, and `$thoth interview` forms also work in chat.
 
 ## Talk to a Role
 

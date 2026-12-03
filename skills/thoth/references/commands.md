@@ -6,9 +6,9 @@ Type `$thoth` in the Codex composer to open the scrollable skill picker. Select 
 
 | Command | What It Does |
 |---|---|
-| `$thoth install` | Starts setup and its guided interview, then installs Thoth in the project. |
-| `$thoth update` | Reviews and applies the latest compatible Thoth update from the configured release source. |
-| `$thoth interview [topic]` | Starts or revisits the project interview on its own. |
+| `$thoth install` or `$thoth-install` | Starts setup and its guided interview, then installs Thoth in the project. |
+| `$thoth update` or `$thoth-update` | Reviews and applies the latest compatible Thoth update from the configured release source. |
+| `$thoth interview [topic]` or `$thoth-interview [topic]` | Starts or revisits the project interview on its own. |
 | `$thoth-plan <request>` | Interviews you where needed and turns a request into a plan. |
 | `$thoth-goal <request>` | Carries approved work through implementation and verification. |
 | `$thoth-review <change>` | Checks a change against project requirements and evidence. |
