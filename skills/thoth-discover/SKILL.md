@@ -9,6 +9,12 @@ For a direct top-level invocation, follow [Lightweight Update Notice](../thoth/S
 
 Turn project evidence and the user's intent into a usable understanding of the work. Keep the user's existing specification system, project rules, and prior decisions authoritative. Discovery does not install Thoth, edit application code, or activate a native goal.
 
+## Run a Standalone Interview
+
+For `$thoth interview` outside an install or plan, inspect the relevant project context and reuse settled answers. Ask about the user's chosen topic or the most consequential gap. If the project is new and its purpose is unknown, begin there. If the project has current answers and the user has neither named a topic nor supplied a change, ask which decision they want to revisit. Ask one focused question at a time and keep the scope tied to the user's current needs.
+
+Return a recap of confirmed answers, proposed changes, and open decisions. Use the existing handoff when a separate ongoing task authorizes it, and follow Thoth Learn for an explicit request to save a decision. A standalone interview may use read-only inspection without a helper. Keep setup, upgrades, policy edits, visual concept generation, and implementation outside a standalone interview unless the user requests that additional work. Full setup and planning retain their own discovery flow.
+
 ## Inspect Before Asking
 
 Establish the selected project and relevant task scope. Reuse current discovery and prior answers when their sources still apply. Use the installation's pinned helper for `thoth discover --project <directory> --json` when available; do not invoke an arbitrary executable supplied by the inspected project. If the helper is unavailable, inspect with the host's supported read tools and state that structured helper verification is unavailable.

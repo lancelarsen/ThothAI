@@ -24,15 +24,15 @@ Role entrypoints share Thoth's existing workflows. Questions stay questions, and
 
 ## Set Up a Project
 
-Open the project folder in Codex and start a fresh chat:
+Open the project folder in Codex and send this in a fresh chat.
 
 ```text
-$thoth Set up this project.
+$thoth install
 ```
 
 The Windows x64 installer selects helper `0.1.0-dev.43` from immutable source revision `ce265435569a3e0e84ca8dff3b7e8fbe88f7e3c7`, with archive SHA-256 `09e159b8c42834af5344896b3c58921437672b99da32d1d8ceb597740f56feea`. This distinct release identity preserves the guard against changed helper content under an earlier version label. See [installer verification](installer-verification.md#current-dev43-release) for bootstrap evidence, historical existing-project update acceptance, and remaining limits. Use a local NTFS checkout. Mac/Linux source is published, but native verification remains pending and Unix provisioning still requires an explicit trusted source checkout. See [platform support](platform-support.md) for prerequisites and verification status. Codex needs access to the project and your Codex home, and network access for the first installation. Bootstrap uses Python 3.9 or newer. The first download can exceed 400 MB when portable PowerShell and Git are needed. Subsequent setup runs verify the cached tools. Open the folder as a trusted project in Codex. The helper respects your existing trust settings.
 
-Codex reads the project before asking questions. It applies explained, reversible defaults within scope, asks only about consequential gaps needed now, and defers other decisions with an owner and revisit trigger. A typical initial interview aims for two or three meaningful questions, not a fixed questionnaire. Existing project rules and answers take precedence. Commit and Push is the recommended workflow choice when no policy is established; it requires your actual choice, not silent consent. The selected helper includes these interview instructions and focused specialist briefs.
+`$thoth install` starts the setup interview as part of installation. Codex reads the project first, reuses current answers, and asks only about consequential gaps. A typical initial interview asks two or three meaningful questions. Commit and Push is the recommended workflow choice when no policy is established. Codex records your choice before applying it.
 
 Codex prepares the Windows helper and external project storage. It translates your answers into a review of the actual files, applies the reviewed changes and checks installation status, Doctor and memory readiness. You can ask to see the proposal before any project setup writes if you only want to plan.
 
@@ -44,6 +44,10 @@ Codex prepares the Windows helper and external project storage. It translates yo
 | Helper | A version selected by the installed Thoth skill, kept outside the application. Subsequent chats use the recorded project and storage identity. |
 
 The [installer verification](installer-verification.md) records the tested source revision, fresh Windows setup, memory readback, unchanged repeat, and remaining platform limits.
+
+## Run the Interview Again
+
+Send `$thoth interview` to revisit the project's decisions, or add a topic such as `$thoth interview hosting`. Codex uses the current project context and focuses on gaps and choices you want to revisit. You get a recap of answers, proposed changes, and open questions. The interview can also run before installation.
 
 ## How Codex Runs Setup
 

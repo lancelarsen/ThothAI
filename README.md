@@ -17,7 +17,7 @@ $skill-installer Install all Thoth skills from https://github.com/lancelarsen/Th
 Then open your project in Codex and enter this in a fresh chat:
 
 ```text
-$thoth Set up this project.
+$thoth install
 ```
 
 That command starts guided setup. Thoth reads what is already there, asks about decisions it cannot infer, and prepares the project guides, specialist roles, and memory. For an existing project, it preserves and maps your established guidance. For a new project, it helps you define how the team will work. Codex reviews the proposed changes, applies the authorized setup, and checks the result.

@@ -6,10 +6,11 @@ Type `$thoth` in the Codex composer to open the scrollable skill picker. Select 
 
 | Command | What It Does |
 |---|---|
-| `$thoth set up this project` | Guides you through adding Thoth to a new or existing project. |
+| `$thoth install` | Starts setup and its guided interview, then installs Thoth in the project. |
+| `$thoth update` | Reviews and applies the latest compatible Thoth update from the configured release source. |
+| `$thoth interview [topic]` | Starts or revisits the project interview on its own. |
 | `$thoth-plan <request>` | Interviews you where needed and turns a request into a plan. |
 | `$thoth-goal <request>` | Carries approved work through implementation and verification. |
-| `$thoth update` | Reviews and applies the latest compatible Thoth update. |
 | `$thoth-review <change>` | Checks a change against project requirements and evidence. |
 | `$thoth-learn <decision>` | Saves or updates project knowledge. |
 | `$thoth-recall <question>` | Retrieves a past decision or its rationale. |
