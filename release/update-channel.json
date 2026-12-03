@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "version": "0.1.0-dev.44",
-  "summary": "Use Thoth install for guided setup or Thoth interview to revisit project decisions.",
-  "installerCommit": "7d5edb392e942233bd2023a198957b4b325d3c97",
-  "helperSourceCommit": "2aec187758c93a156050a14b4b0b929b6bbd6087"
+  "version": "0.1.0-dev.45",
+  "summary": "Select Thoth Install, Thoth Update, and Thoth Interview from the picker.",
+  "installerCommit": "5e66a3bb756813a3e7467c6c9b6c4ee6595d200b",
+  "helperSourceCommit": "b582929d71c3f576ad77effa6259a984f1f61e68"
 }
