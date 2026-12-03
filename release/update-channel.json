@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "version": "0.1.0-dev.42",
-  "summary": "Find every Thoth command and role through Thoth Commands or help.",
-  "installerCommit": "f2509ea5053218f810776b5f2c3c021ffedd6f30",
-  "helperSourceCommit": "1bab5a143069d44ee654b240c6acfff45004cbb4"
+  "version": "0.1.0-dev.43",
+  "summary": "Help and onboarding lead with the scrollable Thoth skill picker.",
+  "installerCommit": "0b3169897c96a7980a68fce5600f223d972d592e",
+  "helperSourceCommit": "ce265435569a3e0e84ca8dff3b7e8fbe88f7e3c7"
 }

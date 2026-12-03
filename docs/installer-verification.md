@@ -4,6 +4,8 @@
 
 The Windows installer selects helper `0.1.0-dev.43` from source `ce265435569a3e0e84ca8dff3b7e8fbe88f7e3c7` with archive SHA-256 `09e159b8c42834af5344896b3c58921437672b99da32d1d8ceb597740f56feea`. Thoth help and onboarding now lead with the scrollable `$thoth` picker observed in Codex Desktop on Windows. `$thoth help` shows the command list in its published order.
 
+All 40 renderer tests and seven bootstrap tests passed. Markdown, catalog, and Windows bootstrap checks passed. All 77 helper files matched the source archive, and the published installer returned the same binding. All 66 installed skill files matched the installer. The native catalog found all 21 skills, and both help entrypoints resolved to the updated reference. The scrollable picker was observed in the user-provided screenshots.
+
 ## Historical Dev.42 Release
 
 The Windows installer selects helper `0.1.0-dev.42` from source `1bab5a143069d44ee654b240c6acfff45004cbb4` with archive SHA-256 `f4a5b546c4425a733994adc08e69fdb430274f8c1d896a6c6546301774e2ae5f`. Thoth Commands and `$thoth help` use one read-only command list with everyday workflows and all ten roles.
