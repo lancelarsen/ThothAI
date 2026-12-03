@@ -4,7 +4,9 @@
 
 The Windows installer selects helper `0.1.0-dev.41` from source `a3c2755441100fccb327f3cb878e22b9ca3f2820`, with archive SHA-256 `0c694b3362bf647ac43fc63f4451bb8f461d4b6ba4a29bba9601d403e67a2646`. The ten role skills use the searchable `Thoth Role` prefix and retain their existing skill IDs.
 
-The generator drift check and 54 renderer and sync tests passed.
+The generator drift check, 54 renderer and sync tests, seven bootstrap unit checks, and private and public Markdown checks passed.
+
+Windows bootstrap verified all 74 packaged skill, role, and catalog files against the source archive. Published installer `adc323adb91eb2ba3d0f0d51069042ec79343795` returned the same helper binding. All 63 files in twenty refreshed user skills matched that installer. The native Codex catalog reported all ten `Thoth Role` labels, including `Thoth Role QA`. Desktop picker filtering was not exercised.
 
 ## Historical Dev.40 Release
 
