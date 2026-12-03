@@ -14,11 +14,11 @@ Install all twenty-one sibling skill directories from the same revision. The bui
 
 ## Find a Command
 
-Type `@thoth commands` and select **Thoth Commands**, or enter `$thoth help`. Both display the same list in chat, with everyday commands first and all ten roles included.
+Type `$thoth` in the Codex composer and scroll the skill picker to browse installed Thoth skills. Select **Thoth Commands** or send `$thoth help` for the list in chat, with everyday commands first and all ten roles included.
 
 ## Talk to a Role
 
-Type `@thoth role` in Codex's skill picker and select **Thoth Role QA**, **Thoth Role Developer**, or another role. Then write your request. You can also use `$thoth-qa What could break with this change?` or `$thoth-designer Remember to avoid icon-only buttons in this project.`
+Type `$thoth` and scroll to **Thoth Role QA**, **Thoth Role Developer**, or another role. Select it and write your request. You can also use `$thoth-qa What could break with this change?` or `$thoth-designer Remember to avoid icon-only buttons in this project.`
 
 Role entrypoints share Thoth's existing workflows. Questions stay questions, and explicit remember requests use project learning and the appropriate authority. A role skill does not itself launch a separate agent. Codex controls how the picker filters and orders results. Managed projects include entrypoints for selected roles and preserve disabled roles during updates.
 

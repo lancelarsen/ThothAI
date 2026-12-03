@@ -1,6 +1,6 @@
 # Thoth Commands and Roles
 
-Open **Thoth Commands** from the `@thoth commands` search, or type `$thoth help`. Add your task after a skill name. Some workflows require a configured project or a compatible helper.
+Type `$thoth` in the Codex composer to open the scrollable skill picker. Select **Thoth Commands** or send `$thoth help` to open this list in chat. Add your task after a skill name. Some workflows require a configured project or a compatible helper.
 
 ## Everyday Commands
 
@@ -32,7 +32,7 @@ You can also use Codex's native `/plan` and `/goal` where the host and project s
 
 ## All Ten Roles
 
-Search `@thoth role` or use one of these commands followed by your question or assignment.
+Scroll the `$thoth` picker for **Thoth Role** entries, or use one of these commands followed by your question or assignment.
 
 | Role | Command | What It Handles |
 |---|---|---|
