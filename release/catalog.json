@@ -42,6 +42,20 @@
           "source": null
         },
         {
+          "destination": ".agents/skills/thoth-commands/agents/openai.yaml",
+          "id": "skills/thoth-commands/agents/openai.yaml",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-commands/agents/openai.yaml"
+        },
+        {
+          "destination": ".agents/skills/thoth-commands/SKILL.md",
+          "id": "skills/thoth-commands/SKILL.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-commands/SKILL.md"
+        },
+        {
           "destination": ".agents/skills/thoth-discover/references/default-skills.md",
           "id": "skills/thoth-discover/references/default-skills.md",
           "merge": "text",
@@ -182,6 +196,13 @@
           "source": "skills/thoth-sync/SKILL.md"
         },
         {
+          "destination": ".agents/skills/thoth/references/commands.md",
+          "id": "skills/thoth/references/commands.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth/references/commands.md"
+        },
+        {
           "destination": ".agents/skills/thoth/references/detach.md",
           "id": "skills/thoth/references/detach.md",
           "merge": "text",
@@ -276,7 +297,7 @@
       "dependencies": [],
       "id": "core",
       "required": true,
-      "version": "0.1.0-dev.41"
+      "version": "0.1.0-dev.42"
     },
     {
       "assets": [
@@ -307,7 +328,7 @@
       ],
       "id": "role.architect",
       "required": false,
-      "version": "0.1.0-dev.41"
+      "version": "0.1.0-dev.42"
     },
     {
       "assets": [
@@ -338,7 +359,7 @@
       ],
       "id": "role.coordinator",
       "required": false,
-      "version": "0.1.0-dev.41"
+      "version": "0.1.0-dev.42"
     },
     {
       "assets": [
@@ -369,7 +390,7 @@
       ],
       "id": "role.designer",
       "required": false,
-      "version": "0.1.0-dev.41"
+      "version": "0.1.0-dev.42"
     },
     {
       "assets": [
@@ -400,7 +421,7 @@
       ],
       "id": "role.developer",
       "required": false,
-      "version": "0.1.0-dev.41"
+      "version": "0.1.0-dev.42"
     },
     {
       "assets": [
@@ -431,7 +452,7 @@
       ],
       "id": "role.documentation",
       "required": false,
-      "version": "0.1.0-dev.41"
+      "version": "0.1.0-dev.42"
     },
     {
       "assets": [
@@ -462,7 +483,7 @@
       ],
       "id": "role.gatekeeper",
       "required": false,
-      "version": "0.1.0-dev.41"
+      "version": "0.1.0-dev.42"
     },
     {
       "assets": [
@@ -493,7 +514,7 @@
       ],
       "id": "role.qa",
       "required": false,
-      "version": "0.1.0-dev.41"
+      "version": "0.1.0-dev.42"
     },
     {
       "assets": [
@@ -524,7 +545,7 @@
       ],
       "id": "role.researcher",
       "required": false,
-      "version": "0.1.0-dev.41"
+      "version": "0.1.0-dev.42"
     },
     {
       "assets": [
@@ -555,7 +576,7 @@
       ],
       "id": "role.scribe",
       "required": false,
-      "version": "0.1.0-dev.41"
+      "version": "0.1.0-dev.42"
     },
     {
       "assets": [
@@ -586,7 +607,7 @@
       ],
       "id": "role.security",
       "required": false,
-      "version": "0.1.0-dev.41"
+      "version": "0.1.0-dev.42"
     },
     {
       "assets": [
@@ -610,14 +631,14 @@
       ],
       "id": "writing",
       "required": false,
-      "version": "0.1.0-dev.41"
+      "version": "0.1.0-dev.42"
     }
   ],
   "recordType": "thoth-release-catalog",
   "release": {
-    "canonicalBundleDigest": "8310795b70c2858c3f4eadef179fac386b8d6dbda716ea76cc48b95452815cf5",
+    "canonicalBundleDigest": "21b75bf965393c2e55674b5b65b7373f08fc43bcd212657b76ddd61be213ab7a",
     "packageName": "thoth-workspace",
-    "version": "0.1.0-dev.41"
+    "version": "0.1.0-dev.42"
   },
   "schemaVersion": 3
 }

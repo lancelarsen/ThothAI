@@ -95,7 +95,7 @@ async function reviewed(context:Context,request:SyncRequestV1,host:SetupHost){
   syncCheck(!(previousDefaults&&request.workflow.schemaVersion===2),'An installed full baseline requires version 3 review; a writing-only request cannot discard its other capability selections.');
   const currentProfile=request.workflow.schemaVersion===3||request.workflow.schemaVersion===4?request.workflow.baseline:request.workflow.schemaVersion===1&&previousDefaults?DEFAULT_BASELINE_V2:null;
   const profile=request.workflow.schemaVersion===2?request.workflow.baseline:!currentProfile&&previous?DEFAULT_BASELINE:null;
-  const options={selectedRoleSkills:selectedRoleSkillNames(proposal),codexHome:context.transport.identity.codexHome,nativeRoles:false,installation,preserveRemovedRouting,
+  const options={selectedRoleSkills:selectedRoleSkillNames(proposal),includeCommands:true,codexHome:context.transport.identity.codexHome,nativeRoles:false,installation,preserveRemovedRouting,
     ...(request.workflow.schemaVersion===4?{coordinationMode:'delegated' as const}:{}),
     ...(currentProfile?{baseline:{profile:currentProfile,proposal,packagedFiles:canonical.files,previous:previousDefaults}}:{}),
     ...(profile?{writing:{profile,proposal,packagedFiles:canonical.files,previous}}:{})};

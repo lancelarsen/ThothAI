@@ -48,7 +48,7 @@ The main `thoth` skill routes requests to eight focused workflows. Together they
 | [Doctor](skills/thoth-doctor/SKILL.md) | Diagnose installation state and capability gaps |
 | [Sync](skills/thoth-sync/SKILL.md) | Adopt reviewed core updates while preserving project knowledge |
 
-The supporting [Humanize](skills/thoth-humanize/SKILL.md) writing utility joins the nine workflow skills and ten role entrypoints. Project-specific skills can supplement these workflows after review of their suitability and actual availability.
+Select **Thoth Commands** in the picker or type `$thoth help` to see the [full command list and all ten roles](skills/thoth/references/commands.md). It includes the [Humanize](skills/thoth-humanize/SKILL.md) writing utility.
 
 ## Bring in the Right Specialists
 

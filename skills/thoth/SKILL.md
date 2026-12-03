@@ -1,6 +1,6 @@
 ---
 name: thoth
-description: Route requests to set up, use, review, diagnose, update, or detach Thoth in a project. Use for Thoth coordination or when the project's instructions select it for planning and execution; preserve the host's native plan and goal lifecycle.
+description: Show Thoth commands and roles, or route requests to set up, use, review, diagnose, update, or detach Thoth. Use for Thoth coordination or when the project's instructions select it for planning and execution. Preserve the host's native plan and goal lifecycle.
 ---
 
 # Thoth
@@ -8,6 +8,10 @@ description: Route requests to set up, use, review, diagnose, update, or detach 
 Start the first authored progress message, including the message before source inspection or tool calls, with the actual active role in brackets and write in first person. Use [Coordinator] for primary intake or the assigned role for an already delegated specialist.
 
 Use the Coordinator responsibility to identify the requested outcome, select the relevant procedure, and integrate its result. This entrypoint provides instructions; its presence does not prove installed routing, active agents, or native host integration.
+
+## Show Commands and Roles
+
+For `$thoth help`, `$thoth commands`, or a request to list Thoth commands and roles, display the complete [command list](references/commands.md) in chat in its published order. Finish the help request without inspecting the project, checking for updates, or running any listed action.
 
 ## Establish Scope
 

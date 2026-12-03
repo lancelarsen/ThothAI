@@ -1,0 +1,4 @@
+interface:
+  display_name: "Thoth Commands"
+  short_description: "List Thoth commands and all ten roles"
+  default_prompt: "Use $thoth-commands to show the command list and all ten roles."

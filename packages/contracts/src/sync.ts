@@ -6,6 +6,9 @@ import { assertDefaultInputBounds } from "./default-baseline.js";
 export const SYNC_STATE_PATH = ".thoth/sync-state.json";
 export const SYNC_FORMATS = Object.freeze({adapter:"codex-role-pass-v1",installation:2,reconciliation:3,journal:3,store:1});
 export const SYNC_SKILLS = ["thoth","thoth-discover","thoth-plan","thoth-goal","thoth-review","thoth-doctor","thoth-learn","thoth-recall","thoth-sync","thoth-humanize"];
+export const COMMAND_SKILL = "thoth-commands";
+export const COMMAND_REFERENCE = "skills/thoth/references/commands.md";
+export const COMMAND_ASSET_PATHS = [`skills/${COMMAND_SKILL}/SKILL.md`, `skills/${COMMAND_SKILL}/agents/openai.yaml`, COMMAND_REFERENCE];
 export interface ReleaseAsset {id:string;source:string|null;destination:string;ownership:"managed"|"mixed";merge:"text"|"control"|"routing"}
 export interface ReleaseModule {id:string;version:string;required:boolean;dependencies:string[];assets:ReleaseAsset[]}
 export interface ReleaseCatalogV1 {
@@ -52,6 +55,7 @@ export function catalogAsset(source:string|null,control?:string):{moduleId:strin
   }
   syncCheck(validateProjectRelativePath(source).valid,"Invalid release source path.");
   if(source.startsWith("skills/")){
+    if(COMMAND_ASSET_PATHS.includes(source))return {moduleId:"core",asset:{id:source,source,destination:`.agents/${source}`,ownership:"managed",merge:"text"}};
     const role=AGENT_ROLES.find(role=>source===`skills/thoth-${role}/SKILL.md`||source===`skills/thoth-${role}/agents/openai.yaml`);
     if(role)return {moduleId:`role.${role}`,asset:{id:source,source,destination:`.agents/${source}`,ownership:"managed",merge:"text"}};
     const parts=source.split("/");syncCheck(SYNC_SKILLS.includes(parts[1]!)&&parts.length>=3&&/\.(md|txt)$/.test(source),"Unknown skill resource.");

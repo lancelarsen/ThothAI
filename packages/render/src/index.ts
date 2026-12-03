@@ -10,6 +10,7 @@ import { digestSetupProposal, validateSetupProposal, type SetupProposalV1, type 
 import { DELEGATED_COORDINATION_POLICY, delegatedCoordinationIssues } from "../../contracts/src/setup-workflow.js";
 import { reconcileRoutingArtifact, reconcileSeedArtifact, type PreviewArtifact } from "../../reconcile/src/preview.js";
 import { createRoutingBlock } from "../../reconcile/src/routing-block.js";
+import { COMMAND_ASSET_PATHS, COMMAND_SKILL } from "../../contracts/src/sync.js";
 
 export const IMPLEMENTED_SKILLS = ["thoth", "thoth-discover", "thoth-plan", "thoth-goal", "thoth-review", "thoth-doctor", "thoth-learn", "thoth-recall", "thoth-sync"] as const;
 const skillFiles = ["thoth/SKILL.md", "thoth/references/detach.md", "thoth-discover/SKILL.md", "thoth-discover/references/discovery-workflow.md", "thoth-discover/references/default-skills.md", "thoth-discover/references/records.md", "thoth-plan/SKILL.md", "thoth-goal/SKILL.md", "thoth-goal/references/context-continuity.md", "thoth-goal/references/coordination.md", "thoth-goal/references/systematic-debugging.md", "thoth-discover/references/source-backed-research.md", "thoth-review/SKILL.md", "thoth-review/references/review-modes.md", "thoth-doctor/SKILL.md", "thoth-learn/SKILL.md", "thoth-learn/references/requests.md", "thoth-learn/references/history.md", "thoth-learn/references/core-proposals.md", "thoth-recall/SKILL.md", "thoth-sync/SKILL.md", "thoth-sync/references/update-workflow.md"];
@@ -20,7 +21,8 @@ const PRE_ROLE_CANONICAL_ASSET_PATHS = [...LEGACY_CANONICAL_ASSET_PATHS,...DEFAU
 export const ROLE_SKILL_ASSET_PATHS = AGENT_ROLES.flatMap(role=>[`skills/thoth-${role}/SKILL.md`,`skills/thoth-${role}/agents/openai.yaml`]);
 export const ROLE_SHARED_ASSET_PATHS = ['skills/thoth/references/role-routing.md',...AGENT_ROLES.map(role=>`skills/thoth/references/roles/${role}.md`)];
 export const ROLE_ENTRYPOINT_ASSET_PATHS = [...ROLE_SKILL_ASSET_PATHS,...ROLE_SHARED_ASSET_PATHS];
-export const CANONICAL_ASSET_PATHS = [...PRE_ROLE_CANONICAL_ASSET_PATHS,...ROLE_ENTRYPOINT_ASSET_PATHS];
+const PRE_COMMAND_ASSET_PATHS = [...PRE_ROLE_CANONICAL_ASSET_PATHS,...ROLE_ENTRYPOINT_ASSET_PATHS];
+export const CANONICAL_ASSET_PATHS = [...PRE_COMMAND_ASSET_PATHS,...COMMAND_ASSET_PATHS];
 export interface CanonicalBundle {packageName:string;version:string;files:{path:string;content:FileContent}[];digest:string}
 export interface RenderHost {
   surface:"desktop"|"cli"|"ide";version:string;
@@ -74,10 +76,13 @@ function checkContent(path:string,value:unknown):asserts value is FileContent {
 function bundle(input:unknown):CanonicalBundle {
   const value=snapshot(input);object(value,["packageName","version","files","digest"],"Bundle");
   check(value.packageName==="thoth-workspace"&&text(value.version)&&/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/u.test(value.version),"Unsupported package identity.");
-  check(Array.isArray(value.files)&&[LEGACY_CANONICAL_ASSET_PATHS.length,LEGACY_CANONICAL_ASSET_PATHS.length+2,PRE_ROLE_CANONICAL_ASSET_PATHS.length,CANONICAL_ASSET_PATHS.length].includes(value.files.length),"Canonical asset set is incomplete.");
+  check(Array.isArray(value.files)&&value.files.length<=CANONICAL_ASSET_PATHS.length,"Canonical asset set is incomplete or oversized.");
   const seen=new Set<string>();
   for(const file of value.files){object(file,["path","content"],"Canonical asset");check(typeof file.path==="string"&&CANONICAL_ASSET_PATHS.includes(file.path)&&!seen.has(file.path),"Unknown or duplicate canonical asset.");seen.add(file.path);checkContent(file.path,file.content);}
   check(LEGACY_CANONICAL_ASSET_PATHS.every(path=>seen.has(path)),"Canonical core asset set is incomplete.");
+  const commandAssets=COMMAND_ASSET_PATHS.filter(path=>seen.has(path)).length;
+  check(commandAssets===0||commandAssets===COMMAND_ASSET_PATHS.length,"Command list asset closure is incomplete.");
+  check([LEGACY_CANONICAL_ASSET_PATHS.length,LEGACY_CANONICAL_ASSET_PATHS.length+2,PRE_ROLE_CANONICAL_ASSET_PATHS.length,PRE_COMMAND_ASSET_PATHS.length].includes(seen.size-commandAssets),"Canonical asset set is incomplete.");
   check(OPTIONAL_WRITING_ASSET_PATHS.every(path=>seen.has(path))||OPTIONAL_WRITING_ASSET_PATHS.every(path=>!seen.has(path)),"Optional writing asset closure is incomplete.");
   check(DEFAULT_COMPANION_PATHS.every(path=>seen.has(path))||DEFAULT_COMPANION_PATHS.every(path=>!seen.has(path)),"Default companion asset closure is incomplete.");
   check(ROLE_ENTRYPOINT_ASSET_PATHS.every(path=>seen.has(path))||ROLE_ENTRYPOINT_ASSET_PATHS.every(path=>!seen.has(path)),"Role entrypoint closure is incomplete.");
@@ -155,7 +160,8 @@ export function renderCodexAssets(input:unknown,canonical:unknown,helperPin?:unk
     const identities=files.map(file=>({path:file!.path,sha256:file!.content.sha256}));
     if(procedureSourceDigest(selection.procedureId,identities)!==selection.sourceDigest||digestRecord([...identities].sort((a,b)=>a.path.localeCompare(b.path)))!==digestRecord([...selection.resources].sort((a,b)=>a.path.localeCompare(b.path))))issues.push(`Selected default procedure resources changed: ${capability.capabilityId}`);
   }
-  if(request.host.conflictingSkillNames.some(name=>IMPLEMENTED_SKILLS.some(skill=>skill===name)||writingSelected&&name==="thoth-humanize"))issues.push("A selected skill name conflicts with an existing catalog entry.");
+  const commandsIncluded=source.files.some(file=>file.path===COMMAND_ASSET_PATHS[0]);
+  if(request.host.conflictingSkillNames.some(name=>IMPLEMENTED_SKILLS.some(skill=>skill===name)||writingSelected&&name==="thoth-humanize"||commandsIncluded&&name===COMMAND_SKILL))issues.push("A selected skill name conflicts with an existing catalog entry.");
   const selected=proposal.roles.filter(role=>role.status==="selected").map(role=>role.role);
   const selectedCanonical=[...new Set(selected.map(canonicalAgentRole))];
   const roleEntrypoints=source.files.some(file=>file.path===ROLE_SHARED_ASSET_PATHS[0]);
@@ -168,6 +174,7 @@ export function renderCodexAssets(input:unknown,canonical:unknown,helperPin?:unk
   };
   const byPath=new Map(source.files.map(file=>[file.path,file.content]));
   for(const path of skillFiles)if(byPath.has(`skills/${path}`))add(`.agents/skills/${path}`,"managed","skill",byPath.get(`skills/${path}`)!,`skills/${path}`);
+  if(commandsIncluded)for(const path of COMMAND_ASSET_PATHS)add(`.agents/${path}`,"managed","skill",byPath.get(path)!,path);
   if(roleEntrypoints){
     for(const path of ROLE_SHARED_ASSET_PATHS)add(`.agents/${path}`,"managed","skill",byPath.get(path)!,path);
     for(const role of selectedCanonical)for(const path of [`skills/thoth-${role}/SKILL.md`,`skills/thoth-${role}/agents/openai.yaml`])add(`.agents/${path}`,"managed","skill",byPath.get(path)!,path);
