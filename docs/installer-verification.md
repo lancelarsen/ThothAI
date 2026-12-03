@@ -1,6 +1,12 @@
 # Installer Verification
 
-## Current Dev.40 Release
+## Current Dev.41 Release
+
+The Windows installer selects helper `0.1.0-dev.41` from source `a3c2755441100fccb327f3cb878e22b9ca3f2820`, with archive SHA-256 `0c694b3362bf647ac43fc63f4451bb8f461d4b6ba4a29bba9601d403e67a2646`. The ten role skills use the searchable `Thoth Role` prefix and retain their existing skill IDs.
+
+The generator drift check and 54 renderer and sync tests passed.
+
+## Historical Dev.40 Release
 
 The Windows installer selects source `1d79432c339af1278b5fafbbcf86284151edf326`, helper `0.1.0-dev.40`, with archive SHA-256 `5c9a50eeebb4401b2f23cbf685c2a0c8b24892c5706b60d566cf4704772c7f01`. Ten role skills share one routing procedure and generated canonical charters. Managed rendering includes selected roles; host review checks selected-name conflicts and exact user-copy resources.
 
