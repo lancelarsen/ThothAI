@@ -4,6 +4,10 @@
 
 The Windows installer selects helper `0.1.0-dev.42` from source `1bab5a143069d44ee654b240c6acfff45004cbb4` with archive SHA-256 `f4a5b546c4425a733994adc08e69fdb430274f8c1d896a6c6546301774e2ae5f`. Thoth Commands and `$thoth help` use one read-only command list with everyday workflows and all ten roles.
 
+The build, catalog, Markdown, and skill validation checks passed. The host, render, and sync checks passed 107 cases with one Unix-only skip. Seven bootstrap unit tests passed.
+
+Windows bootstrap verified 77 helper files against the source archive, and the published installer returned the same helper binding. All 66 refreshed files matched the published installer. The native Codex catalog found Thoth Commands and all ten roles. Both installed entrypoints reference the same list. Desktop picker filtering and live help responses were not exercised.
+
 ## Historical Dev.41 Release
 
 The Windows installer selects helper `0.1.0-dev.41` from source `a3c2755441100fccb327f3cb878e22b9ca3f2820`, with archive SHA-256 `0c694b3362bf647ac43fc63f4451bb8f461d4b6ba4a29bba9601d403e67a2646`. The ten role skills use the searchable `Thoth Role` prefix and retain their existing skill IDs.
