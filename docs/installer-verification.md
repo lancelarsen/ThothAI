@@ -1,6 +1,10 @@
 # Installer Verification
 
-## Current Dev.42 Release
+## Current Dev.43 Release
+
+The Windows installer selects helper `0.1.0-dev.43` from source `ce265435569a3e0e84ca8dff3b7e8fbe88f7e3c7` with archive SHA-256 `09e159b8c42834af5344896b3c58921437672b99da32d1d8ceb597740f56feea`. Thoth help and onboarding now lead with the scrollable `$thoth` picker observed in Codex Desktop on Windows. `$thoth help` shows the command list in its published order.
+
+## Historical Dev.42 Release
 
 The Windows installer selects helper `0.1.0-dev.42` from source `1bab5a143069d44ee654b240c6acfff45004cbb4` with archive SHA-256 `f4a5b546c4425a733994adc08e69fdb430274f8c1d896a6c6546301774e2ae5f`. Thoth Commands and `$thoth help` use one read-only command list with everyday workflows and all ten roles.
 
