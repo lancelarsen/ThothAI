@@ -181,7 +181,13 @@ async function main() {
     const {initializeMemory}=await import('./setup-memory.mjs');
     const memory=await initializeMemory({config:{...c,memorySource:ready?undefined:memorySource},runHelper});
     if(!ready && memory.status==='ready') await putOnce(checkpoint,memory);
-    return {status:'installed',installation:state.installation,doctor:diagnosis.status,memory,authorityCount:DOCUMENT_TOPICS.length,roleCount:AGENT_ROLES.length};
+    // Older pinned helpers remain usable; never invent support from the user skill version.
+    const documentSupport=typeof (await load('setup','index')).diagnoseSetupDocuments==='function';
+    const documentReport=documentSupport?runHelper(['doctor',...args,'--documents','--json']):null;
+    const documents=documentReport?.documents??{status:'not-checked',semanticReview:'not-run',reason:'Selected helper lacks document diagnostics.'};
+    if(documentSupport && documentReport.acceptableForExit!==true)
+      return {status:'repair-needed',installation:state.installation,doctor:diagnosis.status,memory,documents,issues:documents.findings??[]};
+    return {status:'installed',installation:state.installation,doctor:diagnosis.status,memory,documents,semanticReview:'not-run',authorityCount:DOCUMENT_TOPICS.length,roleCount:AGENT_ROLES.length};
   }
   if (action === 'status') return status();
   if (action === 'resume' || action === 'rollback') {

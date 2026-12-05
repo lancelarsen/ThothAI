@@ -101,6 +101,24 @@ def exercise(project, env, assets, cache, existing):
     repeat = wizard("prepare", suffix="-repeat")
     assert repeat["status"] == "installed" and repeat["memory"]["status"] in ("readable", "ready")
     assert before == snapshot(), "Repeat setup changed project files"
+    if installed.get("documents", {}).get("status") == "checks-passed":
+        guide = project / next(item["path"] for item in manifest["authorities"] if item["topic"] == "design")
+        original = guide.read_bytes()
+        guide.write_bytes(original + b"\n[Broken Source](missing-source.md)\n")
+        broken = snapshot()
+        diagnosed = wizard("prepare", suffix="-broken-document")
+        assert diagnosed["status"] == "repair-needed"
+        assert diagnosed["documents"]["status"] == "attention-required"
+        assert any(item["code"] == "link-target-missing" for item in diagnosed["documents"]["findings"])
+        assert diagnosed["memory"]["status"] in ("readable", "ready")
+        assert broken == snapshot(), "Document diagnosis mutated project files"
+        assert digest(lesson) == seed_hash, "Document diagnosis replaced learning"
+        guide.write_bytes(original)
+        repaired = wizard("prepare", suffix="-repaired-document")
+        assert repaired["status"] == "installed" and repaired["documents"]["status"] == "checks-passed"
+        assert before == snapshot(), "Document recheck changed retained project state"
+    else:
+        assert installed.get("documents", {}).get("status") == "not-checked", "Unexpected document coverage"
     print(f"{project.name}: 15 authority topics, ten charters, saved and recalled Scribe record, preserved repeat.", flush=True)
 
 
@@ -137,7 +155,8 @@ def main():
         for file in (home / "skills").rglob("*"):
             if file.is_file() and file.suffix.lower() in {".md", ".txt", ".ps1", ".py", ".mjs"}:
                 file.write_bytes(file.read_bytes().replace(b"\r\n", b"\n"))
-    assert len(list((home / "skills").glob("*/SKILL.md"))) == 10
+    expected = {p.parent.name for p in (Path(__file__).resolve().parents[1] / "skills").glob("*/SKILL.md")}
+    assert {p.parent.name for p in (home / "skills").glob("*/SKILL.md")} == expected
     assets = home / "skills" / "thoth" / "scripts"
     for existing, project in enumerate(projects):
         exercise(project, env, assets, (opt.cache or base / "cache").resolve(), existing)

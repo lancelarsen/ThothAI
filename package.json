@@ -1,6 +1,6 @@
 {
   "name": "thoth-workspace",
-  "version": "0.1.0-dev.45",
+  "version": "0.1.0-dev.46",
   "license": "MIT",
   "private": true,
   "type": "module",

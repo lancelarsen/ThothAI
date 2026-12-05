@@ -13,6 +13,7 @@ import { previewProject } from "../../reconcile/src/preview.js";
 import { prepareUpdate, resumeUpdate, rollbackUpdate } from "../../transactions/src/index.js";
 import { openWorkspace, type Workspace } from "../../transactions/src/workspace.js";
 import { diagnoseInstallation } from "./diagnostics.js";
+import { diagnoseDocuments } from "./document-diagnostics.js";
 import { diagnoseCapabilities, failedDoctorCapabilitiesReport, type DoctorCapabilitiesReportV2 } from "./capability-diagnostics.js";
 import { assertDefaultInputBounds } from "../../contracts/src/default-baseline.js";
 export type { DoctorCapabilitiesReportV2 } from "./capability-diagnostics.js";
@@ -92,6 +93,10 @@ export async function diagnoseSetup(location:SetupLocation):Promise<Omit<SetupRe
     "Opening acquires workspace guards and may involve SQLite recovery; it is not a promise of zero filesystem side effects.",
     "No Codex host, model turn, application command, provider probe, or repair is started. Tracked-file health does not prove host execution or skill activation.",
   ]};
+}
+export async function diagnoseSetupDocuments(location:SetupLocation):Promise<Omit<SetupReport,"command">&{command:"doctor"}>{
+  const result=await run("doctor",location,async({workspace})=>({status:"diagnosed",...await diagnoseDocuments(workspace)}));
+  return {...result,command:"doctor",limitations:["Document inspection is read-only and does not establish semantic correctness, skill activation or repair."]};
 }
 export async function recoverSetup(location:SetupLocation,action:"resume"|"rollback",transactionId:string):Promise<SetupReport>{
   check(["resume","rollback"].includes(action)&&typeof transactionId==="string"&&/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(transactionId),"Invalid recovery action or transaction ID.");
