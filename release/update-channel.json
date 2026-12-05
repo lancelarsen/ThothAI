@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "version": "0.1.0-dev.45",
-  "summary": "Select Thoth Install, Thoth Update, and Thoth Interview from the picker.",
-  "installerCommit": "5e66a3bb756813a3e7467c6c9b6c4ee6595d200b",
-  "helperSourceCommit": "b582929d71c3f576ad77effa6259a984f1f61e68"
+  "version": "0.1.0-dev.46",
+  "summary": "Check project document links and guidance with scoped Doctor diagnostics and reviewed repairs.",
+  "installerCommit": "13e132002142b6e62418916a4a72f2f320ac330f",
+  "helperSourceCommit": "46403710704ae23ff63ddd231b5fba731b0a5a0b"
 }
