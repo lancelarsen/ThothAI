@@ -1,6 +1,14 @@
 # Installer Verification
 
-## Current Dev.45 Release
+## Current Dev.46 Release
+
+The Windows installer selects helper `0.1.0-dev.46` from source `46403710704ae23ff63ddd231b5fba731b0a5a0b` with archive SHA-256 `27c8751fe94607084ef270ada55e2ad8fc38688eab21aa6588867f3070ee3358`. Doctor adds bounded mapped-authority and managed-Markdown link checks, separate coverage reporting, and a source-backed review and authorized repair procedure. Mechanical checks do not certify semantic correctness or host activation.
+
+The public build, 75-file Markdown check and 17 focused Doctor tests passed. Independent source review and 27 existing diagnostic checks passed. Notice inventory verification passed with the existing attribution limitations retained. An older dev.1 writing-fallback migration test fails identically on the previous immutable dev.45 helper; that historical migration remains unqualified and is separate from the current-version update trial.
+
+Windows bootstrap verified all 83 helper assets against the immutable archive. Real empty and existing-project fixtures installed dev.46, preserved repeat setup and learning, detected an injected missing link as repair-needed with exit 1, and passed after restoring that fixture link. The first run exposed an incorrect test expectation for exit 1; the harness was corrected without changing the helper. The existing-project fixture also verified stale-review refusal, preserved its preexisting README, and completed the full corrected regression. Published-installer readback and real-project upgrade results are recorded after their execution.
+
+## Historical Dev.45 Release
 
 The Windows installer selects helper `0.1.0-dev.45` from source `b582929d71c3f576ad77effa6259a984f1f61e68` with archive SHA-256 `08b42824804bc7c34ebf0dc6846d8ad51c41add4b57b818fe81a0ccdae336dda`. Thoth Install, Thoth Update, and Thoth Interview are selectable picker skills that reuse the main Thoth workflows. The existing spaced commands still work in chat.
 

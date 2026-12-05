@@ -17,13 +17,14 @@ import sys
 import tempfile
 
 
-def check(command, cwd, env, *, output=None, expect_success=True):
+def check(command, cwd, env, *, output=None, expect_success=True, expected_exit=None):
     result = subprocess.run([str(value) for value in command], cwd=cwd, env=env,
                             capture_output=True, text=True, encoding="utf-8", timeout=900)
     if output:
         output.write_text(result.stdout, encoding="utf-8")
         output.with_suffix(".stderr").write_text(result.stderr, encoding="utf-8")
-    if expect_success != (result.returncode == 0):
+    unexpected = result.returncode != expected_exit if expected_exit is not None else expect_success != (result.returncode == 0)
+    if unexpected:
         raise RuntimeError(f"{command[0]} exited {result.returncode}: {(result.stderr or result.stdout)[-1800:]}")
     return result.stdout
 
@@ -45,10 +46,10 @@ def exercise(project, env, assets, cache, existing):
     config_path = Path(config["configFile"])
     if Path(config["storageRoot"]).is_relative_to(project):
         raise AssertionError("Memory storage escaped its external boundary")
-    def wizard(action, extra=(), suffix="", success=True):
+    def wizard(action, extra=(), suffix="", success=True, expected_exit=None):
         raw = check([config["nodeExecutable"], assets / "setup-project.mjs", action, config_path, *extra],
-                    project, env, output=reports / (action + suffix + ".json"), expect_success=success)
-        return json.loads(raw) if success else None
+                    project, env, output=reports / (action + suffix + ".json"), expect_success=success, expected_exit=expected_exit)
+        return json.loads(raw) if success or expected_exit is not None else None
     plan = wizard("prepare")
     assert plan["status"] == "interview"
     interview = plan["template"]
@@ -106,7 +107,7 @@ def exercise(project, env, assets, cache, existing):
         original = guide.read_bytes()
         guide.write_bytes(original + b"\n[Broken Source](missing-source.md)\n")
         broken = snapshot()
-        diagnosed = wizard("prepare", suffix="-broken-document")
+        diagnosed = wizard("prepare", suffix="-broken-document", expected_exit=1)
         assert diagnosed["status"] == "repair-needed"
         assert diagnosed["documents"]["status"] == "attention-required"
         assert any(item["code"] == "link-target-missing" for item in diagnosed["documents"]["findings"])
