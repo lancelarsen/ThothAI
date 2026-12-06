@@ -60,7 +60,7 @@ Legacy workflow version 2 and baseline version 1 remain writing-only as describe
 | State | Next Action |
 | --- | --- |
 | needs-assessment | Inspect changed or unavailable sources and refresh affected claims and choices; reuse independent answers |
-| needs-answer | Ask the returned question in the user's context; never treat a default choice or silence as an answer |
+| needs-answer | Express the material decision in plain project language, with a supported recommendation when useful. Do not read internal state labels or schema fields to the user. Keep the required answer pending; never treat a default choice or silence as an answer |
 | needs-review | Interpret the retained answer, update downstream choices, and record its reviewed digest without reasking it |
 | blocked | Resolve the reported authority, capability, ownership, or evidence gap; continue independent work where possible |
 | ready | Present the resolved proposal for review or return context to the planner; this is not installation authorization |

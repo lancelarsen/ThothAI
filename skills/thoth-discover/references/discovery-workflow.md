@@ -16,7 +16,7 @@ Read source contents selectively. A README may supply clear purpose and audience
 
 After establishing the product's purpose and users, resolve where it is intended to run before committing to a framework, backend, database, authentication provider, OS integration, or deployment approach. Treat a missing target as an early consequential question, not a detail left until release. Inspect existing guides, deployment configuration, current platform choices, and actual user answers first. Reuse a current explicit choice; distinguish observed configuration from confirmed future intent when they conflict. Do not infer the product's target from the developer's operating system, Codex workspace, repository host, or the availability of a deployment plugin.
 
-Ask one focused question appropriate to the product:
+Lead with a supported recommendation when the known requirements justify one. Ask only for the missing target or constraint that could change it; do not present an unranked hosting menu by default. When there is not enough evidence to recommend a target, ask one focused question appropriate to the product:
 
 | Product | Early Question | Follow Up Only When It Affects the Next Step |
 |---|---|---|
@@ -34,7 +34,7 @@ Record product target and constraints in the mapped PROJECT guide, resulting arc
 
 ## Use Defaults and a Short Interview
 
-Start useful work with enough context for the current scope. Do not walk the user through every authority topic as a questionnaire. For a new project, ask about purpose and intended users when unknown, then resolve the consequential hosting/runtime target above before dependent technical choices and propose a small useful first milestone. For an existing project, summarize what inspection established and ask about the most consequential remaining gap.
+Start useful work with enough context for the current scope. Do not walk the user through every authority topic as a questionnaire. For a new project, ask about purpose and intended users when unknown, then resolve the consequential hosting/runtime target above before dependent technical choices and propose a small useful first milestone. For an existing project, briefly state the relevant finding and next action. Ask about a remaining gap only if the answer changes that action.
 
 Classify each missing decision before asking:
 
@@ -42,7 +42,7 @@ Classify each missing decision before asking:
 - **Ask Now:** Missing intent, a conflict, a consequential tradeoff, or authorization that the current action requires. Ask one focused question, explain its consequence only when that helps the user choose, and reuse an existing answer when applicable.
 - **Defer:** A choice that does not affect current setup or the next useful task. Record it with an owner and a concrete revisit trigger in the existing handoff or owning guide, then continue independent work.
 
-Aim for two or three meaningful questions in a typical initial setup, not a quota or hard limit. Ask fewer when sources answer them and more only when necessary to resolve consequential gaps. Offer a recommended answer when useful; do not ask users to repeat facts available from inspection. A concise defaults summary is informational, not another request to approve every routine choice.
+There is no target question count. Ask only when a consequential gap remains after inspection and reasonable defaults. Lead with a recommendation and its brief project-specific reason when the evidence supports one. Do not ask users to repeat facts available from inspection or append "Does that sound good?" to routine choices. A concise defaults summary is informational, not another request to approve every choice.
 
 | Topic | Standard Behavior |
 |---|---|
@@ -51,7 +51,7 @@ Aim for two or three meaningful questions in a typical initial setup, not a quot
 | Compatibility | Preserve existing behavior, interfaces, and data; ask before intentional breaking changes. |
 | Quality | Use relevant existing checks and verify changed behavior, including real browser checks for UI work. Report unavailable checks rather than claiming success. |
 | Planning and autonomy | Handle routine implementation choices independently within scope; plan substantial changes and ask about consequential scope or priority tradeoffs. |
-| Git and delivery | Reuse the established policy. Otherwise offer the commit and push choice below once. Do not infer publication, production deployment, or merge authorization from setup. |
+| Git and delivery | Reuse the established policy. Otherwise guide repository setup and recommend the commit and push workflow below. Do not infer publication, production deployment, or merge authorization from setup. |
 | Privacy and memory | Exclude secrets and raw private history from Git. Maintain curated decisions and handoffs within authorized project writes. Resolve raw conversation capture and retention separately before enabling them; leave capture disabled if that choice is deferred. |
 | Agents and skills | Select relevant specialists and reuse compatible available capabilities. Explain proposed installations or new access and follow existing authorization; do not require users to select every role. |
 | Known problems | Inspect existing records and code. Invite additional context only when useful; do not make a list of historical problems a setup prerequisite. |
@@ -61,6 +61,25 @@ Keep inferred defaults distinct from user decisions. Record the chosen default, 
 For each deferred item, record the question, why it can wait, who owns it, and the event that requires resolution. For example: Architect resolves public API versioning before the first external consumer; Gatekeeper resolves production deployment authority before a deployment. Revisit when the trigger occurs, not automatically at every chat. A blocking decision cannot be relabeled deferred to bypass it.
 
 Full managed setup still needs valid authority mappings, role coverage, and required capability evidence. Covering fifteen guide topics does not require fifteen interviews or final product decisions. A guide may record a useful current default and owned future questions. A decision required by the installer must remain unresolved until actually settled; do not invent applicability, consent, evidence, or a ready status. If such a gap blocks managed installation, report that boundary and continue only authorized independent planning or document preparation.
+
+## Recommend the Next Useful Step
+
+Use the user's goal and inspected project evidence to do the setup work, not to generate a questionnaire. Keep internal topic coverage, provider bindings, document mappings, and readiness bookkeeping in the setup records. Explain them in conversation only when they affect a choice, requested deliverable, or actual blocker.
+
+| Situation | Helpful Response |
+|---|---|
+| Purpose is unknown | Ask "What should this help people do?" Ask who it is for only if that remains unclear from the answer. |
+| A broad idea needs a first milestone | Recommend the smallest usable version that delivers the stated outcome. Ask which outcome matters first only when competing priorities would materially change the plan. |
+| Hosting is unsettled | Recommend a target supported by the requirements and current capability checks, with one short reason. Ask about a missing constraint or existing host rather than making the user choose infrastructure without guidance. |
+| Stack or service choices are routine | Reuse the existing stack. For a new project, recommend a simple compatible approach and proceed within scope; do not ask the user to select frameworks, databases, or providers without a consequential reason. |
+| Accounts, persistence, payments, or integrations are unclear | Determine whether the first milestone needs them. Ask a product question such as "Should people share their saved work across devices?" when that answer changes the design. Do not silently add or remove required features. |
+| Design conventions already exist | State that the new work will use them. For unresolved material design choices, follow the visual concept procedure and recommend the strongest option before requesting the user's selection. |
+| Testing or documentation needs a default | Reuse relevant checks and guides, fill necessary gaps, and report actual results. Do not ask whether to test, write required documentation, or preserve existing behavior. |
+| Specialist or skill coverage is needed | Select relevant responsibilities and compatible available capabilities. Explain only a meaningful gap, new access, cost, or installation requiring a decision. |
+| A domain or later release detail is not needed yet | Keep it as a later decision with a revisit trigger. Continue setup instead of requesting names, accounts, or production settings prematurely. |
+| An answer settles a decision | Incorporate it and move to the next useful action. Avoid repeating the entire answer, announcing the interview phase, or adding a generic recap before every follow-up. Keep required persistence confirmations brief and link the actual saved file. |
+
+These are response patterns, not fixed scripts or additional questions. Recommendations must fit the inspected project; never invent user preferences, product requirements, or provider capabilities. Keep real permissions and consequential choices explicit. Do not turn a recommendation into an unrequested purchase, public deployment, migration, or product-scope change.
 
 ## Choose the Commit and Push Policy
 
@@ -100,11 +119,11 @@ Track fresh, stale, unresolved, and answered-but-unreviewed state separately. A 
 
 ## Choose the Next Question
 
-Ask about intent, tradeoffs, or conflicting authority only when inspection and prior answers leave a material gap. A useful question explains what decision the answer affects. Prefer a short set of distinguishable choices when the options are real; allow a free-text answer and avoid a preselected choice that silently becomes consent.
+Ask about intent, tradeoffs, or conflicting authority only when inspection and prior answers leave a material gap. Add a brief consequence only when it helps the user choose. Recommend the best-supported option rather than making the user compare an unranked list. Include alternatives only when their tradeoffs matter; allow a free-text answer and never treat a preselected choice as consent.
 
 For an empty project, start with the user's desired outcome before prescribing architecture. For an established application, reuse its stack, terminology, design patterns, and workflow. For a UI task with contradictory design rules, inspect the nearest production page and relevant source scopes before escalating the contradiction.
 
-Do not repeat answered questions as a confirmation ritual. If the user delegates a routine choice, make a reasoned proposal within scope. If a decision is truly required, keep it pending while doing independent work; elapsed time does not supply an answer. A request for hands-on steps follows the user's pacing preference.
+Do not repeat answered questions as a confirmation ritual. Make routine, reversible choices within the authorized scope without requiring a separate delegation. State material assumptions briefly and accept corrections. If a decision is truly required, keep it pending while doing independent work; elapsed time does not supply an answer. A request for hands-on steps follows the user's pacing preference.
 
 ## Review Providers and Workflows
 
@@ -157,7 +176,7 @@ Include a brief product consequence or recommendation when it materially helps t
 
 ## Prepare a Reviewable Proposal
 
-Explain which existing files will remain authoritative, which gaps justify new documents, which responsibilities and providers are relevant, and which actions belong to the existing system or Thoth. List affected paths and intended operations with rationale. Keep changes to existing routing files separate from whole-file replacement and preserve project-owned rules and learning.
+Lead the user-facing proposal with the useful outcome, recommended approach, and any decision actually needed. Keep it proportional to the project. In the reviewable record, identify existing authoritative files, justified new documents, relevant responsibilities and providers, and affected paths with their intended operations and rationale. Do not read the full internal inventory back as interview prompts. Keep changes to existing routing files separate from whole-file replacement and preserve project-owned rules and learning.
 
 The proposal should identify unresolved decisions, unavailable capabilities, stale evidence, and source scope. A complete proposal is ready for review, not permission to install or proof of working coordination. Actual rendering, exact diffs, ownership-aware apply, receipts, and post-install diagnosis belong to the setup orchestrator and shared helpers.
 
