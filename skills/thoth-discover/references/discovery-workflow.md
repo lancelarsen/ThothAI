@@ -87,9 +87,9 @@ These are response patterns, not fixed scripts or additional questions. Recommen
 
 During initial setup, inspect existing workflow instructions, the local Git repository, configured remotes, and branch or pull-request requirements. Reuse established choices. For a new project without a remote, guide the user toward creating a GitHub repository and sharing its URL. Recommend a private repository unless they intend to publish the source. If local project files already exist, suggest an empty repository so connecting it does not introduce competing starter files. Reuse an existing repository or another provider when the user already has one; do not make GitHub a prerequisite for useful local work.
 
-Present Commit and Push as the normal recommended workflow, with alternatives available if the user wants them. Do not lead with a three-way policy questionnaire or cite the internal setup procedure. For example:
+When the user asks what to do about version control, lead with the repository step. State the recommended cadence once. Mention alternatives when asked or when a real constraint makes them useful. Keep settled hosting and stack decisions out of the reply unless they affect this step. End with the user's next action. Skip policy menus, reports about which guidance you read, and routine lists of actions you did not take. For example, when local files already exist:
 
-> Create a private GitHub repository for this project and send me its URL. I recommend committing and pushing after each completed, verified change we make together, unless you prefer a different workflow.
+> Create an empty, private GitHub repository for this project. Leave the README, .gitignore, and license options unchecked so we can connect your existing files cleanly. Send me the repository URL when it’s ready. I recommend committing and pushing after each completed, verified change so you have a clear history of what worked.
 
 If a remote already exists, omit repository-creation instructions. State the recommendation once only when the policy is unsettled. Offer local-only commits or manual check-ins when requested or when connectivity, access, or project constraints make them useful. If the user needs hands-on instructions, give one step at a time and wait for its result.
 
