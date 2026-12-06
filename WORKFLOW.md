@@ -4,7 +4,11 @@
 
 The repository owner has authorized committing and pushing completed, verified project changes to lancelarsen/ThothAI after each turn that completes project changes. Use the agreed remote and branch, currently origin/main, and follow applicable branch protection and pull-request requirements.
 
-Stage only intended files, preserve unrelated unfinished work, and report verification or push failures. Never commit secrets, private conversation history, private pilot records, or machine-specific details. Discussion-only turns require no empty commit. Pushing does not authorize force-pushing, merging a pull request, releasing a package, or deploying.
+Stage only intended files, preserve unrelated unfinished work, and report verification or push failures. Never commit secrets, private conversation history, private pilot records, or machine-specific details. Discussion-only turns require no empty commit. Force-pushing, merging a pull request, and deployment require their own authorization.
+
+## Publish Changes That Users Install
+
+When a verified change affects the Thoth installer, helper, bundled skills, role charters, or other installed files, publish a new version through the existing public installer and update channel as part of completing the change. Follow the [release procedure](docs/installer-verification.md#publish-a-distinct-helper-release), verify delivery in a clean install, and confirm the public ready manifest points to the tested version before reporting completion. If qualification fails, leave the existing ready version live and report the blocker. Repository documentation and internal records that do not ship with the installer follow the normal check-in policy.
 
 ## Setup Defaults for Other Projects
 
