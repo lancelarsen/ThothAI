@@ -52,7 +52,7 @@ Aim for two or three meaningful questions in a typical initial setup, not a quot
 | Quality | Use relevant existing checks and verify changed behavior, including real browser checks for UI work. Report unavailable checks rather than claiming success. |
 | Planning and autonomy | Handle routine implementation choices independently within scope; plan substantial changes and ask about consequential scope or priority tradeoffs. |
 | Git and delivery | Reuse the established policy. Otherwise offer the commit and push choice below once. Do not infer publication, production deployment, or merge authorization from setup. |
-| Privacy and memory | Exclude secrets and raw private history from Git. Maintain curated decisions and handoffs within authorized project writes. Resolve raw conversation capture and retention separately before enabling them; leave capture disabled if that choice is deferred. |
+| Privacy and memory | Keep curated decisions and handoffs in project records and raw conversations in the separate private local Conversation History folder. Reuse the operator's persisted local capture preference and project exclusions. Managed setup activates supported capture automatically when enabled. If the preference is absent, leave capture off. Do not add a conversation-capture question to the setup interview. |
 | Agents and skills | Select relevant specialists and reuse compatible available capabilities. Explain proposed installations or new access and follow existing authorization; do not require users to select every role. |
 | Known problems | Inspect existing records and code. Invite additional context only when useful; do not make a list of historical problems a setup prerequisite. |
 

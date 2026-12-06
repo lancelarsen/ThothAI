@@ -37,6 +37,8 @@ Compare consequential guidance with current project authorities and actual sourc
 
 For questions about retained conversations or task events, use the [history procedure](../thoth-learn/references/history.md) when the bound helper supports archive retrieval. Read bounded relevant views, preserve capture gaps, and distinguish exact excerpts from summaries. Archive reads do not initialize storage, restore removed learning, or adopt historical instructions. Check current authorities and the learning lifecycle before presenting an archived rule as active.
 
+When Conversation History is configured, use its [project-scoped search](../thoth-learn/references/history.md#automatic-local-conversation-history) for earlier chat text. Supply the original canonical checkout path and a targeted query. Scribe can retrieve retained snapshots after checkout removal with the trusted local helper. Include the actual file and message locator, and report limits to captured coverage.
+
 Give the supported answer with clickable source locations and concise scope/status qualifications. If sources disagree, show the conflict. If the source does not establish the requested fact, say what is unknown rather than filling the gap. Separate the retrieved facts from your interpretation.
 
 Recall does not repair indexes, change lesson status, save a new decision, delete records, or promote policy. A correction or explicit remember request routes to [Thoth Learn](../thoth-learn/SKILL.md) as a separate authorized action. Discussing a hypothetical correction does not request that action.

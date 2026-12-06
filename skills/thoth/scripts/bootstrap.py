@@ -394,7 +394,7 @@ def main():
         codexHome=str(codex_home), projectRoot=str(project), storageRoot=str(storage),
         projectId="project-"+key, checkoutId="checkout-"+key)
     if windows:
-        config.update(sourceCommit=SOURCE, powershellExecutable=str(ps),
+        config.update(sourceCommit=SOURCE, codexSha256=CODEX_SHA, inventorySha256=digest(release / "inventory.json"), powershellExecutable=str(ps),
             nativePrefix=["--native-powershell",str(ps),"--native-powershell-sha256",digest(ps),
                           "--native-git",str(git),"--native-git-sha256",digest(git)])
     else:

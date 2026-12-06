@@ -116,6 +116,24 @@ Choose the view that answers the question: source observations for provenance, c
 
 Answer with the relevant source/import references and distinguish recorded history from current project authority or actual implementation. If the question concerns an active rule, reconcile historical findings with current authorities and the learning lifecycle. Archive retrieval must not bypass learning removal/suppression by recreating a deleted lesson or promoting withdrawn guidance.
 
+## Automatic Local Conversation History
+
+The managed Windows installer and update procedure reuse an operator's private local capture preference. If it is absent, leave automatic capture off without adding an interview question. When the operator explicitly approves automatic history for their Thoth projects, save the choice once using the trusted helper's capture entrypoint. Preserve project exclusions and previously disabled tasks. Run these commands with the verified bootstrap-selected Node and `skills/thoth/scripts/conversation-history.mjs` inside the immutable helper package:
+
+| Action | Arguments After the Script |
+|---|---|
+| Save the Operator's Prior Authorization | `enable-default` |
+| Register or Refresh the Project Collector | `activate <original-bootstrap-binding>` |
+| Run and Verify a Collection Now | `capture <original-bootstrap-binding>` |
+| Check the Latest Collection Receipt | `status <original-bootstrap-binding>` |
+| Find a Prior Project Conversation | `search <absolute-project-root> <text> [--cursor <next-cursor>]` |
+
+The collector uses Codex's read-only stored history APIs. After successful registration it attempts backfill and recaptures changed chats every five minutes while the operator is signed in. It scans active and archived indexed chats whose canonical working directory is the enrolled project root. Separately enrolled worktree paths have separate scopes. It saves visible user text and assistant commentary and answers, including relayed specialist messages, to project-scoped immutable snapshots under the user's local `Thoth/Conversation History` folder. Attachment bodies, command and tool output, hidden reasoning, and chat sources unavailable to the selected local host are outside this snapshot format. A source gap or interrupted scan remains explicit. The collector never resumes a chat or starts a model turn.
+
+Use the registration response and a real capture receipt separately. Missing managed binding, detached or updated helper, disabled preference, scheduler conflicts, and unsupported platforms must remain explicit. A failed or incomplete capture does not replace old snapshots. These snapshots are separate from the managed import formats above. Preserve both stores and the local archive through upgrades and checkout removal. To stop new collection, set `enabled` to `false` in the private `capture-settings.json` at the Conversation History root, or add the checkout's bootstrap `projectId` to `excludedProjectIds`. A Windows task can also be disabled without removing retained history. An in-flight capture rechecks the preference before saving.
+
+For Scribe recall, start with the bounded `search` command using the original canonical project path, even if the checkout was removed. Cite the returned local snapshot, thread and item reference, and relevant coverage. Do not print unrelated messages. Preserve the source as historical evidence and reconcile current project authority before reviving any older instruction.
+
 ## Capture Through an Owned Connection
 
 Use this path only when the already trusted helper advertises `history capture run`, `status`, and `recover`, and the requested work authorizes the supplied model task. These instructions do not install or activate capture. If those commands are unavailable, report that gap and use an authorized accessible-source import when useful; do not construct a recorder from private host files or claim a summary is live history.

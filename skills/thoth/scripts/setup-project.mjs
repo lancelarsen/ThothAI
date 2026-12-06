@@ -88,6 +88,16 @@ async function main() {
   receiptDirectoryVerified=true;
   const status = () => runHelper(['setup','status',...args,'--json']);
   const doctor = () => runHelper(['doctor',...args,'--json']);
+  async function activateConversationHistory() {
+    const script=path.join(c.helperRoot,'skills','thoth','scripts','conversation-history.mjs');
+    if (!await readArtifact(c.helperRoot,'skills/thoth/scripts/conversation-history.mjs')) return {status:'helper-unsupported'};
+    const result=spawnSync(c.nodeExecutable,[script,'activate',configFile],{
+      cwd:c.helperRoot,encoding:'utf8',windowsHide:true,timeout:90000,maxBuffer:1024*1024,
+    });
+    if (result.status!==0) return {status:'activation-incomplete',reason:'The local collector could not be registered. Run its activate action with the original bootstrap binding for details.'};
+    try { return JSON.parse(result.stdout); }
+    catch { return {status:'activation-incomplete',reason:'No valid collector registration result was returned.'}; }
+  }
   function attached(state) {
     requireThat(!state.pendingTransactions?.length, 'Pending setup transaction: '+JSON.stringify(state.pendingTransactions)+'. Use status and the original transaction identity.');
     requireThat(state.status !== 'detached' && state.installation?.projectId === c.projectId && state.installation?.checkoutId === c.checkoutId,
@@ -187,7 +197,8 @@ async function main() {
     const documents=documentReport?.documents??{status:'not-checked',semanticReview:'not-run',reason:'Selected helper lacks document diagnostics.'};
     if(documentSupport && documentReport.acceptableForExit!==true)
       return {status:'repair-needed',installation:state.installation,doctor:diagnosis.status,memory,documents,issues:documents.findings??[]};
-    return {status:'installed',installation:state.installation,doctor:diagnosis.status,memory,documents,semanticReview:'not-run',authorityCount:DOCUMENT_TOPICS.length,roleCount:AGENT_ROLES.length};
+    const conversationHistory=await activateConversationHistory();
+    return {status:'installed',installation:state.installation,doctor:diagnosis.status,memory,documents,conversationHistory,semanticReview:'not-run',authorityCount:DOCUMENT_TOPICS.length,roleCount:AGENT_ROLES.length};
   }
   if (action === 'status') return status();
   if (action === 'resume' || action === 'rollback') {
