@@ -132,6 +132,8 @@ The broader private source suite initially passed 46 of 47 cases. The remaining 
 
 ## Publish a Distinct Helper Release
 
+Use `YYYY.MMDD.N` for new Thoth releases, using the release date in America/Chicago. Encode the month and day as one integer (`month * 100 + day`) and omit leading zeros. Start the daily release counter at `1`, increment it for each release on the same date, and reset it to `1` on the next release date. For example, the first two releases on December 5 are `2026.1205.1` and `2026.1205.2`, and the first on December 6 is `2026.1206.1`. The first release on January 5, 2027 is `2027.105.1`. Keep existing release identifiers as published.
+
 Changed measured helper content requires a new release version. Update the package version, package lock, installed skill `scripts/release-info.json`, and canonical catalog together, then verify the build, catalog, and relevant tests. Keep the sync guard that rejects different content under a previously published release label; do not weaken it to make an update pass.
 
 Publish in two phases:
