@@ -1,6 +1,20 @@
 # Installer Verification
 
-## Current Dev.47 Release
+## Current 2026.1205.1 Release
+
+The Windows installer selects helper `2026.1205.1` from immutable source `20ecb3b85317426bbbd6972ada36c26de4f353ed`, with archive SHA-256 `dbc9412e55ba6c105d2e78ea0ffec470d2481ed107502071fa1369e4c514295c`. This version-only release adopts the approved calendar numbering for December 5, 2026 in America/Chicago. It retains the qualified dev.47 specialist-reporting behavior; prior release identifiers and evidence remain unchanged.
+
+The public build, measured release catalog, and Markdown checks passed. Focused source verification passed 74 renderer/sync checks, seven bootstrap tests, and 19 update-checker tests with one platform-specific skip. Mechanical notice verification passed with the existing attribution limitations retained. Native Mac/Linux and Windows ARM64 qualification remains unchanged, and no new model-behavior trial is claimed for this version-only release.
+
+A fresh Windows/local NTFS project completed installation of `2026.1205.1`, with fifteen authority topics, ten role charters, healthy Doctor, and ready setup memory. The existing onboarding harness completed unchanged-repeat checks and its missing-link diagnosis/restoration controls, then exited successfully. The fixture uses synthetic interview and capability inputs.
+
+Windows bootstrap matched all 83 helper assets against the immutable source archive. Published installer `9a791eda4b6711ae930c2aac6134bb5f2cedadbb` supplied 72 skill files matching its Git blobs and returned the same verified helper binding.
+
+A retained disposable dev.47 installation completed reviewed sync to `2026.1205.1` with exactly three control-file replacements: helper pin, render manifest, and sync state. No skill, role, guide, or routing replacement was proposed. Final status retained 91 artifacts, no pending transactions, and healthy Doctor. Nineteen checked guide, memory, and index files and the entire AGENTS file retained their bytes; the setup learning record remained readable. The fixture reuses README as its product guide. Qualification did not update real user skills or projects.
+
+<a id="current-dev47-release"></a>
+
+## Historical Dev.47 Release
 
 The Windows installer selects helper `0.1.0-dev.47` from source `3d5d57b6072adc09352fe42d8598c050f0b721cd` with archive SHA-256 `e927fcfd0b6bcc22530dc084cd0e671d1341ee75c08294a47d4a28b7308ac2c3`. Managed project instructions, role charters, and shared procedures require participating specialists' first-person start updates and results or blockers in the main conversation. Coordinator relays actual received messages before synthesis. Verified Markdown rule, decision, and lesson writes are announced with clickable file links; proposed and failed writes remain explicit.
 

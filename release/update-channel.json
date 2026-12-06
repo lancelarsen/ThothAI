@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "version": "0.1.0-dev.47",
-  "summary": "Show specialist updates and linked saved-rule reports in installed and updated projects.",
-  "installerCommit": "1842284a187a088da38d0d69d7ac9cf636c1e24b",
-  "helperSourceCommit": "3d5d57b6072adc09352fe42d8598c050f0b721cd"
+  "version": "2026.1205.1",
+  "summary": "Adopt calendar version numbering with the verified Thoth specialist reporting behavior.",
+  "installerCommit": "9a791eda4b6711ae930c2aac6134bb5f2cedadbb",
+  "helperSourceCommit": "20ecb3b85317426bbbd6972ada36c26de4f353ed"
 }
