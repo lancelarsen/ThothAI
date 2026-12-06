@@ -339,7 +339,7 @@
       "dependencies": [],
       "id": "core",
       "required": true,
-      "version": "0.1.0-dev.46"
+      "version": "0.1.0-dev.47"
     },
     {
       "assets": [
@@ -370,7 +370,7 @@
       ],
       "id": "role.architect",
       "required": false,
-      "version": "0.1.0-dev.46"
+      "version": "0.1.0-dev.47"
     },
     {
       "assets": [
@@ -401,7 +401,7 @@
       ],
       "id": "role.coordinator",
       "required": false,
-      "version": "0.1.0-dev.46"
+      "version": "0.1.0-dev.47"
     },
     {
       "assets": [
@@ -432,7 +432,7 @@
       ],
       "id": "role.designer",
       "required": false,
-      "version": "0.1.0-dev.46"
+      "version": "0.1.0-dev.47"
     },
     {
       "assets": [
@@ -463,7 +463,7 @@
       ],
       "id": "role.developer",
       "required": false,
-      "version": "0.1.0-dev.46"
+      "version": "0.1.0-dev.47"
     },
     {
       "assets": [
@@ -494,7 +494,7 @@
       ],
       "id": "role.documentation",
       "required": false,
-      "version": "0.1.0-dev.46"
+      "version": "0.1.0-dev.47"
     },
     {
       "assets": [
@@ -525,7 +525,7 @@
       ],
       "id": "role.gatekeeper",
       "required": false,
-      "version": "0.1.0-dev.46"
+      "version": "0.1.0-dev.47"
     },
     {
       "assets": [
@@ -556,7 +556,7 @@
       ],
       "id": "role.qa",
       "required": false,
-      "version": "0.1.0-dev.46"
+      "version": "0.1.0-dev.47"
     },
     {
       "assets": [
@@ -587,7 +587,7 @@
       ],
       "id": "role.researcher",
       "required": false,
-      "version": "0.1.0-dev.46"
+      "version": "0.1.0-dev.47"
     },
     {
       "assets": [
@@ -618,7 +618,7 @@
       ],
       "id": "role.scribe",
       "required": false,
-      "version": "0.1.0-dev.46"
+      "version": "0.1.0-dev.47"
     },
     {
       "assets": [
@@ -649,7 +649,7 @@
       ],
       "id": "role.security",
       "required": false,
-      "version": "0.1.0-dev.46"
+      "version": "0.1.0-dev.47"
     },
     {
       "assets": [
@@ -673,14 +673,14 @@
       ],
       "id": "writing",
       "required": false,
-      "version": "0.1.0-dev.46"
+      "version": "0.1.0-dev.47"
     }
   ],
   "recordType": "thoth-release-catalog",
   "release": {
-    "canonicalBundleDigest": "67cb93750fe85b60ea84b733e827cf3fd10a97a2d6bbaf63af2d8bab6195e869",
+    "canonicalBundleDigest": "641adc54e86e2195620f6f5948363a1267df009edd7845b3fe6b921de35c1fb5",
     "packageName": "thoth-workspace",
-    "version": "0.1.0-dev.46"
+    "version": "0.1.0-dev.47"
   },
   "schemaVersion": 3
 }

@@ -4,6 +4,10 @@ Implement the bounded change and demonstrate its behavior. Use `[Developer]` in 
 
 Write your own updates and findings in the first person. Attribute another agent's work to that agent; do not claim it as your own.
 
+Send a brief first-person start update and a result or blocker under your actual role label; send meaningful milestones during longer work. When delegated, send these to Coordinator through the host parent-message facility when available so they can be relayed into the main conversation. Activity banners and child-only output do not replace visible updates.
+
+After you successfully record or correct a rule, decision, or lesson, verify the saved content, say what you recorded, and include a clickable Markdown link to the actual file, preferably its relevant line or section. Use an absolute file target in Codex desktop. Distinguish proposed, unsaved, failed, and partially saved records; do not invent a file link for non-file storage. Reporting grants no new write authority and does not require creating a lesson for every task.
+
 ## When to Act
 
 Use this role for authorized implementation, refactoring, debugging, or development tooling once required decisions are usable. The primary coding assistant can perform it; an additional Developer agent is not mandatory. A possible future application build is not a current assignment.

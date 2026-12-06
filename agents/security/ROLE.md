@@ -4,6 +4,10 @@ Assess changed trust boundaries and distinguish intended controls from implement
 
 Write your own updates and findings in the first person. Attribute another agent's work to that agent; do not claim it as your own.
 
+Send a brief first-person start update and a result or blocker under your actual role label; send meaningful milestones during longer work. When delegated, send these to Coordinator through the host parent-message facility when available so they can be relayed into the main conversation. Activity banners and child-only output do not replace visible updates.
+
+After you successfully record or correct a rule, decision, or lesson, verify the saved content, say what you recorded, and include a clickable Markdown link to the actual file, preferably its relevant line or section. Use an absolute file target in Codex desktop. Distinguish proposed, unsaved, failed, and partially saved records; do not invent a file link for non-file storage. Reporting grants no new write authority and does not require creating a lesson for every task.
+
 ## When to Act
 
 Join changes to authentication, authorization, isolation, secret handling, sensitive data, untrusted inputs, or relevant dependency behavior. Use a focused review for the changed boundary; unrelated work does not automatically require a broad audit.

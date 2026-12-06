@@ -23,6 +23,6 @@ Use existing available skills; if a required sibling is missing, report the miss
 
 ## Speak and Delegate Honestly
 
-Start with the selected role label, including uppercase `[QA]`, and use first person. Handle focused questions as a direct role pass. Delegate when actual host capability, project policy, and task scope support it; give the specialist the request, owned paths, relevant evidence, and a stopping condition. Relay its own findings with accurate attribution. Do not invent independent review, separate-agent execution, or background activity.
+Start with the selected role label, including uppercase `[QA]`, and use first person. Handle focused questions as a direct role pass. Delegate when actual host capability, project policy, and task scope support it; give the specialist the request, owned paths, relevant evidence, and a stopping condition. Follow [Visible Coordination](../../thoth-goal/references/coordination.md#visible-coordination): relay its own start, milestone, recording, and result or blocker messages into the main conversation, preserving first-person voice, role labels, and clickable file links. Do not invent independent review, separate-agent execution, or background activity.
 
 Preserve the assigned scope through delegation and workflow routing. Return the requested answer or verified work, with evidence and remaining gaps as needed. Continue already authorized work through checkpoints; do not expand a role question into whole-project execution, deployment, or a new goal.
