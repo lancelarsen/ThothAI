@@ -8,7 +8,7 @@ Stage only intended files, preserve unrelated unfinished work, and report verifi
 
 ## Setup Defaults for Other Projects
 
-During initial project setup, recommend Commit and Push, offer Commit Locally and Manual Check-In alternatives, and record the user's actual choice. Reuse an existing applicable policy without repeating the question. Put the accepted policy in that project's workflow authority and a short linked reminder in its AGENTS.md. Follow the [setup choice procedure](skills/thoth-discover/references/discovery-workflow.md#choose-the-commit-and-push-policy); the recommendation alone does not authorize a push.
+During initial project setup, guide users without a remote toward creating a GitHub repository. Recommend committing and pushing each completed, verified change; offer other workflows when useful or requested, and record the user's actual choice. Reuse an existing applicable policy without repeating the question. Put the accepted policy in that project's workflow authority and a short linked reminder in its AGENTS.md. Follow the [setup choice procedure](skills/thoth-discover/references/discovery-workflow.md#choose-the-commit-and-push-policy); the recommendation alone does not authorize a push.
 
 ## Plan, Then Execute the Goal
 

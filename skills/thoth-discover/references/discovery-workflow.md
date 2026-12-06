@@ -64,13 +64,17 @@ Full managed setup still needs valid authority mappings, role coverage, and requ
 
 ## Choose the Commit and Push Policy
 
-During initial setup, inspect existing workflow instructions, the configured Git remote, and branch or pull-request requirements. Reuse an explicit current user choice; do not ask again merely to confirm it. If no policy is settled, ask: "After each turn that completes verified project changes, should I commit and push them?" Offer these choices:
+During initial setup, inspect existing workflow instructions, the local Git repository, configured remotes, and branch or pull-request requirements. Reuse established choices. For a new project without a remote, guide the user toward creating a GitHub repository and sharing its URL. Recommend a private repository unless they intend to publish the source. If local project files already exist, suggest an empty repository so connecting it does not introduce competing starter files. Reuse an existing repository or another provider when the user already has one; do not make GitHub a prerequisite for useful local work.
 
-- **Commit and Push (Recommended):** Commit intended, verified changes and push to the agreed remote and branch after each turn that completes project changes.
-- **Commit Locally:** Make verified local commits; push only when requested.
-- **Manual Check-In:** Commit and push only when requested.
+Present Commit and Push as the normal recommended workflow, with alternatives available if the user wants them. Do not lead with a three-way policy questionnaire or cite the internal setup procedure. For example:
 
-The recommended choice is not consent. Record the actual answer and its source in the existing setup decision record. Keep an unanswered choice explicit. Preserve an established policy unless the user requests a change. Resolve a missing or ambiguous remote or branch before a push; setup does not authorize creating a public repository, publishing private history, bypassing branch protection, or force-pushing.
+> Create a private GitHub repository for this project and send me its URL. I recommend committing and pushing after each completed, verified change we make together, unless you prefer a different workflow.
+
+If a remote already exists, omit repository-creation instructions. State the recommendation once only when the policy is unsettled. Offer local-only commits or manual check-ins when requested or when connectivity, access, or project constraints make them useful. If the user needs hands-on instructions, give one step at a time and wait for its result.
+
+The cadence is a completed, verified logical change, including its relevant documentation, not every message, tool call, or partial edit. Discussion-only turns need no empty commit. Keep unfinished work and failed checks explicit. Apply the agreed policy without repeatedly asking after each change.
+
+The recommendation is the proposed default, not permission inferred from silence or a repository URL. Reuse existing commit/push authorization; if absent, obtain one concise confirmation before the first push, for example: "May I use this repository and commit and push after each completed, verified change?" Record the actual choice and its source in the setup decision record. Resolve the destination and branch before pushing. Setup alone does not authorize creating a public repository, publishing private history, bypassing branch protection, or force-pushing.
 
 When Commit and Push is accepted, place the following rule in the project's `WORKFLOW.md`, or its existing mapped workflow authority, adapting the remote and branch to the agreed project policy:
 
