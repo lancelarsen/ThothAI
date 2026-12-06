@@ -678,7 +678,7 @@
   ],
   "recordType": "thoth-release-catalog",
   "release": {
-    "canonicalBundleDigest": "d21df8e981d035fed00367977a1b1fdd395a6b1cfa7416b178e247d70ada353e",
+    "canonicalBundleDigest": "11edfe36ee0851744aba240469ac6658b964f42a96dcd49ec5a597ba120d487d",
     "packageName": "thoth-workspace",
     "version": "2026.1206.2"
   },
