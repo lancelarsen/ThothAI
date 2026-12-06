@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "version": "2026.1205.1",
-  "summary": "Adopt calendar version numbering with the verified Thoth specialist reporting behavior.",
-  "installerCommit": "9a791eda4b6711ae930c2aac6134bb5f2cedadbb",
-  "helperSourceCommit": "20ecb3b85317426bbbd6972ada36c26de4f353ed"
+  "version": "2026.1206.1",
+  "summary": "Setup recommends the next useful step, gives direct GitHub guidance, and asks fewer unnecessary questions.",
+  "installerCommit": "7599b2edabb516dccec86b275cb2abaf8fb388a0",
+  "helperSourceCommit": "5b5694431cf78d15f207dca4af0828c1b71f8b72"
 }

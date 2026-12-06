@@ -1,6 +1,18 @@
 # Installer Verification
 
-## Current 2026.1205.1 Release
+## Current 2026.1206.1 Release
+
+The Windows x64 installer at `7599b2edabb516dccec86b275cb2abaf8fb388a0` selects helper source `5b5694431cf78d15f207dca4af0828c1b71f8b72` with archive SHA-256 `1c6209e0ab726553a884162255425d526eff81a0e5decadce93b5e45513b85ea`.
+
+This release brings the setup interview fixes into managed installations. For projects without a remote, it leads with a GitHub repository recommendation and suggests committing and pushing after each completed, verified change. It gives sensible defaults and keeps questions for choices that affect the work.
+
+A standard GitHub skill install into an empty Codex home matched all 125 published files. A fresh Codex catalog discovered all 24 sibling skills. Fresh Windows managed setup passed with healthy Doctor and ready project memory. All five updated interview files in the managed project matched the published source and user-level copies byte for byte. The Windows test reused verified runtime downloads and built the new helper from its pinned archive. Setup used synthetic interview inputs. The tests qualify Windows x64 delivery.
+
+A disposable `2026.1205.1` project completed reviewed sync to `2026.1206.1` using a separate Codex review home. The preview updated five interview skills and three control files. All 19 checked guide, memory, and index files and the project-owned portion of `AGENTS.md` retained their bytes. All five updated skill files matched the release archive. Doctor reported healthy with no pending transactions.
+
+<a id="current-202612051-release"></a>
+
+## Historical 2026.1205.1 Release
 
 The Windows installer selects helper `2026.1205.1` from immutable source `20ecb3b85317426bbbd6972ada36c26de4f353ed`, with archive SHA-256 `dbc9412e55ba6c105d2e78ea0ffec470d2481ed107502071fa1369e4c514295c`. This version-only release adopts the approved calendar numbering for December 5, 2026 in America/Chicago. It retains the qualified dev.47 specialist-reporting behavior; prior release identifiers and evidence remain unchanged.
 
