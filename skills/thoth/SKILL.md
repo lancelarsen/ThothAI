@@ -145,4 +145,6 @@ Use `setup status` to locate saved state and pending transactions. `setup resume
 
 ## Return the Actual Result
 
+In chat, give the outcome, any practical blocker, and the next action in plain language. Keep internal workflow rules, links, and routine verification detail in the handoff. Cite or explain a governing instruction when the user asks for it or when a permission or host requirement calls for disclosure.
+
 State the selected procedure, work performed, relevant evidence, unresolved requirements, and next action. Distinguish source availability, inspected configuration, exercised behavior, and proposed changes. Persist only permitted task records and supporting changes; otherwise return an unsaved handoff. Required missing evidence keeps the requested outcome incomplete, even when one inspection or work slice has finished.
