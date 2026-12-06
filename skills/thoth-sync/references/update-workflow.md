@@ -72,8 +72,10 @@ Rollback preserves later changes by refusing unsafe restoration; report and reso
 
 Update the existing handoff with installed versus proposed versions, exact identity/receipt references, changed files, checks, conflicts, operation state, and the next action. A rejected target remains uninstalled. A no-change result needs actual unchanged-state evidence. Preserve the full project objective across updates and report remaining capture or activation gaps separately.
 
-In chat, lead with what updated, explain any remaining blocker in project terms, and give the next step. Keep routine verification detail and internal rules in the handoff. When an update follows a successful shared skill refresh but first setup is unfinished, say for example:
+In chat, lead with what updated, explain any remaining blocker in project terms, and give the next step. Keep routine verification detail and internal rules in the handoff.
 
-> The shared Thoth skills are up to date. Bard's setup still needs to finish. Run `$thoth install` to resume with your saved answers.
+When the shared skills update succeeds but first setup is unfinished, use two sentences. State the shared skill result and version if known. Then tell the user to run `$thoth install` to resume the project's setup, mentioning saved answers if you verified them. End there.
 
-Mention saved answers only when their preservation is verified. Keep internal workflow links and quotations out of routine status messages, including when setup needs to resume. Explain the governing rule when the user asks why or when a permission or host requirement calls for disclosure.
+> Updated the shared Thoth skills. Run `$thoth install` to resume Bard's setup with your saved answers.
+
+Keep file counts, home paths, backups, preservation checks, Doctor, and pending project verification in the handoff for that case. If a real problem changes what the user needs to do, state the problem and the action plainly. Keep internal workflow links and quotations out of routine status messages. Explain the governing rule when the user asks why or when a permission or host requirement calls for disclosure.
