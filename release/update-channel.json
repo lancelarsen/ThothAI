@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "version": "2026.1206.2",
-  "summary": "Explain update outcomes and next steps in plain language. Keep routine internal workflow rules out of chat.",
-  "installerCommit": "cc698b36f59f5adb4571d903bfb6c80bb8ebd1a1",
-  "helperSourceCommit": "ce21157e6f7e5ef6c3a6a62283a72a3299115409"
+  "version": "2026.1206.3",
+  "summary": "Report a successful shared skill refresh and an unfinished project setup in two sentences, with the resume command.",
+  "installerCommit": "e61eb6e99be21540c13b3bfb500fef6b279e8e5e",
+  "helperSourceCommit": "46504f0a76a0e8e0d7bed4a781f9f21703b30d7c"
 }

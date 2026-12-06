@@ -1,6 +1,16 @@
 # Installer Verification
 
-## Current 2026.1206.2 Release
+## Current 2026.1206.3 Release
+
+The Windows x64 installer at `e61eb6e99be21540c13b3bfb500fef6b279e8e5e` selects helper source `46504f0a76a0e8e0d7bed4a781f9f21703b30d7c` with archive SHA-256 `aed98109a4646dcc5e5ef18915b1c9d20de4ab23e6e5775f1083d908d5388cd4`.
+
+When a shared-skill refresh succeeds during unfinished first setup, Thoth now reports the shared update and directs the user to `$thoth install` in two sentences. Detailed checks stay in the handoff.
+
+The standard GitHub installer matched all 72 published skill files, and a clean Codex catalog found all 24 skills. Fresh Windows x64 managed setup and reviewed sync from `2026.1206.2` delivered the updated workflow byte for byte. Doctor reported healthy in both fixtures. The sync preserved the 19 checked guide, memory, and index files and the project-owned text of `AGENTS.md`. A separate fresh Codex chat updated the shared skills of a project with a saved interview and unfinished setup. It reported the shared version and `$thoth install` in two sentences. Its saved answers and project state were verified after the update.
+
+<a id="current-202612062-release"></a>
+
+## Historical 2026.1206.2 Release
 
 The Windows x64 installer at `cc698b36f59f5adb4571d903bfb6c80bb8ebd1a1` selects helper source `ce21157e6f7e5ef6c3a6a62283a72a3299115409` with archive SHA-256 `c8371a71f390cf74428eb8d2d8f7f82fb599fe0d471f57dfae0a60841aeff784`.
 
