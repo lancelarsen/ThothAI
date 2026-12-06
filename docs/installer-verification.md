@@ -1,6 +1,20 @@
 # Installer Verification
 
-## Current Dev.46 Release
+## Current Dev.47 Release
+
+The Windows installer selects helper `0.1.0-dev.47` from source `3d5d57b6072adc09352fe42d8598c050f0b721cd` with archive SHA-256 `e927fcfd0b6bcc22530dc084cd0e671d1341ee75c08294a47d4a28b7308ac2c3`. Managed project instructions, role charters, and shared procedures require participating specialists' first-person start updates and results or blockers in the main conversation. Coordinator relays actual received messages before synthesis. Verified Markdown rule, decision, and lesson writes are announced with clickable file links; proposed and failed writes remain explicit.
+
+The frozen source passed 42 renderer tests, 32 sync/default-baseline/setup-guard checks, seven bootstrap tests, the public build, and a 75-file/242-reference Markdown check. Notice inventory verification passed mechanically with its existing attribution limitations; no new licensing-clearance claim is made. Windows bootstrap verified all 83 helper assets against the immutable archive. These checks establish source and package delivery, not universal model compliance.
+
+Windows/local NTFS disposable empty and existing-project fixtures both completed dev.47 installation, saved/readable setup memory, unchanged repeat setup, and injected missing-link diagnosis/restoration controls. The existing fixture refused unissued and stale reviews before applying a refreshed review, preserved its preexisting README and intervening edit, and retained its project-file snapshot through repetition. The onboarding harness exited successfully. The qualification uses synthetic interview/capability inputs, not a live user interview.
+
+Published installer `1842284a187a088da38d0d69d7ac9cf636c1e24b` supplied 72 skill files matching its immutable Git blobs and returned the identical verified helper binding. An initial readback comparison used checkout bytes and encountered Git's CRLF-to-LF normalization in an unchanged script; comparison against published blobs corrected the harness without changing the installer.
+
+A disposable dev.46 installation upgraded through reviewed sync with 27 managed/routing writes and no removals. Final status reported dev.47, 92 artifacts, no pending transactions, and healthy Doctor. Nineteen checked guide, memory, and index files retained their hashes, the customized project-owned AGENTS exterior was preserved, and the setup learning record remained readable through recall. The first review correctly refused stale dev.46 sibling skills in the isolated home; repeating with the refreshed dev.47 sibling set passed. Real user skills and projects were not changed by qualification.
+
+Two fresh child-agent trials explicitly read the installed instructions in a newly installed fixture and the upgraded fixture. Actual first-person specialist start/results were relayed into the main conversation. Scribe saved a scoped Markdown observation, read it back, and reported an absolute clickable Markdown file link; the Coordinator independently checked its saved bytes. The read-only trial reported no write. This is bounded explicit-instruction behavior evidence, not automatic fresh-Desktop activation, a link-click test, or a guarantee that every future model follows the procedure.
+
+## Historical Dev.46 Release
 
 The Windows installer selects helper `0.1.0-dev.46` from source `46403710704ae23ff63ddd231b5fba731b0a5a0b` with archive SHA-256 `27c8751fe94607084ef270ada55e2ad8fc38688eab21aa6588867f3070ee3358`. Doctor adds bounded mapped-authority and managed-Markdown link checks, separate coverage reporting, and a source-backed review and authorized repair procedure. Mechanical checks do not certify semantic correctness or host activation.
 

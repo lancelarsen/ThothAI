@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "version": "0.1.0-dev.46",
-  "summary": "Check project document links and guidance with scoped Doctor diagnostics and reviewed repairs.",
-  "installerCommit": "13e132002142b6e62418916a4a72f2f320ac330f",
-  "helperSourceCommit": "46403710704ae23ff63ddd231b5fba731b0a5a0b"
+  "version": "0.1.0-dev.47",
+  "summary": "Show specialist updates and linked saved-rule reports in installed and updated projects.",
+  "installerCommit": "1842284a187a088da38d0d69d7ac9cf636c1e24b",
+  "helperSourceCommit": "3d5d57b6072adc09352fe42d8598c050f0b721cd"
 }

@@ -7,11 +7,11 @@ Thoth's product requirement is to work in any project, existing or new, wherever
 | Platform | Implementation | Verification And Delivery |
 |---|---|---|
 | Windows x64, local NTFS | Available through the published installer | Existing guided setup and recovery acceptance evidence |
-| macOS x64 and ARM64, including Apple Silicon | Source published as `0.1.0-dev.45` | Native execution and pinned-installer adoption pending |
-| Linux x64 and ARM64 | Source published as `0.1.0-dev.45` | Native execution and pinned-installer adoption pending |
+| macOS x64 and ARM64, including Apple Silicon | Source published | Native execution and pinned-installer adoption pending |
+| Linux x64 and ARM64 | Source published | Native execution and pinned-installer adoption pending |
 | Windows ARM64 | Product target | Current Windows native helper remains x64 |
 
-The Windows installer selects dev.45 from immutable source revision `b582929d71c3f576ad77effa6259a984f1f61e68`. The distinct version corrects reuse of the dev.34 label for changed measured content; the same-label sync guard remains intact. See [current release verification](installer-verification.md#current-dev46-release) for the exact archive checksum and remaining update checks. The Mac/Linux code is also published, but Unix provisioning remains an explicit trusted-source-checkout path pending native qualification. Updating the Windows pin does not establish native Mac/Linux acceptance.
+The Windows installer selects dev.47 from immutable source revision `3d5d57b6072adc09352fe42d8598c050f0b721cd`. Each changed helper release uses a distinct version; the same-label sync guard remains intact. See [current release verification](installer-verification.md#current-dev47-release) for the exact archive checksum and remaining update checks. The Mac/Linux code is also published, but Unix provisioning remains an explicit trusted-source-checkout path pending native qualification. Updating the Windows pin does not establish native Mac/Linux acceptance.
 
 ## Mac And Linux Implementation
 

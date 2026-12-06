@@ -32,7 +32,7 @@ Open the project folder in Codex and send this in a fresh chat.
 $thoth install
 ```
 
-The Windows x64 installer selects helper `0.1.0-dev.45` from immutable source revision `b582929d71c3f576ad77effa6259a984f1f61e68`, with archive SHA-256 `08b42824804bc7c34ebf0dc6846d8ad51c41add4b57b818fe81a0ccdae336dda`. This distinct release identity preserves the guard against changed helper content under an earlier version label. See [installer verification](installer-verification.md#current-dev46-release) for bootstrap evidence, historical existing-project update acceptance, and remaining limits. Use a local NTFS checkout. Mac/Linux source is published, but native verification remains pending and Unix provisioning still requires an explicit trusted source checkout. See [platform support](platform-support.md) for prerequisites and verification status. Codex needs access to the project and your Codex home, and network access for the first installation. Bootstrap uses Python 3.9 or newer. The first download can exceed 400 MB when portable PowerShell and Git are needed. Subsequent setup runs verify the cached tools. Open the folder as a trusted project in Codex. The helper respects your existing trust settings.
+The Windows x64 installer selects helper `0.1.0-dev.47` from immutable source revision `3d5d57b6072adc09352fe42d8598c050f0b721cd`, with archive SHA-256 `e927fcfd0b6bcc22530dc084cd0e671d1341ee75c08294a47d4a28b7308ac2c3`. This distinct release identity preserves the guard against changed helper content under an earlier version label. See [installer verification](installer-verification.md#current-dev47-release) for bootstrap evidence, historical existing-project update acceptance, and remaining limits. Use a local NTFS checkout. Mac/Linux source is published, but native verification remains pending and Unix provisioning still requires an explicit trusted source checkout. See [platform support](platform-support.md) for prerequisites and verification status. Codex needs access to the project and your Codex home, and network access for the first installation. Bootstrap uses Python 3.9 or newer. The first download can exceed 400 MB when portable PowerShell and Git are needed. Subsequent setup runs verify the cached tools. Open the folder as a trusted project in Codex. The helper respects your existing trust settings.
 
 `$thoth install` starts the setup interview as part of installation. Codex reads the project first, reuses current answers, and asks only about consequential gaps. A typical initial interview asks two or three meaningful questions. Commit and Push is the recommended workflow choice when no policy is established. Codex records your choice before applying it.
 
@@ -46,6 +46,14 @@ Codex prepares the Windows helper and external project storage. It translates yo
 | Helper | A version selected by the installed Thoth skill, kept outside the application. Subsequent chats use the recorded project and storage identity. |
 
 The [installer verification](installer-verification.md) records the tested source revision, fresh Windows setup, memory readback, unchanged repeat, and remaining platform limits.
+
+## See Specialist Updates
+
+Installed and updated Thoth projects require visible messages from each participating specialist, such as `[Developer] I am updating the control` and `[QA] I verified both states`. Coordinator relays actual received start updates, meaningful milestones, and results or blockers into the main conversation before its synthesis. Activity banners and child-only messages do not satisfy this requirement. Only relevant roles participate, and a role pass must not be presented as an independent agent.
+
+After an authorized Markdown rule, decision, or lesson write succeeds and the saved content is checked, the writing role reports what it recorded with a clickable file link. Proposed or failed writes remain explicit. This reporting requirement does not authorize additional writes.
+
+The rules ship in Thoth's managed project instructions, skills, and role charters. Existing projects receive them through a reviewed Thoth update; projects without Thoth and global AGENTS instructions remain unchanged. These are model instructions with behavioral verification, not a host-level message-delivery guarantee.
 
 ## Run the Interview Again
 
