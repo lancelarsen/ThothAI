@@ -23,7 +23,7 @@ For a feature or small fix, discovery can return a scoped handoff. Do not force 
 
 ## Interview Only for Meaningful Decisions
 
-For a new project or substantial feature, clarify the outcome, intended users, constraints, tradeoffs, and observable success where existing evidence leaves a real choice. Ask one focused question at a time unless the user requests another format. Explain the decision the answer affects and reuse answered questions instead of seeking repeated confirmation.
+For a new project or substantial feature, clarify the outcome, intended users, constraints, tradeoffs, and observable success where existing evidence leaves a real choice. Ask one focused question at a time unless the user requests another format. Explain the decision the answer affects only when that helps the user choose, and reuse answered questions instead of seeking repeated confirmation. Follow [Ask Questions Directly](../thoth-discover/references/discovery-workflow.md#ask-questions-directly): omit routine workflow narration and internal rule citations around questions while preserving required disclosures.
 
 Separate user decisions, source observations, reasoned proposals, and unknowns. Preserve known rationale without inventing it. If the user delegates a routine choice, make a supported choice within scope. A deferred required answer stays pending; silence is not a decision. A small unambiguous correction can proceed directly to its brief plan once context is usable.
 

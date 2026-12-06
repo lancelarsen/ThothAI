@@ -37,6 +37,8 @@ For full project setup, use [structured records](references/records.md) with the
 
 Ask the highest-impact unresolved question that the available sources cannot answer. Normally ask one focused question at a time, with concise options when useful. Build each next question from the response. Do not require a confidence percentage, a fixed question count, or repeated approval of already authorized work. Respect explicit delegation and keep minor routine choices proportionate.
 
+Ask directly, without announcing that setup is still in an interview or citing the internal workflow that requires the question. Include brief context only when it helps the user choose. Follow the [question presentation guidance](references/discovery-workflow.md#ask-questions-directly), including its disclosure exceptions.
+
 Reuse actual prior answers without inventing a user statement or rationale. Treat a newly supplied free-text answer as input for reassessment before changing document choices, provider bindings, or proposed files. When evidence changes, review the affected decisions; retain independent answers that remain applicable. If the user defers a material question, retain the gap and continue work that does not depend on it.
 
 After incorporating an interview answer or saving a discovery checkpoint, continue the current discovery/plan or ask the next consequential question. Do not end merely with "recorded" while the agreed task still has authorized work. Return to the invoking planner when discovery is sufficient; use the [plan-to-goal transition](../thoth-plan/SKILL.md#transition-from-plan-to-goal) when the plan is ready. A setup-only request does not authorize application implementation.

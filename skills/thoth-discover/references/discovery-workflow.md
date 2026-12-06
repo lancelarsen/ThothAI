@@ -39,7 +39,7 @@ Start useful work with enough context for the current scope. Do not walk the use
 Classify each missing decision before asking:
 
 - **Recommend and Apply:** A routine, reversible choice within the authorized scope that does not conflict with project rules. State the recommendation briefly and proceed; do not turn each default into an approval prompt.
-- **Ask Now:** Missing intent, a conflict, a consequential tradeoff, or authorization that the current action requires. Ask one focused question, explain its consequence, and reuse an existing answer when applicable.
+- **Ask Now:** Missing intent, a conflict, a consequential tradeoff, or authorization that the current action requires. Ask one focused question, explain its consequence only when that helps the user choose, and reuse an existing answer when applicable.
 - **Defer:** A choice that does not affect current setup or the next useful task. Record it with an owner and a concrete revisit trigger in the existing handoff or owning guide, then continue independent work.
 
 Aim for two or three meaningful questions in a typical initial setup, not a quota or hard limit. Ask fewer when sources answer them and more only when necessary to resolve consequential gaps. Offer a recommended answer when useful; do not ask users to repeat facts available from inspection. A concise defaults summary is informational, not another request to approve every routine choice.
@@ -142,6 +142,14 @@ Distinguish a catalog lead from inspected source and from a locally exercised sk
 Coordinator integrates selected providers into the plan and existing setup/provider records without inventing new schema fields or a competing root authority. Relevant domain owners review conflicting procedures; Security participates when a candidate materially changes trust, execution, or data boundaries. Researcher recommends, while installation/update follows existing authorization and the supported host workflow. Preserve working selections until a replacement is justified and verified. Never equate discovery with installation, activation, or successful execution.
 
 Retain rejected choices and their reasons where they prevent repeated research. Recheck when relevant requirements, stack/host versions, candidate sources, or evaluation results change, and when asked for newly available skills. Report the scope actually searched rather than claiming every marketplace was covered. Stop when the planned capabilities have justified coverage or explicit gaps and the material choices are reviewable.
+
+## Ask Questions Directly
+
+Let ordinary interview and clarification questions stand on their own. Do not preface or follow them with routine phase announcements, quotations from skills, links to internal rules, or explanations that the workflow requires an answer. Apply this to initial setup, follow-up questions, and resumed interviews.
+
+For example, ask: "Where should Bard run first: locally, on Codex Sites, or on another host? We can also leave hosting open for now." Omit commentary such as "Thoth setup is still in the interview. Its discovery workflow asks us to settle where the product should run before choosing its technical stack."
+
+Include a brief product consequence or recommendation when it materially helps the user answer. Preserve useful research and its citations when relevant to the decision. Explain procedure when the user asks why, or when an actual permission requirement, blocker, or host limitation requires disclosure; name and link a governing instruction when required. Keep required role labels and substantive progress updates, but do not turn them into a preamble to every question.
 
 ## Prepare a Reviewable Proposal
 
