@@ -1,6 +1,16 @@
 # Installer Verification
 
-## Current 2026.1206.1 Release
+## Current 2026.1206.2 Release
+
+The Windows x64 installer at `cc698b36f59f5adb4571d903bfb6c80bb8ebd1a1` selects helper source `ce21157e6f7e5ef6c3a6a62283a72a3299115409` with archive SHA-256 `c8371a71f390cf74428eb8d2d8f7f82fb599fe0d471f57dfae0a60841aeff784`.
+
+Thoth update messages give the outcome and next action in plain language. When a project's initial setup is unfinished, the message directs the user to `$thoth install` without quoting the internal update procedure.
+
+The standard GitHub installer delivered all 72 skill files into a new Codex home, where the catalog discovered all 24 Thoth skills. Clean Windows x64 managed setup and reviewed sync from `2026.1206.1` both installed the two revised instructions byte for byte. Doctor reported healthy in both fixtures. Sync preserved the 19 checked project guide, memory, and index files and the project-owned text of `AGENTS.md`. The fixtures used synthetic setup data.
+
+<a id="current-202612061-release"></a>
+
+## Historical 2026.1206.1 Release
 
 The Windows x64 installer at `7599b2edabb516dccec86b275cb2abaf8fb388a0` selects helper source `5b5694431cf78d15f207dca4af0828c1b71f8b72` with archive SHA-256 `1c6209e0ab726553a884162255425d526eff81a0e5decadce93b5e45513b85ea`.
 

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "version": "2026.1206.1",
-  "summary": "Setup recommends the next useful step, gives direct GitHub guidance, and asks fewer unnecessary questions.",
-  "installerCommit": "7599b2edabb516dccec86b275cb2abaf8fb388a0",
-  "helperSourceCommit": "5b5694431cf78d15f207dca4af0828c1b71f8b72"
+  "version": "2026.1206.2",
+  "summary": "Explain update outcomes and next steps in plain language. Keep routine internal workflow rules out of chat.",
+  "installerCommit": "cc698b36f59f5adb4571d903bfb6c80bb8ebd1a1",
+  "helperSourceCommit": "ce21157e6f7e5ef6c3a6a62283a72a3299115409"
 }
