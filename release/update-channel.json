@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "version": "2026.1213.1",
-  "summary": "See review dates, update checks, installed version and pending lessons in the local status file for each project.",
-  "installerCommit": "d02c662dcad81943111fc5bb5a95363215092d2d",
-  "helperSourceCommit": "3f2ac20ff0716a2c875435cef6bd08089a00863c"
+  "version": "2026.1213.2",
+  "summary": "Give each specialist practical guides and private Sage coaching that tracks comparable outcomes over time.",
+  "installerCommit": "b1e1010a9bfca03ca1add07c299b0ced68694209",
+  "helperSourceCommit": "96a9ea04b0ab0700e309780960c2b26c6209a0f2"
 }
