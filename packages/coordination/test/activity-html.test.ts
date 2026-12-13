@@ -71,7 +71,7 @@ test("empty activity stays explicit without inventing successful completion", ()
 });
 
 test("Order labels preserve source statements and stored role identifiers", () => {
-  for (const [role, title] of Object.entries({coordinator:"👑 Vizier", architect:"📐 Architect", researcher:"🔎 Researcher", designer:"🎨 Designer", developer:"🔨 Builder", qa:"🔍 Inquisitor", security:"🛡️ Watchman", documentation:"📜 Archivist", gatekeeper:"🗝️ Gatekeeper", scribe:"🪶 Scribe", sage:"🦉 Sage", chief:"👑 Vizier", research:"🔎 Researcher", builder:"🔨 Builder"})) {
+  for (const [role, title] of Object.entries({coordinator:"𓂀 Vizier", architect:"📐 Architect", researcher:"🐪 Researcher", designer:"🎨 Designer", developer:"🔨 Builder", qa:"🔍 Inquisitor", security:"🛡️ Watchman", documentation:"📜 Archivist", gatekeeper:"🗝️ Gatekeeper", scribe:"🪶 Scribe", sage:"🦉 Sage", chief:"𓂀 Vizier", research:"🐪 Researcher", builder:"🔨 Builder"})) {
     const report = fixture();
     report.entries[0]!.role = role;
     report.entries[0]!.text = "[QA] Original statement.";

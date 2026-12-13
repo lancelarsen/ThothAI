@@ -190,8 +190,12 @@ export function renderCodexAssets(input:unknown,canonical:unknown,helperPin?:unk
     const id=canonicalAgentRole(role);
     const charter=byPath.get(`agents/${id}/ROLE.md`);
     const expected=roleUpdateLabel(id);
-    return aliases&&charter&&Buffer.from(charter.contentBase64,"base64").includes("Use `"+expected+"`")
-      ? expected : `[${labels[role]}]`;
+    const previous=id==="coordinator"?"[👑 Vizier]":id==="researcher"?"[🔎 Researcher]":undefined;
+    if(aliases&&charter){
+      const source=Buffer.from(charter.contentBase64,"base64");
+      for(const label of [expected,previous])if(label&&source.includes("Use `"+label+"`"))return label;
+    }
+    return `[${labels[role]}]`;
   };
   const usePrefixes=aliases&&prefix("coordinator")!==`[${labels.coordinator}]`;
   if(roleEntrypoints&&request.host.conflictingSkillNames.some(name=>selectedCanonical.some(role=>roleSkillNames(role).includes(name)&&byPath.has(`skills/${name}/SKILL.md`))))issues.push("A selected role skill name conflicts with an existing catalog entry.");

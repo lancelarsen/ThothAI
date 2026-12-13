@@ -126,7 +126,7 @@ def exercise(project, env, assets, cache, existing):
         assert (project / guide["path"]).is_file(), guide["path"]
     roles = list((project / ".thoth" / "agents").glob("*/ROLE.md"))
     assert len(roles) == 11
-    prefixes = {'coordinator': '[👑 Vizier]', 'architect': '[📐 Architect]', 'researcher': '[🔎 Researcher]', 'designer': '[🎨 Designer]', 'developer': '[🔨 Builder]', 'qa': '[🔍 Inquisitor]', 'security': '[🛡️ Watchman]', 'documentation': '[📜 Archivist]', 'gatekeeper': '[🗝️ Gatekeeper]', 'scribe': '[🪶 Scribe]', 'sage': '[🦉 Sage]'}
+    prefixes = {'coordinator': '[𓂀 Vizier]', 'architect': '[📐 Architect]', 'researcher': '[🐪 Researcher]', 'designer': '[🎨 Designer]', 'developer': '[🔨 Builder]', 'qa': '[🔍 Inquisitor]', 'security': '[🛡️ Watchman]', 'documentation': '[📜 Archivist]', 'gatekeeper': '[🗝️ Gatekeeper]', 'scribe': '[🪶 Scribe]', 'sage': '[🦉 Sage]'}
     for charter in roles:
         prefix = prefixes[charter.parent.name]
         assert f"Use `{prefix}`" in charter.read_text(encoding="utf-8")

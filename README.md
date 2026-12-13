@@ -12,9 +12,9 @@ Thoth gives each specialist a responsibility, a memory and a way to learn from t
 
 | Current Name | New Name | Responsibility |
 |---|---|---|
-| Chief | 👑 **Vizier** | Leadership and coordination |
+| Chief | 𓂀 **Vizier** | Leadership and coordination |
 | Architect | 📐 **Architect** | Architecture and technical strategy |
-| Researcher | 🔎 **Researcher** | Research and discovery |
+| Researcher | 🐪 **Researcher** | Research and discovery |
 | Designer | 🎨 **Designer** | Design and user experience |
 | Developer | 🔨 **Builder** | Development and implementation |
 | QA | 🔍 **Inquisitor** | Quality assurance and testing |
@@ -45,7 +45,7 @@ Each specialist starts an update with their symbol and name. For example, a fix 
 >
 > [🔍 Inquisitor] I checked both sides of midnight and the daylight saving change.
 >
-> [👑 Vizier] I verified the fix against the release checklist.
+> [𓂀 Vizier] I verified the fix against the release checklist.
 
 ### Ask a Specialist
 

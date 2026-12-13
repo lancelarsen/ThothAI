@@ -34,9 +34,9 @@ export const canonicalAgentRole = (role: AgentRole): CanonicalAgentRole => role 
 
 /** Display only. Keep stored keys, evidence and native names unchanged. */
 const UPDATE_LABELS = Object.freeze({
-  coordinator: "[👑 Vizier]",
+  coordinator: "[𓂀 Vizier]",
   architect: "[📐 Architect]",
-  researcher: "[🔎 Researcher]",
+  researcher: "[🐪 Researcher]",
   designer: "[🎨 Designer]",
   developer: "[🔨 Builder]",
   qa: "[🔍 Inquisitor]",
