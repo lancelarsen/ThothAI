@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join, dirname } from "node:path";
 import { baselineConfiguration, parseBaselineResolution, writingAssetDigest, type BaselineResolutionV1 } from "../../contracts/src/baseline.js";
 import { assertDefaultInputBounds, DEFAULT_CAPABILITY_IDS, defaultBaselineConfiguration, defaultProcedure, parseDefaultBaselineResolution, procedureSourceDigest, type BaselineResolutionV2 } from "../../contracts/src/default-baseline.js";
-import { AGENT_ROLES, canonicalAgentRole, type AgentRole, validateProjectRelativePath } from "../../contracts/src/index.js";
+import { AGENT_ROLES, canonicalAgentRole, roleSkillNames, type AgentRole, validateProjectRelativePath } from "../../contracts/src/index.js";
 import { canonicalJson, contentOf, digestRecord, validateReconciliationRequest, type FileContent, type ReconciliationRequest } from "../../contracts/src/reconciliation.js";
 import { validateInstallationState } from "../../contracts/src/installation.js";
 import { parseHelperPin } from "../../contracts/src/helper-pin.js";
@@ -10,7 +10,7 @@ import { digestSetupProposal, validateSetupProposal, type SetupProposalV1, type 
 import { DELEGATED_COORDINATION_POLICY, delegatedCoordinationIssues } from "../../contracts/src/setup-workflow.js";
 import { reconcileRoutingArtifact, reconcileSeedArtifact, type PreviewArtifact } from "../../reconcile/src/preview.js";
 import { createRoutingBlock } from "../../reconcile/src/routing-block.js";
-import { COMMAND_ASSET_PATHS, PROJECT_ACTION_ASSET_PATHS, commandPickerSkillNames } from "../../contracts/src/sync.js";
+import { COMMAND_ASSET_PATHS, PROJECT_ACTION_ASSET_PATHS, roleSkillAssets, commandPickerSkillNames } from "../../contracts/src/sync.js";
 
 export const IMPLEMENTED_SKILLS = ["thoth", "thoth-discover", "thoth-plan", "thoth-goal", "thoth-review", "thoth-doctor", "thoth-learn", "thoth-recall", "thoth-sync"] as const;
 const skillFiles = ["thoth/SKILL.md", "thoth/references/detach.md", "thoth-discover/SKILL.md", "thoth-discover/references/discovery-workflow.md", "thoth-discover/references/default-skills.md", "thoth-discover/references/records.md", "thoth-plan/SKILL.md", "thoth-goal/SKILL.md", "thoth-goal/references/context-continuity.md", "thoth-goal/references/coordination.md", "thoth-goal/references/systematic-debugging.md", "thoth-discover/references/source-backed-research.md", "thoth-review/SKILL.md", "thoth-review/references/review-modes.md", "thoth-doctor/SKILL.md", "thoth-learn/SKILL.md", "thoth-learn/references/requests.md", "thoth-learn/references/history.md", "thoth-learn/references/core-proposals.md", "thoth-recall/SKILL.md", "thoth-sync/SKILL.md", "thoth-sync/references/update-workflow.md"];
@@ -18,7 +18,7 @@ export const OPTIONAL_WRITING_ASSET_PATHS = ["skills/thoth-humanize/SKILL.md","s
 const DEFAULT_COMPANION_PATHS = ["skills/thoth-goal/references/systematic-debugging.md","skills/thoth-discover/references/source-backed-research.md"];
 const LEGACY_CANONICAL_ASSET_PATHS = [...skillFiles.map(path=>`skills/${path}`).filter(path=>!DEFAULT_COMPANION_PATHS.includes(path)),...AGENT_ROLES.map(role=>`agents/${role}/ROLE.md`)];
 const PRE_ROLE_CANONICAL_ASSET_PATHS = [...LEGACY_CANONICAL_ASSET_PATHS,...DEFAULT_COMPANION_PATHS,...OPTIONAL_WRITING_ASSET_PATHS];
-export const ROLE_SKILL_ASSET_PATHS = AGENT_ROLES.flatMap(role=>[`skills/thoth-${role}/SKILL.md`,`skills/thoth-${role}/agents/openai.yaml`]);
+export const ROLE_SKILL_ASSET_PATHS = AGENT_ROLES.flatMap(roleSkillAssets);
 export const ROLE_SHARED_ASSET_PATHS = ['skills/thoth/references/role-routing.md',...AGENT_ROLES.map(role=>`skills/thoth/references/roles/${role}.md`)];
 export const ROLE_ENTRYPOINT_ASSET_PATHS = [...ROLE_SKILL_ASSET_PATHS,...ROLE_SHARED_ASSET_PATHS];
 const PRE_COMMAND_ASSET_PATHS = [...PRE_ROLE_CANONICAL_ASSET_PATHS,...ROLE_ENTRYPOINT_ASSET_PATHS];
@@ -49,8 +49,8 @@ export interface CodexRenderResult {
   artifacts:RenderedArtifact[];routing:PreviewArtifact|null;issues:string[];limitations:string[];applied:false;
 }
 const manifestPath=".thoth/render-manifest.json";
-const labels:Record<AgentRole,string>={coordinator:"Coordinator",architect:"Architect",designer:"Designer",developer:"Developer",builder:"Developer",qa:"QA",documentation:"Documentation",scribe:"Scribe",scrive:"Scribe",historian:"Scribe",researcher:"Researcher",security:"Security",gatekeeper:"Gatekeeper"};
-const nativeName=(role:AgentRole):string=>role==="researcher"?"research":role;
+const labels:Record<AgentRole,string>={coordinator:"Chief",architect:"Architect",designer:"Designer",developer:"Developer",builder:"Developer",qa:"QA",documentation:"Documentation",scribe:"Scribe",scrive:"Scribe",historian:"Scribe",researcher:"Researcher",security:"Security",gatekeeper:"Gatekeeper",sage:"Sage"};
+const nativeName=(role:AgentRole):string=>role==="coordinator"?"chief":role==="researcher"?"research":role;
 function providerConfiguration(provider:SetupProvider|null){
   if(provider===null)return null;
   const {evidenceIds:_evidenceIds,...configuration}=provider;
@@ -79,16 +79,22 @@ function bundle(input:unknown):CanonicalBundle {
   check(Array.isArray(value.files)&&value.files.length<=CANONICAL_ASSET_PATHS.length,"Canonical asset set is incomplete or oversized.");
   const seen=new Set<string>();
   for(const file of value.files){object(file,["path","content"],"Canonical asset");check(typeof file.path==="string"&&CANONICAL_ASSET_PATHS.includes(file.path)&&!seen.has(file.path),"Unknown or duplicate canonical asset.");seen.add(file.path);checkContent(file.path,file.content);}
-  check(LEGACY_CANONICAL_ASSET_PATHS.every(path=>seen.has(path)),"Canonical core asset set is incomplete.");
+  // Revalidate earlier bundles against the original ten-role closure, without
+  // inventing an eleventh charter or alias under their retained digest.
+  const sage=seen.has("agents/sage/ROLE.md");
+  const roles=AGENT_ROLES.filter(role=>sage||role!=="sage");
+  const entrypoints=ROLE_ENTRYPOINT_ASSET_PATHS.filter(path=>sage||!path.includes("/thoth-chief/")&&!path.includes("/thoth-sage/")&&!path.endsWith("/roles/sage.md"));
+  check(LEGACY_CANONICAL_ASSET_PATHS.every(path=>seen.has(path)||!sage&&path==="agents/sage/ROLE.md"),"Canonical core asset set is incomplete.");
   const commandAssets=COMMAND_ASSET_PATHS.filter(path=>seen.has(path)).length;
   check(commandAssets===0||commandAssets===COMMAND_ASSET_PATHS.length,"Command list asset closure is incomplete.");
   const actionAssets=PROJECT_ACTION_ASSET_PATHS.filter(path=>seen.has(path)).length;
   check(actionAssets===0||actionAssets===PROJECT_ACTION_ASSET_PATHS.length&&commandAssets===COMMAND_ASSET_PATHS.length,"Project action picker assets are incomplete.");
-  check([LEGACY_CANONICAL_ASSET_PATHS.length,LEGACY_CANONICAL_ASSET_PATHS.length+2,PRE_ROLE_CANONICAL_ASSET_PATHS.length,PRE_COMMAND_ASSET_PATHS.length].includes(seen.size-commandAssets-actionAssets),"Canonical asset set is incomplete.");
+  const core=LEGACY_CANONICAL_ASSET_PATHS.length-(sage?0:1);
+  check([core,core+2,core+4,core+4+entrypoints.length].includes(seen.size-commandAssets-actionAssets),"Canonical asset set is incomplete.");
   check(OPTIONAL_WRITING_ASSET_PATHS.every(path=>seen.has(path))||OPTIONAL_WRITING_ASSET_PATHS.every(path=>!seen.has(path)),"Optional writing asset closure is incomplete.");
   check(DEFAULT_COMPANION_PATHS.every(path=>seen.has(path))||DEFAULT_COMPANION_PATHS.every(path=>!seen.has(path)),"Default companion asset closure is incomplete.");
-  check(ROLE_ENTRYPOINT_ASSET_PATHS.every(path=>seen.has(path))||ROLE_ENTRYPOINT_ASSET_PATHS.every(path=>!seen.has(path)),"Role entrypoint closure is incomplete.");
-  if(seen.has(ROLE_SHARED_ASSET_PATHS[0]!))for(const role of AGENT_ROLES){
+  check(ROLE_ENTRYPOINT_ASSET_PATHS.every(path=>!seen.has(path))||ROLE_ENTRYPOINT_ASSET_PATHS.every(path=>seen.has(path)===entrypoints.includes(path)),"Role entrypoint closure is incomplete.");
+  if(seen.has(ROLE_SHARED_ASSET_PATHS[0]!))for(const role of roles){
     const files=value.files as {path:string;content:FileContent}[];
     check(files.find(file=>file.path===`skills/thoth/references/roles/${role}.md`)!.content.sha256===files.find(file=>file.path===`agents/${role}/ROLE.md`)!.content.sha256,"Bundled role charter differs from its canonical source.");
   }
@@ -167,25 +173,25 @@ export function renderCodexAssets(input:unknown,canonical:unknown,helperPin?:unk
   const selected=proposal.roles.filter(role=>role.status==="selected").map(role=>role.role);
   const selectedCanonical=[...new Set(selected.map(canonicalAgentRole))];
   const roleEntrypoints=source.files.some(file=>file.path===ROLE_SHARED_ASSET_PATHS[0]);
-  if(roleEntrypoints&&request.host.conflictingSkillNames.some(name=>selectedCanonical.some(role=>name===`thoth-${role}`)))issues.push("A selected role skill name conflicts with an existing catalog entry.");
+  const byPath=new Map(source.files.map(file=>[file.path,file.content]));
+  if(roleEntrypoints&&request.host.conflictingSkillNames.some(name=>selectedCanonical.some(role=>roleSkillNames(role).includes(name)&&byPath.has(`skills/${name}/SKILL.md`))))issues.push("A selected role skill name conflicts with an existing catalog entry.");
   if(h.nativeRoles&&request.host.conflictingRoleNames.some(name=>selected.map(nativeName).includes(name)))issues.push("A selected native role name conflicts with an existing role.");
   const artifacts:RenderedArtifact[]=[];
   const add=(path:string,ownership:RenderedArtifact["ownership"],kind:RenderedArtifact["kind"],content:FileContent,origin:string|null)=>{
     check(validateProjectRelativePath(path).valid,"Generated path is invalid.");checkContent(path,content);
     artifacts.push({path,ownership,kind,content,source:origin});
   };
-  const byPath=new Map(source.files.map(file=>[file.path,file.content]));
   for(const path of skillFiles)if(byPath.has(`skills/${path}`))add(`.agents/skills/${path}`,"managed","skill",byPath.get(`skills/${path}`)!,`skills/${path}`);
   for(const path of [...COMMAND_ASSET_PATHS,...PROJECT_ACTION_ASSET_PATHS]){
     const content=byPath.get(path);
     if(content)add(`.agents/${path}`,"managed","skill",content,path);
   }
   if(roleEntrypoints){
-    for(const path of ROLE_SHARED_ASSET_PATHS)add(`.agents/${path}`,"managed","skill",byPath.get(path)!,path);
-    for(const role of selectedCanonical)for(const path of [`skills/thoth-${role}/SKILL.md`,`skills/thoth-${role}/agents/openai.yaml`])add(`.agents/${path}`,"managed","skill",byPath.get(path)!,path);
+    for(const path of [...ROLE_SHARED_ASSET_PATHS,...selectedCanonical.flatMap(roleSkillAssets)])if(byPath.has(path))add(`.agents/${path}`,"managed","skill",byPath.get(path)!,path);
   }
   if(writingSelected)for(const path of OPTIONAL_WRITING_ASSET_PATHS)add(`.agents/${path}`,"managed","skill",byPath.get(path)!,path);
   for(const role of roleEntrypoints?selectedCanonical:selected){
+    if(!byPath.has(`agents/${role}/ROLE.md`)){issues.push(`Selected role is unavailable in this bundle: ${role}`);continue;}
     const path=`.thoth/agents/${role}/ROLE.md`;
     add(path,"managed","agent",byPath.get(`agents/${role}/ROLE.md`)!,`agents/${role}/ROLE.md`);
     if(h.nativeRoles){
@@ -206,16 +212,16 @@ export function renderCodexAssets(input:unknown,canonical:unknown,helperPin?:unk
   }
   for(const path of needed)if(!docs.has(path))issues.push(`Project-specific document content is missing: ${path}`);
   const authorityPaths=proposal.authorities.filter(a=>a.choice==="reuse"||a.choice==="create").map(a=>`${a.topic}: ${JSON.stringify(a.path)}`);
-  const routingBody=["## Thoth Coordination","","Start the first authored progress message, including the message before source inspection or tool calls, with the actual active role in brackets and write in first person. Use [Coordinator] for primary intake or the assigned role for an already delegated specialist.",
+  const routingBody=["## Thoth Coordination","","Start the first authored progress message, including the message before source inspection or tool calls, with the actual active role in brackets and write in first person. Use [Chief] for primary intake or the assigned role for an already delegated specialist.",
     "Use the project-local thoth skill for setup and workflow routing. Preserve current user direction and existing project authorities.",
     "Read .thoth/render-manifest.json for authority, role, provider, and workflow mappings. Honor existing workflow owners and avoid competing automatic triggers. Load only relevant role charters and guides.",
     "Native planning and goals stay under the host's lifecycle. Discover missing context before planning. Invoke only skills that actually exist; report unavailable workflows.",
     "For each participating specialist, require an initial update and a result or blocker in first person under its actual [Role] label, including uppercase [QA]. Longer assignments also report meaningful milestones; do not dispatch unnecessary roles merely to produce messages.",
-    "Coordinator must promptly relay actual received specialist updates into the main conversation under the specialist's label, preserving first-person perspective and meaning, before its own synthesis. Activity banners, tool output, child-only messages, and Coordinator assignment summaries do not satisfy this requirement.",
+    "Chief must promptly relay actual received specialist updates into the main conversation under the specialist's label, preserving first-person perspective and meaning, before its own synthesis. Activity banners, tool output, child-only messages, and Chief assignment summaries do not satisfy this requirement.",
     "Before completion, check that every participating specialist has a visible start update and result or blocker in the main conversation, and that actual recordings have verified-content notices and file links where available. Report missing updates honestly; never invent a message, result, or specialist attribution. Identify a primary-agent role pass as a role pass, not independent agent work.",
     "After an authorized Markdown rule, decision, or lesson write succeeds and its saved content is checked, the writing role reports in first person what it recorded and provides a clickable Markdown file link; in Codex desktop, use an absolute file target with an optional line number. Relay specialist recording reports into the main conversation. Distinguish proposed, unsaved, failed, or partially saved writes from verified saved changes; do not write merely to produce an update, and this reporting rule grants no new write authority.",
     "Read .agents/skills/thoth-goal/references/coordination.md#visible-coordination before dispatch for the reporting and relay procedure. These project-scoped instructions ship through Thoth install and update; they do not change global instructions or guarantee host message delivery.",
-    "Attribute Coordinator summaries of another agent's work to that agent. Preserve project learning and retained history; no background capture is implied.",
+    "Attribute Chief summaries of another agent's work to that agent. Preserve project learning and retained history; no background capture is implied.",
     "","Project authority routes:",...authorityPaths.map(line=>`- ${line}`),...(baseline?.selection?["",`For project prose, use ${baseline.selection.kind==="packaged"?"the project-local thoth-humanize skill":`the reviewed writing provider ${JSON.stringify(baseline.selection.providerId)} (${JSON.stringify(baseline.selection.source.name)}); locate and verify its current catalog source against the manifest hashes`}. Preserve current project writing rules and exact requested text. Provider installation/catalog observations do not establish exercised behavior.`]:[])].join("\n");
   const defaultRoutes=defaultBaseline?.status==="resolved"?["","Default capability routes (load only when applicable):",...DEFAULT_CAPABILITY_IDS.map(id=>defaultBaseline.capabilities.find(item=>item.capabilityId===id)!).map(item=>{
     const selection=item.selection!;
@@ -224,7 +230,7 @@ export function renderCodexAssets(input:unknown,canonical:unknown,helperPin?:unk
       :`- ${item.capabilityId}: use reviewed provider ${JSON.stringify(selection.providerId)} (${JSON.stringify(selection.source.name)}); verify its current catalog source and manifest resource hashes before use.`;
   }),"Configured procedures do not prove task tools are available or behavior was exercised. Follow current project rules and report missing prerequisites."]:[];
   const delegatedRoutes=delegated?[
-    "","Delegated specialist coordination is required for relevant specialist work. The Coordinator may coordinate and the Developer may perform primary implementation directly; do not create unnecessary child agents.",
+    "","Delegated specialist coordination is required for relevant specialist work. The Chief may coordinate and the Developer may perform primary implementation directly; do not create unnecessary child agents.",
     "For each specialist assignment, read the selected .thoth/agents/<role>/ROLE.md and applicable project authorities, then supply their relevant instructions, bounded task, owned paths, and expected evidence to a separate child agent using the host's actual delegation facility. Custom .codex/agents wrappers are not required.",
     "Report actual child identities, specialist updates, and observed results. A role label or a sequential role pass is not evidence of separate-agent work. If delegation is unavailable or unverified for a required assignment, report the gap and stop dependent work; do not silently substitute a role pass.",
     "The configured delegation policy and supplied host-delegation assessment do not prove that any specialist was dispatched or exercised. Verify the current host capability at use and preserve actual execution evidence.",

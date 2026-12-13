@@ -210,11 +210,13 @@ function selections(c:Check,r:Record<string,unknown>,context:SelectionContext):v
     c.references(item.claimIds,`${at}/claimIds`,context.claims,item.choice==="unresolved"?0:1);c.text(item.reason,`${at}/reason`);
   });
   const roles=new Set<string>();
-  c.array(r.roles,10,"/roles",10)?.forEach((entry,index)=>{
+  // Earlier reviewed requests lack Sage. Preserve their bytes and require every original role.
+  c.array(r.roles,AGENT_ROLES.length,"/roles",AGENT_ROLES.length-1)?.forEach((entry,index)=>{
     const at=`/roles/${index}`,item=c.object(entry,["role","status","claimIds","reason"],at);if(!item)return;
     unique(c,roles,item.role,`${at}/role`);c.choice(item.role,AGENT_ROLES,`${at}/role`);c.choice(item.status,["selected","not-needed","unresolved"],`${at}/status`);
     c.references(item.claimIds,`${at}/claimIds`,context.claims,item.status==="selected"?1:0);c.text(item.reason,`${at}/reason`);
   });
+  if(AGENT_ROLES.some(role=>role!=="sage"&&!roles.has(role)))c.issue("/roles","Missing an established project responsibility.");
   const providers=new Map<string,SetupProvider>();
   const provider=(value:unknown,at:string):void=>{
     if(value===null)return;

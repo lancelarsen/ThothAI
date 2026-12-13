@@ -206,7 +206,8 @@
             "historian",
             "researcher",
             "security",
-            "gatekeeper"
+            "gatekeeper",
+            "sage"
           ]
         },
         "status": {

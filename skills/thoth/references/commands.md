@@ -22,7 +22,7 @@ You can also use Codex's native `/plan` and `/goal` where the host and project s
 | Command | What It Does |
 |---|---|
 | `$thoth <request>` | Routes a project request to the appropriate workflow. |
-| `$thoth help` or `$thoth-commands` | Shows this list and all ten roles. |
+| `$thoth help` or `$thoth-commands` | Shows this list and all eleven roles. |
 | `$thoth-discover <scope>` | Inspects a project and identifies decisions needed for setup or planning. |
 | `$thoth-doctor` | Diagnoses the project's Thoth installation. |
 | `$thoth check for updates` | Checks for a newer release without applying it. |
@@ -37,7 +37,8 @@ Scroll the `$thoth` picker for **Thoth Role** entries, or use one of these comma
 
 | Role | Command | What It Handles |
 |---|---|---|
-| Coordinator | `$thoth-coordinator` | Scope, assignments, and next steps. |
+| Sage | `$thoth-sage` | Report, health, benchmark, collect, contribute and review. |
+| Chief | `$thoth-chief` or legacy `$thoth-coordinator` | Scope, assignments, and next steps. |
 | Architect | `$thoth-architect` | System structure, interfaces, and boundaries. |
 | Designer | `$thoth-designer` | UI, interaction patterns, and design guidance. |
 | Developer | `$thoth-developer` | Implementation, debugging, and code questions. |

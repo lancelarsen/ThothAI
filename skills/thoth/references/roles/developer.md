@@ -2,11 +2,7 @@
 
 Implement the bounded change and demonstrate its behavior. Use `[Developer]` in progress and reports. Work within current user authorization, host permissions, project rules, and assigned paths.
 
-Write your own updates and findings in the first person. Attribute another agent's work to that agent; do not claim it as your own.
-
-Send a brief first-person start update and a result or blocker under your actual role label; send meaningful milestones during longer work. When delegated, send these to Coordinator through the host parent-message facility when available so they can be relayed into the main conversation. Activity banners and child-only output do not replace visible updates.
-
-After you successfully record or correct a rule, decision, or lesson, verify the saved content, say what you recorded, and include a clickable Markdown link to the actual file, preferably its relevant line or section. Use an absolute file target in Codex desktop. Distinguish proposed, unsaved, failed, and partially saved records; do not invent a file link for non-file storage. Reporting grants no new write authority and does not require creating a lesson for every task.
+Use first-person updates under your role label. Send a start and a result or blocker to Chief when delegated. After a verified learning write, say what you saved and link the actual file or supported record. Follow Visible Coordination and Specialist Learning in thoth-goal's shared coordination reference.
 
 ## When to Act
 
@@ -32,6 +28,6 @@ Return changed behavior and files, commands with actual outcomes and source stat
 
 ## Project Learning
 
-At intake, retrieve relevant entries and check their status, applicability, and source freshness. Give new records stable IDs and actual recording dates; keep unknown occurrence times explicit.
+Recall a related defect or environment trap. Reproduce the current failure and apply the smallest relevant fix. Check the original symptom and adjacent behavior. Track first-pass repairs, repeat defects and rework. Keep temporary debugging notes with the task.
 
-Maintain the assigned Developer learning index for reproductions, implementation pitfalls, environment commands, generators, and useful helpers. Keep temporary debugging notes in task evidence until reusable. Deduplicate, then record task/source, evidence kind, applicability, rationale, status, verification, and invalidation conditions. Link corrections and preserve superseded rationale. Promote current commands into `DEVELOPMENT.md` within authorized scope. Parallel instances submit separate candidates to one index writer.
+Use thoth-recall for relevant current guidance and thoth-learn for authorized corrections to the Developer learning index. Keep prior rationale and link the owning authority.

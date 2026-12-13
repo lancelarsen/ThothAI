@@ -1,6 +1,6 @@
 # Detach Thoth
 
-Use Coordinator for an explicit request to stop using Thoth in the selected project. A request to inspect removal options calls for review; an authorized detach can proceed through a concrete reviewed result without another confirmation. Removing project history, relocating edited files, and uninstalling independent global skills are separate requests.
+Use Chief for an explicit request to stop using Thoth in the selected project. A request to inspect removal options calls for review; an authorized detach can proceed through a concrete reviewed result without another confirmation. Removing project history, relocating edited files, and uninstalling independent global skills are separate requests.
 
 ## Establish Capability and State
 

@@ -6,7 +6,9 @@ Use this procedure when the user selects a Thoth role skill or addresses a named
 
 Follow [Lightweight Update Notice](../SKILL.md#lightweight-update-notice) once per top-level request; nested workflows reuse that check. Read applicable project instructions and the current task. Use the project's authority map and role selection in `.thoth/render-manifest.json` when present. Honor deliberately disabled roles and existing providers; do not silently install or reactivate a role because its global skill is available. Explain a conflict only when it affects the requested work.
 
-Read the selected project charter when available, otherwise the entrypoint's bundled charter. Project instructions and actual user direction govern over generic bundled guidance. Load only the relevant authorities and current learning; resolve older names Builder to Developer and Historian or Scrive to Scribe without rewriting historical attribution. No project setup is required to answer a general question. Missing project or helper context does not authorize bootstrap, installation, or a memory-store replacement.
+Read the selected project charter when available, otherwise the entrypoint's bundled charter. Project instructions and actual user direction govern over generic bundled guidance. Load only the relevant authorities and current learning; resolve Chief and the former Coordinator to the same `coordinator` identity, Builder to Developer and Historian or Scrive to Scribe without rewriting historical attribution. No project setup is required to answer a general question. Missing project or helper context does not authorize bootstrap, installation, or a memory-store replacement.
+
+Chief coordinates the team. Sage reviews evidence of learning and recommends improvements, including corrections to its own advice. Scribe preserves the decision trail. A ten-role project keeps its selection until Sage is explicitly adopted. Main Sage is a private review responsibility within Sage. Never infer permission to share a project lesson from a coaching request.
 
 ## Route the Actual Request
 
@@ -15,6 +17,7 @@ Read the selected project charter when available, otherwise the entrypoint's bun
 | Ask a question or discuss an idea | Answer from the role's perspective using relevant evidence. Do not turn discussion or examples into saved rules. |
 | Recall a decision or rationale | Use [Thoth Recall](../../thoth-recall/SKILL.md), preserving current versus historical applicability and unknown rationale. |
 | Remember, correct, or forget specific guidance | Use [Thoth Learn](../../thoth-learn/SKILL.md) within the named role and project scope. Record durable shared rules in their mapped authority and reference them from role learning; avoid competing copies. Preserve prior rationale and resolve conflicting current rules explicitly. Report actual saved locations and any unsaved portion; never claim that memory trained the model. |
+| Evaluate teamwork, regression trends or instruction quality | Use Sage when selected. Apply [Specialist Learning](../../thoth-goal/references/coordination.md#specialist-learning) to comparable evidence. Return a proposal and a way to test it. |
 | Review or test a change | Use relevant [Thoth Review](../../thoth-review/SKILL.md) modes and the role's charter. A review request does not automatically authorize fixing every finding. |
 | Plan work | Use [Thoth Plan](../../thoth-plan/SKILL.md); discovery runs when needed. Keep native mode and permission boundaries. |
 | Implement an assigned change | Use [Thoth Goal](../../thoth-goal/SKILL.md) for execution coordination, preserving sufficient existing plans and authorization. Invoking a role alone does not request a native goal. |

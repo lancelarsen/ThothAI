@@ -10,9 +10,12 @@ export type DocumentTopic =
 
 export type CanonicalAgentRole =
   | "coordinator" | "architect" | "designer" | "developer" | "qa"
-  | "documentation" | "scribe" | "researcher" | "security" | "gatekeeper";
+  | "documentation" | "scribe" | "researcher" | "security" | "gatekeeper" | "sage";
 
 export type AgentRole = CanonicalAgentRole | "builder" | "historian" | "scrive";
+/** Translate user input only. Persisted IDs, namespaces and signed digests retain coordinator. */
+export const roleFromInput = (role:string):string => role.toLowerCase()==="chief"?"coordinator":role;
+export const roleSkillNames = (role:AgentRole):string[] => role==="coordinator"?["thoth-chief","thoth-coordinator"]:[`thoth-${role}`];
 export const canonicalAgentRole = (role: AgentRole): CanonicalAgentRole => role === "builder" ? "developer" : (role === "historian" || role === "scrive") ? "scribe" : role;
 
 export const DOCUMENT_TOPICS: readonly DocumentTopic[] = Object.freeze(

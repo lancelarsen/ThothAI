@@ -7,7 +7,7 @@ description: Diagnose a Thoth project's installation, configured capabilities, a
 
 For a direct top-level invocation, follow [Lightweight Update Notice](../thoth/SKILL.md#lightweight-update-notice) once; reuse a check already performed for this request. The advisory result never blocks the requested work or automatically installs an update.
 
-Use the Coordinator responsibility to explain the observed problem and gather bounded evidence. Distinguish installation state, current file observations, host discovery, and actual execution. A listed skill, valid manifest, successful startup, or running service does not prove that a workflow ran successfully.
+Use the Chief responsibility to explain the observed problem and gather bounded evidence. Distinguish installation state, current file observations, host discovery, and actual execution. A listed skill, valid manifest, successful startup, or running service does not prove that a workflow ran successfully.
 
 An ordinary `$thoth doctor` or request to check whether Thoth is working includes installation health, configured sources and host catalog when available, mechanical document checks, and the source-backed project guidance review below. The user need not name these checks or helper flags. Reuse relevant current evidence within the request. The helper's ordinary CLI mode remains narrower than this complete agent procedure.
 

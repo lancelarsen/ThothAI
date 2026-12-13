@@ -1,6 +1,6 @@
 {
   "name": "thoth-workspace",
-  "version": "2026.1212.1",
+  "version": "2026.1212.2",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -52,6 +52,8 @@
     "packages/invocation/native/windows",
     "packages/invocation/native/posix",
     "skills/thoth-coordinator",
+    "skills/thoth-chief",
+    "skills/thoth-sage",
     "skills/thoth-architect",
     "skills/thoth-designer",
     "skills/thoth-developer",

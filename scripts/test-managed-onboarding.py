@@ -97,7 +97,7 @@ def exercise(project, env, assets, cache, existing):
         (project / "README.md").write_text(existing_readme, encoding="utf-8")
         preview = wizard("review", [answer], "-current")
     reviewed = wizard("initialize", [preview["previewDigest"]])
-    assert reviewed["status"] == "reviewed" and len(reviewed["roles"]) == 10
+    assert reviewed["status"] == "reviewed" and len(reviewed["roles"]) == 11
     wizard("apply", ["0" * 64], "-unissued", False)
     assert not (project / ".thoth" / "render-manifest.json").exists()
     if existing:
@@ -116,7 +116,7 @@ def exercise(project, env, assets, cache, existing):
     assert len(manifest["authorities"]) == 15
     for guide in manifest["authorities"]:
         assert (project / guide["path"]).is_file(), guide["path"]
-    assert len(list((project / ".thoth" / "agents").glob("*/ROLE.md"))) == 10
+    assert len(list((project / ".thoth" / "agents").glob("*/ROLE.md"))) == 11
     record_id = installed["memory"]["recordId"]
     lesson = project / ".thoth" / "memory" / "lessons" / "scribe" / (record_id + ".md")
     assert digest(lesson) == seed_hash
@@ -149,7 +149,8 @@ def exercise(project, env, assets, cache, existing):
         assert before == snapshot(), "Document recheck changed retained project state"
     else:
         assert installed.get("documents", {}).get("status") == "not-checked", "Unexpected document coverage"
-    print(f"{project.name}: 15 authority topics, ten charters, saved and recalled Scribe record, preserved repeat.", flush=True)
+    assert (project / ".thoth/agents/sage/ROLE.md").is_file()
+    print(f"{project.name}: 15 authority topics, eleven charters, saved and recalled Scribe record, preserved repeat.", flush=True)
 
 
 def main():

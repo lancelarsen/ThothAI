@@ -125,7 +125,7 @@ function Remove-ReviewedItem([string]$operationId,[string]$itemId) {
         if ($store -cne 'project') { throw 'Unsupported issued removal target store.' }
         Keys $target @('store','path');$path=String-Field $target 'path'
     } else { $path=String-Field $item 'path' }
-    $role='(?:coordinator|architect|designer|developer|builder|qa|documentation|scribe|scrive|historian|researcher|security|gatekeeper)'
+    $role='(?:coordinator|architect|designer|developer|builder|qa|documentation|scribe|scrive|historian|researcher|security|gatekeeper|sage)'
     $portable='[a-z0-9][a-z0-9._-]{0,95}'
     $memory='\A\.thoth/memory/(?:lessons/'+$role+'/'+$portable+'\.md|(?:captures|operations)/'+$portable+'\.json|lifecycle/'+$role+'/'+$portable+'\.md|(?:lifecycle-captures|lifecycle-operations)/'+$role+'/'+$portable+'\.json|index-state/(?:'+$role+'|shared)/'+$portable+'\.json)\z'
     $retained='\A\.thoth/local/(?:learning-indexes/'+$portable+'/|transactions/(?:learning-'+$portable+'/|learning-index-'+$portable+'/|lifecycle/'+$role+'/'+$portable+'/))'

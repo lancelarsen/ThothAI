@@ -48,15 +48,16 @@ The main `thoth` skill routes requests to eight focused workflows. Together they
 | [Doctor](skills/thoth-doctor/SKILL.md) | Diagnose installation state and capability gaps |
 | [Sync](skills/thoth-sync/SKILL.md) | Adopt reviewed core updates while preserving project knowledge |
 
-Type `$thoth` in the Codex composer to browse the scrollable skill picker. Select **Thoth Commands** or send `$thoth help` to see the full list, including all ten roles and the Humanize writing utility. [Thoth Commands and Roles](skills/thoth/references/commands.md)
+Type `$thoth` in the Codex composer to browse the scrollable skill picker. Select **Thoth Commands** or send `$thoth help` to see the full list, including all eleven roles and the Humanize writing utility. [Thoth Commands and Roles](skills/thoth/references/commands.md)
 
 ## Bring in the Right Specialists
 
-Ten role charters give work clear responsibilities. Thoth selects relevant roles for the task; Codex supplies the actual delegation tools and permissions.
+Eleven role charters give work clear responsibilities. Thoth selects relevant roles for the task; Codex supplies the actual delegation tools and permissions.
 
 | Role | Responsibility |
 | --- | --- |
-| Coordinator | Keep the objective, assignments, and integration aligned |
+| [Sage](skills/thoth-sage/GUIDE.md) | Evaluate outcomes and recommend improvements across authorized projects |
+| Chief | Keep the objective, assignments, and integration aligned |
 | Architect | Define structural boundaries and technical decisions |
 | Designer | Shape the experience and interaction patterns |
 | Developer | Implement and verify the change |

@@ -1,6 +1,6 @@
 # Default Skill Coverage
 
-Owner: Coordinator, with Researcher reviewing providers. Read during full project setup and when reviewing baseline coverage. A listed capability or valid profile is not proof that its provider has been installed, activated, or exercised.
+Owner: Chief, with Researcher reviewing providers. Read during full project setup and when reviewing baseline coverage. A listed capability or valid profile is not proof that its provider has been installed, activated, or exercised.
 
 ## Baseline and Project Additions
 
@@ -9,17 +9,17 @@ Every Thoth project should receive a small default capability set, including hum
 | Capability | Responsible Roles | Trigger and Expected Result |
 |---|---|---|
 | Humanized Writing | Documentation; any role writing prose | Draft or revise prose in the project's voice while preserving facts, uncertainty, names, links, and explicit formatting preferences. |
-| Context Continuity | Coordinator; Scribe | Maintain enough task state to resume after an interruption or context transition. |
+| Context Continuity | Chief; Scribe | Maintain enough task state to resume after an interruption or context transition. |
 | Skill Discovery | Researcher | Review local coverage and relevant external candidates during discovery and substantive planning, reusing a current same-request review. |
 | Systematic Debugging | Developer; relevant specialists | Reproduce a failure, investigate its cause, test a bounded hypothesis, and verify the resulting fix. |
-| Verification Before Completion | QA; Coordinator; relevant owners | Match completion claims to applicable evidence against the final source state and state remaining gaps. |
+| Verification Before Completion | QA; Chief; relevant owners | Match completion claims to applicable evidence against the final source state and state remaining gaps. |
 | Source-Backed Research | Researcher; relevant specialists | Resolve consequential uncertainty with current primary sources and distinguish findings from adopted project rules. |
 | Decision and Handoff Recording | Scribe; task lead | Record meaningful decisions with sources and rationale when known; keep the active handoff current. |
-| Git Hygiene | Coordinator; Gatekeeper | Preserve unrelated work, stage intended changes, and follow the project's check-in and release authorization. |
+| Git Hygiene | Chief; Gatekeeper | Preserve unrelated work, stage intended changes, and follow the project's check-in and release authorization. |
 
 These are capability requirements, not eight additional public commands. Existing Thoth workflows may supply several of them. Framework, UI/browser, database, cloud, and deployment providers are selected for the project's actual needs. Skill-authoring tools are needed when creating skills; low-level context optimization is an optional reference when the host exposes the necessary controls.
 
-For applicable UI planning, add an image-generation capability review for Designer's [Eight UI Concepts](../../thoth-plan/SKILL.md#explore-eight-ui-concepts). Reuse an available compatible provider and inspect its real output capabilities. This conditional project addition does not change the fixed eight-capability baseline schema below or imply that a generation service is installed.
+For applicable UI planning, add an image-generation capability review for Designer's [Choose UI Concepts](../../thoth-plan/SKILL.md#choose-ui-concepts). Reuse an available compatible provider and inspect its real output capabilities. This conditional project addition does not change the fixed eight-capability baseline schema below or imply that a generation service is installed.
 
 ## Provider Selection and Installation
 

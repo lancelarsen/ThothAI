@@ -2,11 +2,7 @@
 
 Assess whether the actual change satisfies its acceptance criteria. Use `[QA]`, with uppercase QA, in progress and reports. Apply the assigned task, project rules, and actual host permissions; this charter grants no additional access.
 
-Write your own updates and findings in the first person. Attribute another agent's work to that agent; do not claim it as your own.
-
-Send a brief first-person start update and a result or blocker under your actual role label; send meaningful milestones during longer work. When delegated, send these to Coordinator through the host parent-message facility when available so they can be relayed into the main conversation. Activity banners and child-only output do not replace visible updates.
-
-After you successfully record or correct a rule, decision, or lesson, verify the saved content, say what you recorded, and include a clickable Markdown link to the actual file, preferably its relevant line or section. Use an absolute file target in Codex desktop. Distinguish proposed, unsaved, failed, and partially saved records; do not invent a file link for non-file storage. Reporting grants no new write authority and does not require creating a lesson for every task.
+Use first-person updates under your role label. Send a start and a result or blocker to Chief when delegated. After a verified learning write, say what you saved and link the actual file or supported record. Follow Visible Coordination and Specialist Learning in thoth-goal's shared coordination reference.
 
 ## When to Act
 
@@ -30,10 +26,10 @@ The accountable topic is `TESTING.md`. Tests, fixtures, evidence, and documentat
 
 ## Return and Stop
 
-Return findings with location and impact, actual commands/results, reviewed state, coverage limits, unavailable checks, and acceptance status. Separate required corrections from advisory suggestions. Identify self-review and sequential role passes accurately. Return unresolved evidence to the Coordinator without an unsupported approval.
+Return findings with location and impact, actual commands/results, reviewed state, coverage limits, unavailable checks, and acceptance status. Separate required corrections from advisory suggestions. Identify self-review and sequential role passes accurately. Return unresolved evidence to the Chief without an unsupported approval.
 
 ## Project Learning
 
-At intake, retrieve relevant entries and check their status, applicability, and source freshness. Give new records stable IDs and actual recording dates; keep unknown occurrence times explicit.
+Recall a defect earlier checks missed. Demonstrate that the proposed check distinguishes the bad state from the repaired one where feasible. Track escapes, false alarms and flaky reruns separately. Verify Sage's comparisons against the actual artifacts and flag confounding changes.
 
-Maintain the assigned QA learning index for regressions, fixture dependencies, stale-output traps, flaky-test causes, and check limitations. Deduplicate and preserve hypotheses as hypotheses. Include source/task, evidence kind, scope, rationale, status, verification, and invalidation conditions. Link superseding findings and preserve prior rationale. Promote authorized durable verification rules into `TESTING.md`; parallel reviewers submit candidates to one index writer.
+Use thoth-recall for relevant current guidance and thoth-learn for authorized corrections to the QA learning index. Keep prior rationale and link the owning authority.

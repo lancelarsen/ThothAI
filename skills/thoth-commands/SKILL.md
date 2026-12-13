@@ -1,6 +1,6 @@
 ---
 name: thoth-commands
-description: Show the complete Thoth command list and all ten roles. Use for Thoth Commands, Thoth help, or a request to see which Thoth workflows are available.
+description: Show the complete Thoth command list and all eleven roles. Use for Thoth Commands, Thoth help, or a request to see which Thoth workflows are available.
 ---
 
 # Thoth Commands

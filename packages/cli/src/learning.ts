@@ -2,7 +2,7 @@ import { parseArgs } from "node:util";
 import { canonicalProjectRoot, readArtifact } from "../../filesystem/src/project-files.js";
 import { LEARNING_BOUNDS, requireLearningRequest, type RecallRequest } from "../../contracts/src/learning.js";
 import { recallLearning, saveLearning } from "../../memory/src/index.js";
-import type { AgentRole } from "../../contracts/src/index.js";
+import { roleFromInput, type AgentRole } from "../../contracts/src/index.js";
 import { rebuildLearningIndexes } from "../../memory/src/learning-index.js";
 import { changeLearningLifecycle } from "../../memory/src/learning-lifecycle.js";
 import { requireLifecycleRequest,LIFECYCLE_BOUNDS } from "../../contracts/src/learning-lifecycle.js";
@@ -17,6 +17,7 @@ const help=`Thoth Learning
 Learn appends one immutable sourced record in an initialized platform workspace.
 Version 2 learn requests explicitly reinstate or replace retained withdrawn guidance with a new successor.
 Retry an uncertain save using the identical request and operation ID.
+Chief uses the coordinator identity for learning and recall.
 Recall reads one role and exact directory scope without changing files or indexes.
 Use learning-index rebuild or resume for a separate bounded index integration.
 Use learning-lifecycle with an exact sourced request to retire or retract guidance.
@@ -76,7 +77,7 @@ export async function learningCommand(command:"learn"|"recall",args:string[]):Pr
   if(command==="recall"){
     if(values.request||values["request-stdin"])throw new Error("Recall cannot use write request options.");
     if(!values["project-id"]||!values.role||values.query===undefined)throw new Error("Recall requires project-id, role, and query (empty text is allowed).");
-    const request:RecallRequest={projectId:values["project-id"],role:values.role as AgentRole,scopeDirectory:values.scope??".",query:values.query,...(values.decision===undefined?{}:{decisionKey:values.decision}),...(values.history===undefined?{}:{history:values.history}),...(values.branch===undefined?{}:{branch:values.branch}),...(values.version===undefined?{}:{version:values.version})};
+    const request:RecallRequest={projectId:values["project-id"],role:roleFromInput(values.role) as AgentRole,scopeDirectory:values.scope??".",query:values.query,...(values.decision===undefined?{}:{decisionKey:values.decision}),...(values.history===undefined?{}:{history:values.history}),...(values.branch===undefined?{}:{branch:values.branch}),...(values.version===undefined?{}:{version:values.version})};
     const report=await recallLearning(root,request,values.storage);output(report);return report.coverage.complete?0:1;
   }
   if(!values.storage||Boolean(values.request)===Boolean(values["request-stdin"]))throw new Error("Learn requires storage and exactly one request file or stdin source.");
@@ -86,6 +87,7 @@ export async function learningCommand(command:"learn"|"recall",args:string[]):Pr
   let parsed:unknown;
   try{parsed=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));}
   catch{throw new Error("Learning request is not valid UTF-8 JSON.");}
+  if(parsed&&typeof parsed==="object"&&"role" in parsed&&typeof parsed.role==="string")parsed.role=roleFromInput(parsed.role);
   const request=requireLearningRequest(parsed);
   try{output(await saveLearning(root,values.storage,request));return 0;}
   catch(error){output({schemaVersion:1,recordType:"learning-save",status:"not-confirmed",operationId:request.operationId,error:error instanceof Error?error.message:String(error),nextAction:"Inspect/recall the record and retry the identical request with the same operation ID. A missing acknowledgment does not prove absence; do not start a different operation blindly."});return 1;}

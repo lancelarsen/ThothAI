@@ -615,7 +615,7 @@ class Storage:
             path = target["path"]
         else:
             path = item["path"]
-        role = r"(?:coordinator|architect|designer|developer|builder|qa|documentation|scribe|scrive|historian|researcher|security|gatekeeper)"
+        role = r"(?:coordinator|architect|designer|developer|builder|qa|documentation|scribe|scrive|historian|researcher|security|gatekeeper|sage)"
         portable = r"[a-z0-9][a-z0-9._-]{0,95}"
         memory = rf"\.thoth/memory/(?:lessons/{role}/{portable}\.md|(?:captures|operations)/{portable}\.json|lifecycle/{role}/{portable}\.md|(?:lifecycle-captures|lifecycle-operations)/{role}/{portable}\.json|index-state/(?:{role}|shared)/{portable}\.json)"
         retained = rf"\.thoth/local/(?:learning-indexes/{portable}/|transactions/(?:learning-{portable}/|learning-index-{portable}/|lifecycle/{role}/{portable}/))"

@@ -10,13 +10,34 @@ Use short role task names where the host exposes that field: `architect`, `resea
 
 Supply the applicable role charter, objective, scope, owned paths, evidence needs, and stopping condition. Require each participating specialist to send a brief start update and a result or blocker in first person under its actual role label. For longer work, send meaningful milestones as they occur. Use the host's parent-message facility when available; child-only commentary may not reach the main conversation. Do not dispatch extra roles merely to fill a reporting quota.
 
-Coordinator relays received start updates, meaningful milestones, recording notices, and results or blockers into the main conversation promptly, before its own synthesis. Preserve the specialist's first-person perspective, actual role label, meaning, and file links. Tool output, collapsed activity banners, child threads, and assignment announcements do not substitute for these visible messages. Combine duplicate updates without losing substantive findings. If only a final finding arrived, relay it and report the missing start update; do not invent one retrospectively. Do not present a primary-agent role pass as a separate review. Keep Coordinator synthesis under `[Coordinator]` and attribute the specialist's contribution.
+Chief relays received start updates, meaningful milestones, recording notices, and results or blockers into the main conversation promptly, before its own synthesis. Preserve the specialist's first-person perspective, actual role label, meaning, and file links. Tool output, collapsed activity banners, child threads, and assignment announcements do not substitute for these visible messages. Combine duplicate updates without losing substantive findings. If only a final finding arrived, relay it and report the missing start update; do not invent one retrospectively. Do not present a primary-agent role pass as a separate review. Keep Chief synthesis under `[Chief]` and attribute the specialist's contribution.
 
 After successfully recording or correcting a rule, decision, or lesson, the author announces what was saved and provides a clickable Markdown link to the actual file, preferably its relevant line or section when supported. In Codex desktop, use a Markdown link with an absolute file target and an optional colon followed by the line number. Verify the saved content before saying it was recorded. Preserve privacy boundaries; for a non-file learning record, give its supported locator and report any unavailable file link instead of inventing a Markdown file. Proposed, unsaved, failed, and partially saved records stay explicit. This reporting rule does not authorize new writes, require a lesson for every task, or require announcing every routine code edit.
 
 Before completion, compare participating specialists with the actual main-conversation messages: each needs a relayed start and result or blocker; any actual recording needs its verified-content notice and file link where available. Request missing reports from a running specialist when feasible, and report unavailable updates honestly. Static instruction checks establish distribution, not runtime compliance. This procedure does not supply a host message interceptor or guarantee the desktop's rendering.
 
 Record the actual dispatch identity when available. Generated activity titles, capitalization, unique-name constraints, and tool-visible labels may be outside the assistant's control; report a relevant limit without claiming to have renamed the host activity. Labels alone do not prove execution. Follow the installed delegation policy; unavailable required delegation does not authorize silent substitution with a role pass.
+
+## Specialist Learning
+
+Ask what previous decision could affect this assignment. Check the owning role's current source once. Share a short reference with affected teammates, including scope, exceptions and the check that would disprove the lesson. Recheck if the input, version or decision changes. For example, Designer can cite the approved focus behavior, Developer can implement it and QA can test keyboard navigation against that same decision.
+
+Use the smallest appropriate scope. Keep a **task** observation with the work. Keep a **project** lesson with its responsible role and link shared decisions through Scribe. Keep a **personal** preference private to its owner and authorized contexts. A **universal** candidate needs a generalized example, independent testing and an authorized decision before adoption. Repetition alone never widens scope.
+
+Use these levels only when assessing a specific lesson against an observable opportunity. They describe evidence, not a new storage schema or a score for the person.
+
+| Level | Evidence Required |
+|---|---|
+| 0 Unrecorded | A known lesson had no record at the relevant checkpoint. Missing access stays unknown. |
+| 1 Recorded | A verified record identifies its owner, scope and source. |
+| 2 Recalled | A later task retrieved the applicable version before the decision. |
+| 3 Applied | A decision or artifact shows how the lesson changed the work. |
+| 4 Validated | A relevant check confirmed the intended result. Attribute improvement only with comparison evidence. |
+| 5 Adapted | Changed conditions led to a justified revision or exception that was checked again. Preserve the earlier rationale. |
+
+Record failures, regressions and stale applications alongside successes. Keep the evidence for each task separate from the lesson's current lifecycle status. A past success cannot reactivate retired guidance. When outcomes diverge, compare the expected result, actual result and source with the affected teammate. Return a correction to its owner through [Thoth Learn](../../thoth-learn/SKILL.md). Use stable IDs, real recording dates and explicit unknowns. Separate parallel candidates and assign one writer per shared index.
+
+When a pattern merits review and Sage is selected, Sage proposes one change, its expected benefit and a regression check. QA verifies the comparison. Chief resolves ownership and approved next steps. Scribe links the decision and follow-up. Revisit the next comparable task and retain contrary evidence. No lesson quota or extra dispatch is required.
 
 ## Focus the Specialist's Context
 
@@ -32,7 +53,7 @@ Do not copy the entire project history into the assignment. Link to supporting r
 
 For example, Designer needs the approved layout and existing UI reference; QA needs the final change, acceptance criteria, and verification limits; Scribe needs the decision, rationale, source, and any superseded record. Select context for the actual assignment rather than using a fixed packet for every role.
 
-Tell the specialist to inspect missing sources within its authorized read scope and ask Coordinator for context it cannot obtain. The request should identify what is missing and which conclusion or action depends on it. Continue independent work where possible; keep dependent work unresolved until the gap is answered. Coordinator supplies a sourced clarification or seeks the user's decision when needed, then updates the existing task handoff if the answer changes shared context.
+Tell the specialist to inspect missing sources within its authorized read scope and ask Chief for context it cannot obtain. The request should identify what is missing and which conclusion or action depends on it. Continue independent work where possible; keep dependent work unresolved until the gap is answered. Chief supplies a sourced clarification or seeks the user's decision when needed, then updates the existing task handoff if the answer changes shared context.
 
 This is an assignment procedure, not a context-isolation mechanism. The host may still supply inherited conversation history. Use a narrower context option only when actually supported and suitable; report the observed behavior without claiming that a focused brief removes inherited history or changes permissions.
 
@@ -62,4 +83,4 @@ Where the trusted compatible helper supplies it, run `coordinate assess --projec
 
 Select one result attempt per dispatch deliberately and preserve other attempts as historical evidence. A result from an earlier brief, an unassigned judgment, a required finding, stale evidence, conflicting ownership, or missing capability must remain visible. Do not change an acceptance criterion merely to make the result pass.
 
-`ready-for-coordinator-review` is an integration checkpoint. Coordinator must still inspect the evidence, confirm actual host behavior, check the full user objective, maintain the existing handoff, and perform the authorized scoped check-in. `completionProven` remains false. If the helper lacks this command, follow the same checks as an explicit manual role pass and report that machine assessment was unavailable; do not fetch or upgrade a helper implicitly.
+`ready-for-coordinator-review` is an integration checkpoint. Chief must still inspect the evidence, confirm actual host behavior, check the full user objective, maintain the existing handoff, and perform the authorized scoped check-in. `completionProven` remains false. If the helper lacks this command, follow the same checks as an explicit manual role pass and report that machine assessment was unavailable; do not fetch or upgrade a helper implicitly.

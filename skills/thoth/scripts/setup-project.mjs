@@ -209,9 +209,9 @@ async function main() {
     const scan = runHelper(['discover','--project',root,'--json']);
     const defaults = Object.fromEntries(DOCUMENT_TOPICS.map(topic=>[topic,{path:topic.toUpperCase().replace('-','_')+'.md',content:null}]));
     return {status:'interview',existingAuthorities:scan.authorities,commands:scan.commands,instructions:scan.instructions,coverage:scan.coverage,
-      interviewFileDirectory:records,template:{summary:'',intentSource:null,hostEvidence:{source:null,summary:'',availability:'unknown',compatibility:'unknown',configuration:'unknown'},documents:defaults,
+      interviewFileDirectory:records,template:{sageMode:'suggest',summary:'',intentSource:null,hostEvidence:{source:null,summary:'',availability:'unknown',compatibility:'unknown',configuration:'unknown'},documents:defaults,
       procedureReviews:Object.fromEntries(DEFAULT_PROCEDURES.map(p=>[p.capabilityId,'']))},
-      instructions:'Supply project intent and an actual observation of the current host delegation facility. Include genuine source locators when available. Set availability, compatibility and configuration only from actual observation. Without a locator, authorized initialization saves each agent-authored summary as a curated input capture under .thoth, with unknown original identity and time. Omit secrets and raw transcripts. Map each topic to its current guide, or draft project-specific Markdown in content for a missing path. Leave content null to preserve existing files. Read the packaged defaults and give each an honest compatibility review based on the interview. Save this JSON outside the project and pass its path to review.'};
+      instructions:'Offer Sage isolated, suggest (default), private or manual. This is a preference only. Confirm and configure separately after setup. Supply project intent and an actual observation of the current host delegation facility. Include genuine source locators when available. Set availability, compatibility and configuration only from actual observation. Without a locator, authorized initialization saves each agent-authored summary as a curated input capture under .thoth, with unknown original identity and time. Omit secrets and raw transcripts. Map each topic to its current guide, or draft project-specific Markdown in content for a missing path. Leave content null to preserve existing files. Read the packaged defaults and give each an honest compatibility review based on the interview. Save this JSON outside the project and pass its path to review.'};
   }
   if (action === 'apply') {
     requireThat(/^[a-f0-9]{64}$/.test(argument),'Supply the digest returned by review');
@@ -235,6 +235,7 @@ async function main() {
   if(initializing) requireThat(/^[a-f0-9]{64}$/.test(argument),'Supply the provisional preview digest');
   else requireThat(nonempty(argument) && !inside(root,await realpath(argument)),'Supply an external interview file');
   const interview=initializing ? (await json(path.join(records,'provisional-'+argument+'.json'))).interview : await json(argument);
+  requireThat(['isolated','suggest','private','manual'].includes(interview.sageMode ?? 'suggest'),'Unknown Sage mode');
   requireThat(nonempty(interview.summary) && nonempty(interview.hostEvidence?.summary),'Interview summary and observed delegation evidence are required');
   const observedHost=interview.hostEvidence;
   requireThat(observedHost.availability==='available' && observedHost.compatibility==='compatible' &&
@@ -254,7 +255,7 @@ async function main() {
   if(!initializing){
     const previewPath=path.join(records,'provisional-'+previewDigest+'.json');
     await putOnce(previewPath,provisional);
-    return {status:'provisional',previewDigest,previewPath,documents,roles:AGENT_ROLES,exercise:'not-run',
+    return {status:'provisional',sagePreference:interview.sageMode ?? 'suggest',previewDigest,previewPath,documents,roles:AGENT_ROLES,exercise:'not-run',
       next:'Review drafts and mappings. Only when authorized to write setup controls and curated summaries, run initialize with previewDigest. Inspect the resulting concrete review before apply.'};
   }
   requireThat(argument===previewDigest,'The project or interview changed. Repeat review before initialization.');

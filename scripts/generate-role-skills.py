@@ -15,6 +15,7 @@ DESCRIPTIONS = {
     "researcher": "Investigate sources, capabilities, and skills",
     "security": "Assess trust boundaries and security concerns",
     "gatekeeper": "Review releases, deployment, and recovery",
+    "sage": "Evaluate specialist learning and instruction quality",
 }
 
 
@@ -22,9 +23,19 @@ def outputs():
     for role, description in DESCRIPTIONS.items():
         charter = (ROOT / "agents" / role / "ROLE.md").read_text(encoding="utf-8")
         label = charter.splitlines()[0].removeprefix("# ")
-        name = f"thoth-{role}"
         yield f"skills/thoth/references/roles/{role}.md", charter
-        yield f"skills/{name}/SKILL.md", f'''---
+        for name in (["thoth-chief", "thoth-coordinator"] if role == "coordinator" else [f"thoth-{role}"]):
+            yield from entrypoint(name, role, label, description)
+
+
+def entrypoint(name, role, label, description):
+    extra = ""
+    if name == "thoth-coordinator":
+        extra = "\nThis compatibility entrypoint routes to Chief. Use `$thoth-chief` for new requests. Both names share the existing `coordinator` records.\n"
+        description = "Use the existing Coordinator alias for Chief"
+    elif role == "sage":
+        extra = "\nFollow the [Sage Evaluation Guide](GUIDE.md) to assess specialist outcomes, instruction health, and lessons that might benefit Main Thoth. A proposal grants no authority to publish project history or rewrite policy.\n"
+    yield f"skills/{name}/SKILL.md", f'''---
 name: {name}
 description: Address Thoth's {label} role to ask questions, assign scoped work, or remember project guidance. {description}.
 ---
@@ -34,14 +45,14 @@ description: Address Thoth's {label} role to ask questions, assign scoped work, 
 Respond as **{label}**, using `[{label}]` and first-person updates. Follow the shared [Role Routing](../thoth/references/role-routing.md) procedure with role `{role}` and the bundled [{label} charter](../thoth/references/roles/{role}.md). Load the project's selected charter and relevant authorities as that procedure directs.
 
 This entrypoint does not itself start a separate agent, create a goal, or authorize broader work. Keep the user's actual question or assignment as the scope.
-'''
-        yield f"skills/{name}/agents/openai.yaml", "interface:\n" + "".join(
-            f"  {key}: {json.dumps(value)}\n" for key, value in {
-                "display_name": f"Thoth Role {label}",
-                "short_description": description,
-                "default_prompt": f"Use ${name} to help with this request.",
-            }.items()
-        )
+{extra}'''
+    yield f"skills/{name}/agents/openai.yaml", "interface:\n" + "".join(
+        f"  {key}: {json.dumps(value)}\n" for key, value in {
+            "display_name": f"Thoth Role {label}" + (" (Coordinator Alias)" if name == "thoth-coordinator" else ""),
+            "short_description": description,
+            "default_prompt": f"Use ${name} to help with this request.",
+        }.items()
+    )
 
 
 def main():

@@ -28,7 +28,7 @@ export function delegatedCoordinationIssues(value:Pick<SetupProposalV1,"roles"|"
   const bindings=value.bindings.filter(binding=>binding.capabilityId==="host-delegation");
   if(bindings.length!==1)return ["Delegated coordination requires exactly one explicit host-delegation capability binding."];
   const binding=bindings[0]!,provider=binding.provider;
-  if(binding.role!=="coordinator"||!binding.required||!value.roles.some(role=>role.role==="coordinator"&&role.status==="selected"))issues.push("Delegated coordination requires the selected Coordinator's required host-delegation capability.");
+  if(binding.role!=="coordinator"||!binding.required||!value.roles.some(role=>role.role==="coordinator"&&role.status==="selected"))issues.push("Delegated coordination requires the selected Chief's required host-delegation capability.");
   if(binding.fallback!==null)issues.push("Delegated coordination does not substitute a fallback for the explicit host-delegation provider.");
   if(provider===null||provider.kind!=="host"||provider.applicability!=="applicable"||provider.compatibility!=="compatible"
     ||provider.availability!=="available"||provider.configuration==="unknown"||provider.exercise==="failed"||provider.evidenceIds.length===0

@@ -14,7 +14,7 @@ Install all twenty-four sibling skill directories from the same revision. The bu
 
 ## Find a Command
 
-Type `$thoth` in the Codex composer and scroll the skill picker to browse installed Thoth skills. Select **Thoth Commands** or send `$thoth help` for the list in chat, with everyday commands first and all ten roles included.
+Type `$thoth` in the Codex composer and scroll the skill picker to browse installed Thoth skills. Select **Thoth Commands** or send `$thoth help` for the list in chat, with everyday commands first and all eleven roles included.
 
 Select **Thoth Install**, **Thoth Update**, or **Thoth Interview** to open those workflows directly from the picker. The equivalent `$thoth install`, `$thoth update`, and `$thoth interview` forms also work in chat.
 
@@ -41,7 +41,7 @@ Codex prepares the Windows helper and external project storage. It translates yo
 | Installed Component | What You Get |
 |---|---|
 | Project guides | Routes for AGENTS, PROJECT, ARCHITECTURE, DESIGN, CONVENTIONS, DEVELOPMENT, TESTING, WORKFLOW, CODEMAP, API, LEARNINGS, ROADMAP, DATA, SECURITY_MODEL and OPERATIONS. Existing guides can serve the same topics under their current names. |
-| Specialists | Ten role charters covering coordination, architecture, design, development, QA, security, documentation, research, Scribe and Gatekeeper. Codex uses the relevant charters when delegating work. |
+| Specialists | Eleven role charters covering coordination, architecture, design, development, QA, security, documentation, research, Scribe and Gatekeeper. Codex uses the relevant charters when delegating work. |
 | Memory | A persistent project store and supported decision retrieval. Say `Remember this decision` to save a decision. Accessible raw history has its own capture and retention rules. |
 | Helper | A version selected by the installed Thoth skill, kept outside the application. Subsequent chats use the recorded project and storage identity. |
 
@@ -49,7 +49,7 @@ The [installer verification](installer-verification.md) records the tested sourc
 
 ## See Specialist Updates
 
-Installed and updated Thoth projects require visible messages from each participating specialist, such as `[Developer] I am updating the control` and `[QA] I verified both states`. Coordinator relays actual received start updates, meaningful milestones, and results or blockers into the main conversation before its synthesis. Activity banners and child-only messages do not satisfy this requirement. Only relevant roles participate, and a role pass must not be presented as an independent agent.
+Installed and updated Thoth projects require visible messages from each participating specialist, such as `[Developer] I am updating the control` and `[QA] I verified both states`. Chief relays actual received start updates, meaningful milestones, and results or blockers into the main conversation before its synthesis. Activity banners and child-only messages do not satisfy this requirement. Only relevant roles participate, and a role pass must not be presented as an independent agent.
 
 After an authorized Markdown rule, decision, or lesson write succeeds and the saved content is checked, the writing role reports what it recorded with a clickable file link. Proposed or failed writes remain explicit. This reporting requirement does not authorize additional writes.
 
@@ -102,9 +102,9 @@ If the host requires leaving Plan mode or lacks native goal tools, Thoth reports
 
 ## Choose a UI Direction
 
-For a new interface or a material UI design choice, Thoth finishes the essential interview and has Designer generate eight separate concept images. Each has a number and name so you can compare them, choose one, or combine ideas. Designer recommends the strongest options and asks which you prefer. The chosen images and concrete design decisions become references in your project's DESIGN guide before implementation begins.
+For a new interface or a material UI design choice, Thoth finishes the essential interview and has Designer generate a focused set of concept images appropriate to the decision. Each has a number and name so you can compare them, choose one, or combine ideas. Designer recommends the strongest options and asks which you prefer. The chosen images and concrete design decisions become references in your project's DESIGN guide before implementation begins.
 
-Existing applications retain their established design language. Backend work, small fixes that follow existing patterns, and work with an applicable approved design skip the new concept set. You can override the default count or delegate the choice. If image generation is unavailable, Thoth reports the gap instead of counting text descriptions as images. See [Eight UI Concepts](../skills/thoth-plan/SKILL.md#explore-eight-ui-concepts).
+Existing applications retain their established design language. Backend work, small fixes that follow existing patterns, and work with an applicable approved design skip the new concept set. You can override the default count or delegate the choice. If image generation is unavailable, Thoth reports the gap instead of counting text descriptions as images. See [Choose UI Concepts](../skills/thoth-plan/SKILL.md#choose-ui-concepts).
 
 ## Stay Informed About Updates
 
@@ -117,3 +117,8 @@ Use `$thoth check for updates` to bypass the cache, or `$thoth update` to review
 Thoth considers hosting and runtime once it understands the product and its users. For a website, it may recommend starting locally and defer production hosting. When comparing production hosts, it considers Codex Sites alongside suitable alternatives. For a desktop app, it establishes the intended operating systems before choosing platform-specific tools.
 
 Only relevant follow-ups are asked: for example, offline use and local data for desktop apps, or persistence, authentication, and backend work for a website. Existing decisions are reused. Thoth verifies the selected platform's required capabilities before recommending services and records production separately from development and preview. An undecided future host can remain open for a local prototype, with a revisit point before dependent technical commitments.
+
+
+## Specialist Learning
+
+Chief is the new display name for Coordinator. Existing records keep their identity. New guided installations include Sage. Older projects can select it in a reviewed sync. [Sage](../skills/thoth-sage/GUIDE.md) works with explicitly recorded outcomes. Choose Isolated, Suggest, Private or Manual during setup. Suggest keeps proposals local until approved. Private authorizes local inbox contributions only. No setting grants public release permission.

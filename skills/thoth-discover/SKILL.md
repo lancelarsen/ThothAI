@@ -33,7 +33,7 @@ Use [the discovery procedure](references/discovery-workflow.md) to assess eviden
 
 Assign Researcher the [project skill review](references/discovery-workflow.md#research-project-skills): inspect existing capabilities, then search relevant external sources for gaps, alternatives, and updates. On hosts without delegation, perform an explicitly labeled Researcher role pass. Return skill coverage and evidence to the invoking planner so it can reuse this review without repeating the same search.
 
-For full project setup, use [structured records](references/records.md) with the pinned helper to reconcile the assessment and answers with current file evidence. Its setup proposal covers all fifteen authority topics and ten responsibilities. For a bounded planning task, return a scoped handoff; do not force unrelated topics to inapplicable merely to satisfy the setup schema. A helper result supplements your semantic review; it cannot interpret a free-text answer on your behalf.
+For full project setup, use [structured records](references/records.md) with the pinned helper to reconcile the assessment and answers with current file evidence. Its setup proposal covers all fifteen authority topics and eleven responsibilities. For a bounded planning task, return a scoped handoff; do not force unrelated topics to inapplicable merely to satisfy the setup schema. A helper result supplements your semantic review; it cannot interpret a free-text answer on your behalf.
 
 First decide whether inspection or a routine, reversible default resolves the next step. If a consequential gap remains, ask the highest-impact question that the available sources cannot answer. Normally ask one focused question at a time, with concise options when useful. Build each next question from the response. Do not require a confidence percentage, a fixed question count, or repeated approval of already authorized work. Respect explicit delegation and keep minor routine choices proportionate.
 
@@ -49,7 +49,7 @@ After purpose and users, follow [Prioritize Hosting and Runtime](references/disc
 
 ## Route Visual Design Choices
 
-After the essential interview, route applicable unresolved UI design work to Designer through [Eight UI Concepts](../thoth-plan/SKILL.md#explore-eight-ui-concepts). Include an actual image-generation capability check in project skill review. Preserve existing visual conventions and reuse applicable approved designs. Keep generation and selection pending until exercised; a complete interview does not establish design approval. For setup-only scope, carry the selected references into the design guide without starting application implementation. Return to the current plan after the visual choice rather than restarting discovery.
+After the essential interview, route applicable unresolved UI design work to Designer through [Choose UI Concepts](../thoth-plan/SKILL.md#choose-ui-concepts). Include an actual image-generation capability check in project skill review. Preserve existing visual conventions and reuse applicable approved designs. Keep generation and selection pending until exercised; a complete interview does not establish design approval. For setup-only scope, carry the selected references into the design guide without starting application implementation. Return to the current plan after the visual choice rather than restarting discovery.
 
 ## Return the Result
 
@@ -57,6 +57,6 @@ Provide the known project intent, applicable authorities, unresolved decisions, 
 
 Keep completion scoped to what finished. When a required decision, conflict, or capability still blocks the requested setup or plan, discovery remains incomplete even if file inspection finished. Say what was inspected and what is pending; do not open with "discovery is complete" while asking a required question or reporting blocking gaps.
 
-Keep implementation status explicit: a discovery report, skill file, or proposed binding does not prove installed coordination. Use `[Coordinator]` for the task lead and actual specialist labels, including uppercase `[QA]`; distinguish independent agents from sequential role passes.
+Keep implementation status explicit: a discovery report, skill file, or proposed binding does not prove installed coordination. Use `[Chief]` for the task lead and actual specialist labels, including uppercase `[QA]`; distinguish independent agents from sequential role passes.
 
 Persist only designated discovery/task records within the user's current authorization and host write permissions. If writes are prohibited, return the proposed records through the permitted conversation or plan output and say they are unsaved. Return to the invoking planner after discovery; do not recursively restart setup, ask permission to call an internal prerequisite, or apply the installation from this skill.

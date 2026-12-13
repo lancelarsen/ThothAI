@@ -7,7 +7,7 @@ description: Review a specific project change or setup proposal against its gove
 
 For a direct top-level invocation, follow [Lightweight Update Notice](../thoth/SKILL.md#lightweight-update-notice) once; reuse a check already performed for this request. The advisory result never blocks the requested work or automatically installs an update.
 
-Assess the requested outcome against the actual changed state. QA coordinates verification assessment; relevant domain owners contribute findings, Gatekeeper assesses readiness, and Coordinator owns overall completion. Use actual role labels, including uppercase [QA]. A sequential role pass is not an independent review.
+Assess the requested outcome against the actual changed state. QA coordinates verification assessment; relevant domain owners contribute findings, Gatekeeper assesses readiness, and Chief owns overall completion. Use actual role labels, including uppercase [QA]. A sequential role pass is not an independent review.
 
 ## Establish the Review
 
@@ -22,6 +22,10 @@ Read reported checks and their source state, commands, working directories, actu
 Run meaningful checks within current authorization when feasible. Inspect unfamiliar project commands before execution; a review request does not authorize arbitrary installation, deployment, external messages, or modification of application files. When the necessary tool is missing, retain the requirement and identify what evidence is unavailable. Use an alternate provider only if it supplies that same capability; a source review cannot substitute for required browser behavior.
 
 Interpret each command's documented exit semantics and its actual output. Thoth propose exit 1 is a valid unresolved result, while exit 2 is an invocation/request error. A successful command still does not prove the requested feature works. Scope exercised capability claims to the operation and source state actually checked.
+
+## Verify Learning Claims
+
+For coaching or model comparisons, have QA inspect the evidence behind [Specialist Learning](../thoth-goal/references/coordination.md#specialist-learning). Match task difficulty, starting conditions, model settings and acceptance checks. Identify the intended difference and other factors that changed. Count wrong decisions, retries and user corrections even if the final result passes. Separate team token totals from wall time and avoid double-counting child work. Keep unavailable measurements unknown. Verify Sage's recommendations against later outcomes and report regressions alongside gains.
 
 ## Return Findings and Readiness
 

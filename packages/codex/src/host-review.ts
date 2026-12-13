@@ -6,7 +6,7 @@ import { assertDefaultInputBounds, type BaselineResolutionV2 } from "../../contr
 import { resolveDefaultBaseline, type DefaultReviewContext } from "./default-baseline.js";
 import { stat } from "node:fs/promises";
 import { dirname, isAbsolute, join } from "node:path";
-import { validateProjectRelativePath } from "../../contracts/src/index.js";
+import { roleSkillNames, validateProjectRelativePath } from "../../contracts/src/index.js";
 import { validateInstallationState, type InstallationState } from "../../contracts/src/installation.js";
 import { validateSetupProposal, type SetupProposalV1 } from "../../contracts/src/setup.js";
 import { parseHelperPin } from "../../contracts/src/helper-pin.js";
@@ -31,7 +31,7 @@ export interface HostReviewOptions {
   coordinationMode?:"delegated";
   installation?:InstallationState;writing?:WritingReviewContext;baseline?:DefaultReviewContext;
 }
-export function selectedRoleSkillNames(proposal:SetupProposalV1):string[]{return proposal.roles.filter(role=>role.status==='selected').map(role=>`thoth-${role.role}`).sort();}
+export function selectedRoleSkillNames(proposal:SetupProposalV1):string[]{return proposal.roles.filter(role=>role.status==='selected').flatMap(role=>roleSkillNames(role.role)).sort();}
 export interface InstructionObservation {directory:string;path:string;sha256:string|null;sizeBytes:number|null;selected:boolean;kind:"project"|"global"}
 interface ReadInstruction extends InstructionObservation {content:FileContent|null}
 export interface CodexHostReview {

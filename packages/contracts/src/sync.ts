@@ -1,4 +1,4 @@
-import { AGENT_ROLES, STORED_AGENT_ROLES, validateProjectRelativePath } from "./index.js";
+import { AGENT_ROLES, STORED_AGENT_ROLES, roleSkillNames, validateProjectRelativePath, type AgentRole } from "./index.js";
 import { canonicalJson, digestRecord } from "./reconciliation.js";
 import { parseSetupWorkflow, type SetupWorkflowRequest } from "./setup-workflow.js";
 import { assertDefaultInputBounds } from "./default-baseline.js";
@@ -11,6 +11,11 @@ export const COMMAND_REFERENCE = "skills/thoth/references/commands.md";
 export const COMMAND_ASSET_PATHS = [`skills/${COMMAND_SKILL}/SKILL.md`, `skills/${COMMAND_SKILL}/agents/openai.yaml`, COMMAND_REFERENCE];
 export const PROJECT_ACTION_SKILLS = ["thoth-install", "thoth-update", "thoth-interview"] as const;
 export const PROJECT_ACTION_ASSET_PATHS = PROJECT_ACTION_SKILLS.flatMap(name=>[`skills/${name}/SKILL.md`, `skills/${name}/agents/openai.yaml`]);
+export function roleSkillAssets(role:AgentRole):string[] {
+  const files=roleSkillNames(role).flatMap(name=>[`skills/${name}/SKILL.md`,`skills/${name}/agents/openai.yaml`]);
+  if(role==="sage")files.push("skills/thoth-sage/GUIDE.md","skills/thoth-sage/scripts/sage.py");
+  return files;
+}
 
 export function commandPickerSkillNames(files:readonly unknown[]):string[] {
   return [COMMAND_SKILL,...PROJECT_ACTION_SKILLS].filter(name=>files.some(file=>
@@ -63,7 +68,7 @@ export function catalogAsset(source:string|null,control?:string):{moduleId:strin
   syncCheck(validateProjectRelativePath(source).valid,"Invalid release source path.");
   if(source.startsWith("skills/")){
     if(COMMAND_ASSET_PATHS.includes(source)||PROJECT_ACTION_ASSET_PATHS.includes(source))return {moduleId:"core",asset:{id:source,source,destination:`.agents/${source}`,ownership:"managed",merge:"text"}};
-    const role=AGENT_ROLES.find(role=>source===`skills/thoth-${role}/SKILL.md`||source===`skills/thoth-${role}/agents/openai.yaml`);
+    const role=AGENT_ROLES.find(role=>roleSkillAssets(role).includes(source));
     if(role)return {moduleId:`role.${role}`,asset:{id:source,source,destination:`.agents/${source}`,ownership:"managed",merge:"text"}};
     const parts=source.split("/");syncCheck(SYNC_SKILLS.includes(parts[1]!)&&parts.length>=3&&/\.(md|txt)$/.test(source),"Unknown skill resource.");
     return {moduleId:parts[1]==="thoth-humanize"?"writing":"core",asset:{id:source,source,destination:`.agents/${source}`,ownership:"managed",merge:"text"}};
@@ -81,7 +86,7 @@ export function parseReleaseCatalog(input:unknown):ReleaseCatalog {
   const manifests=value.schemaVersion===1?[4,5]:value.schemaVersion===2?[4,5,6]:[4,5,6,7];
   const migrations=value.schemaVersion===1?["codex-manifest-4-5-v1"]:value.schemaVersion===2?["codex-manifest-4-5-6-v2"]:["codex-manifest-4-5-6-7-v3"];
   syncCheck(digestRecord(value.compatibility.formats)===digestRecord(SYNC_FORMATS)&&digestRecord(value.compatibility.sourceManifests)===digestRecord(manifests)&&digestRecord(value.compatibility.migrations)===digestRecord(migrations),"Unsupported release compatibility or migration.");
-  syncCheck(Array.isArray(value.modules)&&value.modules.length>=1&&value.modules.length<=12,"Invalid module count.");
+  syncCheck(Array.isArray(value.modules)&&value.modules.length>=1&&value.modules.length<=2+AGENT_ROLES.length,"Invalid module count.");
   const modules=new Set<string>(),assets=new Set<string>(),paths=new Set<string>();let count=0;
   for(const mod of value.modules){
     syncObject(mod,["id","version","required","dependencies","assets"],"release module");
