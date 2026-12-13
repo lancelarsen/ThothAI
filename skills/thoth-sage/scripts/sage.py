@@ -362,6 +362,11 @@ def action(db, project, args):
             check(args.lesson and (args.level not in ('validated','adapted') or args.correct==1), 'Need lesson and successful validation')
         at=now()
         if op=='checkpoint':
+            # Automatic records take opaque references, never narrative content or paths.
+            for key in ('id','evidence','lesson','task','model','release'):
+                value=entry.get(key)
+                check(value is None or re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,127}',value),
+                      'Use a short opaque identifier for '+key)
             prior=one('SELECT data FROM events WHERE project=? AND id=?',project,args.id)
             if prior:
                 original=json.loads(prior)

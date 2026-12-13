@@ -110,6 +110,9 @@ class Sage(unittest.TestCase):
         self.assertEqual(result['previous_words'][f.name],7)
 
     def test_checkpoint_privacy_and_replay(self):
+        for value in ('../private','case:detail','source/project'):
+            self.call(CHECKPOINT.replace('local-evidence', value)+' --trigger task --id rejected',ok=False)
+        self.assertEqual(self.call('history'),[])
         self.call('register-main','main')
         first=self.call(CANDIDATE+' --id a')
         self.assertEqual(first['routing']['state'],'pending')

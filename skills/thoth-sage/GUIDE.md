@@ -16,7 +16,7 @@ Use [Automatic Sage Checkpoints](../thoth-goal/references/coordination.md#automa
 
 Automation defaults to on for selected projects. Check `status` for automation, contribution mode and Main identity. Use `automation off` or `automation on` only at the owner's direction and verify the change with `status`. Neither command changes sharing permission. Explicit reports remain separate from automatic work.
 
-Use one stable, opaque ID per role and event. Use the actual model identifier or `unknown`. Keep task categories consistent. Omit measurements you cannot verify. For example, a correction during one task and the final outcome of that same task are two different events.
+Issue each Python command separately using the verified literal absolute path. Check status first. Automatic fields use short opaque identifiers with letters, digits, dots, underscores or hyphens, starting with a letter or digit. Never put prose or paths in evidence. Use one stable ID per role and event. Use the actual model identifier or `unknown`. Keep task categories consistent. Omit measurements you cannot verify. A failing baseline and final verified outcome are two different events.
 
 ```text
 python -I sage.py checkpoint --id t42-qa-fix1 --role qa --model unknown --task migration --evidence check-17 --trigger correction
