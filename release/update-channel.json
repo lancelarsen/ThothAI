@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "version": "2026.1213.5",
-  "summary": "Identify each Order of Thoth specialist by emoji and name in team updates and activity reports.",
-  "installerCommit": "56359545f81a31831c95e4f4cc67611a3345bf46",
-  "helperSourceCommit": "12f81686c5da5c0c27ff164c83a5290c6eb21dc2"
+  "version": "2026.1213.6",
+  "summary": "Use the Eye of Horus for Vizier and the camel for Researcher in specialist updates.",
+  "installerCommit": "afb0f12658c6385ca374e47661d03616c8893080",
+  "helperSourceCommit": "04980047354768239ce259799dcced5784b82dba"
 }

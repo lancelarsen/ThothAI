@@ -1,6 +1,14 @@
 # Installer Verification
 
-## Current 2026.1213.5 Release
+## Current 2026.1213.6 Release
+
+Installer `afb0f12658c6385ca374e47661d03616c8893080` selects helper `04980047354768239ce259799dcced5784b82dba`. SHA-256 is `c3006b09314a8c30a15725605396f79ac470387277f2169866d8713d121f8662`. All 393 downloaded files matched the source archive. A clean Codex profile recognized 31 skill folders.
+
+Windows x64 guided onboarding verified fifteen topics, eleven role charters, a Scribe decision and unchanged repeat setup in empty and existing projects. The fixture supplied delegation observations. These checks do not establish autonomous delegation. The previous 2026.1213.5 installation received the Eye of Horus and camel prefixes through reviewed sync and kept project authorities, retained learning and project-owned routing. Doctor reported healthy.
+
+Both fresh installations verified all current and compatible role commands against the eleven update prefixes. The upgrade retained the Scribe lesson and existing identity paths. A fresh read-only Codex session in the upgraded project used [🐪 Researcher]. Native activity banners remain host-controlled. No personal histories, project evidence or permission settings ship in this release. Review [Sage's scope and limits](../skills/thoth-sage/GUIDE.md) before contributing. Windows qualification does not establish native Mac or Linux installer support.
+
+## Previous 2026.1213.5 Release
 
 Installer `56359545f81a31831c95e4f4cc67611a3345bf46` selects helper `12f81686c5da5c0c27ff164c83a5290c6eb21dc2`. SHA-256 is `d3e4ecf14da431e67405bf7900d66a44fbf6c39e2a2a654e9800af1a42bb2a55`. All 393 downloaded files matched the source archive. A clean Codex profile recognized 31 skill folders.
 
