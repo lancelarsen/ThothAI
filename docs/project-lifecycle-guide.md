@@ -1,6 +1,6 @@
 # Set Up, Update and Detach a Project
 
-Owner: Coordinator. The [guided setup](install.md) selects the helper and prepares the managed installation on Windows x64 with local NTFS. This guide describes the underlying operations for operators diagnosing or recovering an installation.
+Owner: Vizier. The [guided setup](install.md) selects the helper and prepares the managed installation on Windows x64 with local NTFS. This guide describes the underlying operations for operators diagnosing or recovering an installation.
 
 Use this guide for the operation sequence; use the linked contracts for full request schemas. Examples contain placeholders, not ready-to-run credentials, paths or hashes. Retained pilot examples near the end are observations, not inputs to copy into another checkout.
 
@@ -52,7 +52,7 @@ For requested independent specialists, the outer request is version 4:
 | `baseline` | Reviewed full default profile, using the [default capability contract](../packages/contracts/src/default-baseline.ts) |
 | `documents` | Exact `{path, content}` drafts; content uses SHA-256 and base64 bytes as specified by the contract |
 
-Version 4 requires a source-backed, required Coordinator `host-delegation` binding. Unknown child-agent capability cannot be replaced by an assertion or silent role pass. Custom native role wrappers are a separate capability. Existing versions 1-3 retain their explicit role-pass meanings; do not relabel those as independent specialists.
+Version 4 requires a source-backed, required Vizier `host-delegation` binding. Unknown child-agent capability cannot be replaced by an assertion or silent role pass. Custom native role wrappers are a separate capability. Existing versions 1-3 retain their explicit role-pass meanings; do not relabel those as independent specialists.
 
 Review the complete request:
 

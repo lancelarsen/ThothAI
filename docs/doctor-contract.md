@@ -6,7 +6,7 @@ On physical installations, Doctor checks the local ignore rule under the workspa
 
 For a missing rule, verify the existing project, storage and identifiers before an authorized repeat of `setup init`. Preserve conflicting files for review. An ignore rule cannot remove tracked content, prevent forced staging or establish whether a previous commit exposed data. Review those cases separately.
 
-Owner: Coordinator. Read when diagnosing installation state, tracked-file drift, project guidance, or pending recovery work. The [doctor skill](../skills/thoth-doctor/SKILL.md) supplies the complete agent procedure; the [CLI](../packages/cli/src/doctor.ts) calls the setup wrapper and [diagnostic reader](../packages/setup/src/diagnostics.ts) for bounded mechanical observations within the scope below.
+Owner: Vizier. Read when diagnosing installation state, tracked-file drift, project guidance, or pending recovery work. The [doctor skill](../skills/thoth-doctor/SKILL.md) supplies the complete agent procedure; the [CLI](../packages/cli/src/doctor.ts) calls the setup wrapper and [diagnostic reader](../packages/setup/src/diagnostics.ts) for bounded mechanical observations within the scope below.
 
 ## Agent Procedure and Helper Scope
 

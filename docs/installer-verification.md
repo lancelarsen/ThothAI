@@ -1,6 +1,14 @@
 # Installer Verification
 
-## Current 2026.1213.2 Release
+## Current 2026.1213.4 Release
+
+Installer `5383944f6daa8782a3cebe4c33ab20d5488565c9` selects helper `ba455b78e65bb35c1c2332dc0d759b8ade3eebc3`. SHA-256 is `bff8bb7228aaed23cd917a424adef58657a127c6792959964718c33c3337c1f4`. All 393 downloaded files matched the source archive. A clean Codex profile recognized 31 skill folders.
+
+Windows x64 guided onboarding verified fifteen topics, eleven role charters, a Scribe decision and unchanged repeat setup in empty and existing projects. The fixture supplied delegation observations. These checks do not establish autonomous delegation. The previous 2026.1213.2 installation received the Order of Thoth aliases through reviewed sync and kept project authorities, retained learning and project-owned routing. Doctor reported healthy.
+
+Both fresh installations verified current and compatible role commands. The upgrade kept stored role keys, prior Sage observations, private notes, drafts and the original Scribe lesson. These are assistant procedures, with scheduled execution only where configured. No personal histories, project evidence or permission settings ship in this release. Review [Sage's scope and limits](../skills/thoth-sage/GUIDE.md) before contributing. Windows qualification does not establish native Mac or Linux installer support.
+
+## Previous 2026.1213.2 Release
 
 Installer `b1e1010a9bfca03ca1add07c299b0ced68694209` selects helper `96a9ea04b0ab0700e309780960c2b26c6209a0f2`. SHA-256 is `9ce82e4ec1d01df1420a627f97698478b26ba2fba31bc5dc4131cc57c20fc850`. All 383 downloaded files matched the source archive. A clean Codex profile recognized 26 skill folders.
 
