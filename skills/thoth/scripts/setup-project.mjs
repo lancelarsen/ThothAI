@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, readFile, readdir, realpath, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const [action, configFile, argument] = process.argv.slice(2);
 const requireThat = (condition, message) => { if (!condition) throw new Error(message); };
@@ -89,6 +89,36 @@ async function main() {
   receiptDirectoryVerified=true;
   const status = () => runHelper(['setup','status',...args,'--json']);
   const doctor = () => runHelper(['doctor',...args,'--json']);
+  async function refreshStatus() {
+    const skipped = reason => ({status:'not-refreshed',reason});
+    try {
+      const python=c.pythonExecutable;
+      const expected=c.pythonSha256 ?? (unix ? c.nativePrefix?.[3] : null);
+      if (!python || !path.isAbsolute(python) || !expected)
+        return skipped('Bootstrap has no trusted Python identity. Refresh the binding to enable status snapshots.');
+      const interpreter=await realpath(python);
+      if (inside(root,interpreter) || sha(await readFile(interpreter))!==expected)
+        return skipped('The bootstrap Python identity could not be verified.');
+      const skills=path.join(c.codexHome,'skills');
+      const relative='thoth-sage/scripts/sage.py';
+      if (inside(root,await realpath(skills)) ||
+          fileURLToPath(import.meta.url)!==await realpath(path.join(skills,'thoth','scripts','setup-project.mjs')) ||
+          !await readArtifact(skills,relative))
+        return skipped('The trusted sibling Sage skill is unavailable.');
+      const script=await realpath(path.join(skills,relative));
+      if (inside(root,script) || !inside(await realpath(skills),script))
+        return skipped('The Sage script must reside in the external skill installation.');
+      const proc=spawnSync(interpreter,['-I',script,'refresh-status'],{
+        cwd:root,encoding:'utf8',windowsHide:true,timeout:30000,maxBuffer:1024*1024,
+      });
+      if (proc.status!==0) return skipped('Sage could not refresh the local snapshot. Check project protection and Sage status.');
+      const result=JSON.parse(proc.stdout);
+      requireThat(result && typeof result==='object' && !Array.isArray(result),'Invalid Sage response');
+      return result;
+    } catch {
+      return skipped('Could not verify the installed Sage skill or read its status result.');
+    }
+  }
   function attached(state) {
     requireThat(!state.pendingTransactions?.length, 'Pending setup transaction: '+JSON.stringify(state.pendingTransactions)+'. Use status and the original transaction identity.');
     requireThat(state.status !== 'detached' && state.installation?.projectId === c.projectId && state.installation?.checkoutId === c.checkoutId,
@@ -193,7 +223,11 @@ async function main() {
   if (action === 'status') return status();
   if (action === 'resume' || action === 'rollback') {
     requireThat(nonempty(argument),'Supply the original transaction ID');
-    return runHelper(['setup',action,...args,'--transaction',argument,'--json']);
+    const result=runHelper(['setup',action,...args,'--transaction',argument,'--json']);
+    if (action==='resume' && result.status==='applied' && result.transactionId===argument &&
+        result.installation?.lastTransactionId===argument && result.installation.installedVersion)
+      result.statusSnapshot=await refreshStatus();
+    return result;
   }
   if (action === 'prepare') {
     const existing = await readArtifact(root,'.thoth/helper-pin.json');
@@ -229,7 +263,9 @@ async function main() {
     }
     const intent=await committedIntent(after,await readArtifact(root,'.thoth/render-manifest.json'));
     requireThat(intent?.reviewDigest===argument,'This review did not produce the installed transaction.');
-    return finish(after,intent.memorySource);
+    const result=await finish(after,intent.memorySource);
+    if (result.status==='installed') result.statusSnapshot=await refreshStatus();
+    return result;
   }
   const initializing=action==='initialize';
   if(initializing) requireThat(/^[a-f0-9]{64}$/.test(argument),'Supply the provisional preview digest');

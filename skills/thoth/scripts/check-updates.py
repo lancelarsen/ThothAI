@@ -303,9 +303,22 @@ def main():
         parser.add_argument('--project', required=True)
         parser.add_argument('--force', action='store_true')
         parser.add_argument('--cache')
+        parser.add_argument('--refresh-status',action='store_true')
         parser.add_argument('--channel-url', default=CHANNEL)
         args = parser.parse_args()
         result = check(args.project, args.cache or str(default_cache()), args.force, args.channel_url)
+        if args.refresh_status and not args.cache and args.channel_url==CHANNEL:
+            try:
+                import subprocess
+                import sys
+                root=safe(Path(args.project))
+                skills=Path(__file__).resolve().parents[2]
+                script=skills/'thoth-sage/scripts/sage.py'
+                if (root/'.thoth/local/.gitignore').is_file() and script.resolve(strict=True)==script and not skills.is_relative_to(root):
+                    subprocess.run([sys.executable,'-I',str(script),'refresh-status'],cwd=root,timeout=10,
+                        stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+            except Exception:
+                pass
         print(json.dumps(result, separators=(',', ':')))
     except Exception:
         print('{"status":"unavailable","notify":false,"advisoryOnly":true}')

@@ -79,3 +79,7 @@ When the shared skills update succeeds but first setup is unfinished, use two se
 > Updated the shared Thoth skills. Run `$thoth install` to resume Bard's setup with your saved answers.
 
 Keep file counts, home paths, backups, preservation checks, Doctor, and pending project verification in the handoff for that case. If a real problem changes what the user needs to do, state the problem and the action plainly. Keep internal workflow links and quotations out of routine status messages. Explain the governing rule when the user asks why or when a permission or host requirement calls for disclosure.
+
+## Refresh Local Status
+
+After verifying a successful update or rollback, run `python -I <trusted-user-skills>/thoth-sage/scripts/sage.py refresh-status` from the selected project using the verified external helper. Confirm `refreshed` and compare `lastInstalledVersion` in `.thoth/local/status.json` with the verified installation. Report a skipped or stale view separately. Preserve exclusions and automation opt-outs. Never refresh during preview or inspection.

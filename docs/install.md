@@ -129,3 +129,9 @@ Chief is the new display name for Coordinator. Existing records keep their ident
 When a project selects Sage and permits local measurements, Chief uses [automatic checkpoints](../skills/thoth-goal/references/coordination.md#automatic-sage-checkpoints) during ordinary work. Sage checks trends after ten comparable measured outcomes, handles due weekly and monthly reviews on the next checkpoint and flags changes for investigation. A scheduled host can also request these reviews. The installer does not create background tasks. A host that skips the instructions can miss an observation.
 
 Use the [Sage guide](../skills/thoth-sage/GUIDE.md#automatic-task-review) to verify status or disable automation. Suggest keeps new candidates local until approved. Only Private permits automatic bounded contributions to an available local Main inbox. Automation never grants permission to collect chat history, run paid experiments or publish suggestions.
+
+## Local Project Status
+
+Open `.thoth/local/status.json` for the installed project version, weekly and monthly review dates, task outcomes since the latest review and pending local suggestions. The update time and success flag describe the last shared default-channel attempt, including failures. Times are UTC. A null value means no verified value is available. Tasks count Chief completions. Specialist outcomes are counted separately. Both exclude manual records and personal observations.
+
+Setup, writable Thoth checks and local Sage changes refresh this ignored view. A scheduled review of other projects updates the journal. Each checkout catches up on its next writable use. Disabled automation leaves the file untouched. The journal and installation records remain authoritative. Keep this file local and out of Git.

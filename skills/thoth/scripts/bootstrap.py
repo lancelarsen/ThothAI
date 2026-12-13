@@ -394,11 +394,17 @@ def main():
         codexHome=str(codex_home), projectRoot=str(project), storageRoot=str(storage),
         projectId="project-"+key, checkoutId="checkout-"+key)
     if windows:
+        # Status refresh is optional. Never fall back to a project-local Python or PATH.
+        try:
+            interpreter = unix_tool("python", project, Path(sys.executable))
+            config.update(pythonExecutable=str(interpreter), pythonSha256=digest(interpreter))
+        except (OSError, ValueError):
+            pass
         config.update(sourceCommit=SOURCE, powershellExecutable=str(ps),
             nativePrefix=["--native-powershell",str(ps),"--native-powershell-sha256",digest(ps),
                           "--native-git",str(git),"--native-git-sha256",digest(git)])
     else:
-        config.update(sourceDigest=source_id, sourceRoot=str(source_root), pythonExecutable=str(python),
+        config.update(sourceDigest=source_id, sourceRoot=str(source_root), pythonExecutable=str(python), pythonSha256=digest(python),
             codexSha256=codex_sha, codexVersion=codex_version,
             nativePrefix=["--native-python",str(python),"--native-python-sha256",digest(python),
                           "--native-git",str(git),"--native-git-sha256",digest(git),

@@ -44,6 +44,9 @@ def exercise(project, env, assets, cache, existing):
     config = json.loads(check([sys.executable, "-I", assets / "bootstrap.py", "--project", project, "--cache", cache],
                               project, env, output=config_path))
     config_path = Path(config["configFile"])
+    assert Path(config["pythonExecutable"]).resolve() == Path(sys.executable).resolve()
+    assert config["pythonSha256"] == digest(Path(sys.executable))
+    status_path = project / ".thoth" / "local" / "status.json"
     if Path(config["storageRoot"]).is_relative_to(project):
         raise AssertionError("Memory storage escaped its external boundary")
     def wizard(action, extra=(), suffix="", success=True, expected_exit=None):
@@ -99,6 +102,7 @@ def exercise(project, env, assets, cache, existing):
     reviewed = wizard("initialize", [preview["previewDigest"]])
     assert reviewed["status"] == "reviewed" and len(reviewed["roles"]) == 11
     wizard("apply", ["0" * 64], "-unissued", False)
+    assert not status_path.exists()
     assert not (project / ".thoth" / "render-manifest.json").exists()
     if existing:
         existing_readme += "The owner added this line after setup review.\n"
@@ -108,8 +112,12 @@ def exercise(project, env, assets, cache, existing):
         assert (project / "README.md").read_text(encoding="utf-8") == existing_readme
         preview = wizard("review", [answer], "-refreshed")
         reviewed = wizard("initialize", [preview["previewDigest"]], "-refreshed")
+    assert not status_path.exists()
     installed = wizard("apply", [reviewed["reviewDigest"]])
     assert installed["status"] == "installed" and installed["memory"]["status"] == "ready"
+    assert installed["statusSnapshot"]["status"] == "refreshed", installed["statusSnapshot"]
+    local_status = json.loads(status_path.read_text(encoding="utf-8"))
+    assert local_status["lastInstalledVersion"] == installed["installation"]["installedVersion"]
     seed_hash = installed["memory"]["sha256"]
     manifest_path = project / ".thoth" / "render-manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -178,6 +186,7 @@ def main():
     env = {key: value for key, value in os.environ.items() if key.upper() not in
            {"CODEX_HOME", "GH_TOKEN", "GITHUB_TOKEN", "OPENAI_API_KEY"}}
     env["CODEX_HOME"] = str(home)
+    env["HOME"] = env["USERPROFILE"] = str(base)
     if opt.ref:
         names = sorted(p.parent.name for p in (Path(__file__).resolve().parents[1] / "skills").glob("*/SKILL.md"))
         check([sys.executable, opt.installer.resolve(), "--repo", "lancelarsen/ThothAI", "--ref", opt.ref,

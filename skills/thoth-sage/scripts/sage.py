@@ -459,10 +459,106 @@ def bounded(value):
     return value
 
 
+
+def plain(path):
+    info=path.lstat()
+    check(not getattr(info,'st_file_attributes',0) & 1024 and not stat.S_ISLNK(info.st_mode),'Redirected')
+    return info
+
+
+def small(path):
+    info=plain(path)
+    check(stat.S_ISREG(info.st_mode) and info.st_nlink==1 and info.st_size<=65536,'Unsafe file')
+    return path.read_bytes()
+
+
+def update_check():
+    selected=os.environ.get('LOCALAPPDATA' if os.name=='nt' else 'XDG_CACHE_HOME')
+    base=Path(selected) if selected and Path(selected).is_absolute() else Path.home()/('AppData/Local' if os.name=='nt' else '.cache')
+    url=b'https://raw.githubusercontent.com/lancelarsen/ThothAI/main/release/update-channel.json'
+    try:
+        cached=json.loads(small(base/'Thoth/update-checks'/(hashlib.sha256(url).hexdigest()+'.json')))
+        return datetime.datetime.fromtimestamp(cached['at'],datetime.timezone.utc).isoformat(), bool(cached['manifest'])
+    except (OSError,KeyError,ValueError,TypeError,OverflowError):
+        return None,None
+
+
+def refresh(db,project,root):
+    import subprocess
+    import tempfile
+    try:
+        with db:
+            db.execute('BEGIN IMMEDIATE')
+            main=db.execute('SELECT 1 FROM authority WHERE project=?',(project,)).fetchone()
+            meta=root/'.thoth'
+            local=meta/'local'
+            plain(meta)
+            plain(local)
+            check(small(local/'.gitignore')==b'*\n','Missing exclusion')
+            version=None
+            if not main or (meta/'helper-pin.json').exists():
+                pin=json.loads(small(meta/'helper-pin.json'))
+                check(pin['recordType']=='helper-pin' and pin['schemaVersion']==1 and pin['package']['name']=='thoth-workspace','Unknown project')
+                version=pin['package']['version']
+                check(re.fullmatch(r'\d{1,6}\.\d{1,6}\.\d{1,6}(?:-dev\.\d{1,6})?',version),'Invalid version')
+            target=local/'status.json'
+            if any((directory/'.git').exists() for directory in (root,*root.parents)):
+                env={k:v for k,v in os.environ.items() if not k.upper().startswith('GIT_')}
+                name='git.exe' if os.name=='nt' else 'git'
+                git=next(candidate.resolve() for item in os.get_exec_path(env) if Path(item).is_absolute()
+                         and (candidate:=Path(item)/name).is_file() and not candidate.resolve().is_relative_to(root))
+                result=subprocess.run([git,'-c','core.fsmonitor=false','check-ignore','-q','--','.thoth/local/status.json'],cwd=root,env=env,
+                    stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=5)
+                check(result.returncode==0,'Unprotected')
+            try:
+                before=small(target)
+            except FileNotFoundError:
+                before=None
+            kind='thoth-local-status'
+            if before is not None:
+                old=json.loads(before)
+                check(old['recordType']==kind and old['schemaVersion']==1,'Unowned')
+            def scalar(sql,*params):
+                row=db.execute(sql,params).fetchone()
+                return row[0] if row else None
+            auto=scalar('SELECT state FROM automation WHERE project=?',project) or 'on'
+            mode=scalar('SELECT mode FROM settings WHERE project=?',project) or 'suggest'
+            check(mode in MODES and auto=='on','Disabled')
+            reviews=dict(db.execute('SELECT period,at FROM sweeps WHERE project=?',(project,)))
+            counts=dict(db.execute("""SELECT json_extract(data,'$.role'),count(*) FROM events
+                WHERE project=? AND at>? AND json_extract(data,'$.trigger')='task'
+                AND json_extract(data,'$.scope')!='personal' GROUP BY 1""",(project,max(reviews.values(),default=''))))
+            pending=scalar('SELECT count(*) FROM pending WHERE project=?',project) if mode in ('suggest','private') else 0
+            at,ok=update_check()
+            data=dict(recordType=kind,schemaVersion=1,lastInstalledVersion=version,lastUpdateCheck=at,
+                lastUpdateCheckSucceeded=ok,lastWeeklyReview=reviews.get('weekly'),lastMonthlyReview=reviews.get('monthly'),
+                tasksSinceEvaluation=counts.pop("chief",0),specialistOutcomesSinceEvaluation=sum(counts.values()),
+                pendingLearningProposals=pending,contributionMode=mode)
+            check(before is None or set(old)==set(data),"Unexpected fields")
+            content=(json.dumps(data,indent=2)+'\n').encode()
+            if before!=content:
+                with tempfile.NamedTemporaryFile(dir=local,delete=False) as stream:
+                    temp=Path(stream.name)
+                    try:
+                        stream.write(content)
+                        stream.close()
+                        if before is None:
+                            os.link(temp,target)
+                        else:
+                            check(small(target)==before,'Changed')
+                            os.replace(temp,target)
+                    finally:
+                        temp.unlink(missing_ok=True)
+        return {'status':'refreshed'}
+    except Exception:
+        # The successful journal transaction is independent of this optional local view.
+        return {'status':'skipped'}
+
+
 def main():
     parser=argparse.ArgumentParser(allow_abbrev=False)
     sub=parser.add_subparsers(dest='command',required=True)
-    for op in ('status','register-main','review'):
+    for op in ('status','register-main','review','refresh-status'):
         sub.add_parser(op)
     sub.add_parser('configure').add_argument('mode',choices=MODES)
     sub.add_parser('automation').add_argument('state',choices=('on','off'))
@@ -521,7 +617,11 @@ def main():
     try:
         with db:
             db.execute('BEGIN IMMEDIATE')
-            output=action(db,project,args)
+            output=None if args.command=='refresh-status' else action(db,project,args)
+        if args.command=='refresh-status':
+            output=refresh(db,project,root)
+        elif args.command in ('configure','register-main','record','checkpoint','sweep','decide','import','contribute','automation') or getattr(args,'save',False):
+            refresh(db,project,root)
         print(encode(output))
     finally:
         db.close()

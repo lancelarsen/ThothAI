@@ -31,6 +31,36 @@ class Sage(unittest.TestCase):
         if ok:
             return json.loads(result.stdout)
 
+    def test_local_status(self):
+        local=self.root/'game/.thoth/local'
+        local.mkdir(parents=True)
+        file=local/'status.json'
+        (local.parent/'helper-pin.json').write_text(json.dumps(dict(schemaVersion=1,recordType='helper-pin',
+            package=dict(name='thoth-workspace',version='2026.1213.1'))))
+        self.assertEqual(self.call('refresh-status')['status'],'skipped')
+        (local/'.gitignore').write_bytes(b'*\n')
+        self.call('status')
+        self.assertFalse(file.exists())
+        self.call(self.record+' --id a')
+        self.call('sweep --period monthly')
+        self.call('sweep --period weekly')
+        self.call(CHECKPOINT+' --trigger task --id b')
+        self.call(CHECKPOINT.replace('designer','chief')+' --trigger task --id c')
+        self.assertEqual(json.loads(file.read_bytes())['specialistOutcomesSinceEvaluation'],1)
+        self.assertEqual(json.loads(file.read_bytes())['tasksSinceEvaluation'],1)
+        self.assertNotIn('private',file.read_text())
+        self.call('sweep --period weekly')
+        data=json.loads(file.read_bytes())
+        self.assertEqual(data['tasksSinceEvaluation'],0)
+        self.assertTrue(data['lastWeeklyReview'])
+        self.assertTrue(data['lastMonthlyReview'])
+        stamp=file.stat().st_mtime_ns
+        self.assertEqual(self.call('refresh-status')['status'],'refreshed')
+        self.assertEqual(file.stat().st_mtime_ns,stamp)
+        file.write_bytes(b'{}')
+        self.assertEqual(self.call('refresh-status')['status'],'skipped')
+        self.assertEqual(file.read_bytes(),b'{}')
+
     def test_privacy(self):
         self.assertEqual(self.call('status')['mode'],'suggest')
         self.call(self.record+' --id a --scope personal --level validated')

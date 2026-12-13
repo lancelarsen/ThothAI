@@ -48,7 +48,7 @@ function rejected<T>(result: ValidationResult<T>): void {
 
 test("complete authority maps preserve all agreed topics and owners", () => {
   assert.equal(DOCUMENT_TOPICS.length, 15);
-  assert.equal(AGENT_ROLES.length, 10);
+  assert.equal(AGENT_ROLES.length, 11);
   const input = authorityMap();
   const before = structuredClone(input);
   assert.equal(validateAuthorityMap(input).valid, true);
