@@ -57,6 +57,6 @@ Provide the known project intent, applicable authorities, unresolved decisions, 
 
 Keep completion scoped to what finished. When a required decision, conflict, or capability still blocks the requested setup or plan, discovery remains incomplete even if file inspection finished. Say what was inspected and what is pending; do not open with "discovery is complete" while asking a required question or reporting blocking gaps.
 
-Keep implementation status explicit: a discovery report, skill file, or proposed binding does not prove installed coordination. Use `[Vizier]` for the task lead and actual specialist labels, including `[Inquisitor]`; distinguish independent agents from sequential role passes.
+Keep implementation status explicit: a discovery report, skill file, or proposed binding does not prove installed coordination. Use `[👑 Vizier]` for the task lead and actual specialist labels, including `[🔍 Inquisitor]`; distinguish independent agents from sequential role passes.
 
 Persist only designated discovery/task records within the user's current authorization and host write permissions. If writes are prohibited, return the proposed records through the permitted conversation or plan output and say they are unsaved. Return to the invoking planner after discovery; do not recursively restart setup, ask permission to call an internal prerequisite, or apply the installation from this skill.

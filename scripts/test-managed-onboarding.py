@@ -126,7 +126,13 @@ def exercise(project, env, assets, cache, existing):
         assert (project / guide["path"]).is_file(), guide["path"]
     roles = list((project / ".thoth" / "agents").glob("*/ROLE.md"))
     assert len(roles) == 11
+    prefixes = {'coordinator': '[👑 Vizier]', 'architect': '[📐 Architect]', 'researcher': '[🔎 Researcher]', 'designer': '[🎨 Designer]', 'developer': '[🔨 Builder]', 'qa': '[🔍 Inquisitor]', 'security': '[🛡️ Watchman]', 'documentation': '[📜 Archivist]', 'gatekeeper': '[🗝️ Gatekeeper]', 'scribe': '[🪶 Scribe]', 'sage': '[🦉 Sage]'}
     for charter in roles:
+        prefix = prefixes[charter.parent.name]
+        assert f"Use `{prefix}`" in charter.read_text(encoding="utf-8")
+        for command in {charter.parent.name, prefix.split()[1][:-1].lower()} | ({"chief"} if charter.parent.name == "coordinator" else set()):
+            skill = project / ".agents/skills" / ("thoth-" + command) / "SKILL.md"
+            assert f"`{prefix}`" in skill.read_text(encoding="utf-8"), command
         for companion in ("GUIDANCE.md", "CHECKLISTS.md", "SKILLS.md"):
             assert charter.with_name(companion).stat().st_size > 0
         local = project / ".thoth/local/agents" / charter.parent.name

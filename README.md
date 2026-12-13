@@ -37,6 +37,16 @@ Thoth gives each specialist a responsibility, a memory and a way to learn from t
 - **Scribe** — What should we remember?
 - **Sage** — What can we learn and improve?
 
+### Team Updates
+
+Each specialist starts an update with their symbol and name. For example, a fix might come back like this.
+
+> [🔨 Builder] I fixed the date calculation and added a test for midnight.
+>
+> [🔍 Inquisitor] I checked both sides of midnight and the daylight saving change.
+>
+> [👑 Vizier] I verified the fix against the release checklist.
+
 ### Ask a Specialist
 
 Try `$thoth-inquisitor What could break if we ship this change?` or `$thoth-builder Fix the issue and show me how you verified it.` See [all commands](skills/thoth/references/commands.md) for the full team. Codex supplies the delegation tools and permissions. Thoth distinguishes an independent review from one agent working through multiple roles.

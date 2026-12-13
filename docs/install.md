@@ -49,7 +49,7 @@ The [installer verification](installer-verification.md) records the tested sourc
 
 ## See Specialist Updates
 
-Installed and updated Thoth projects require visible messages from each participating specialist, such as `[Builder] I am updating the control` and `[Inquisitor] I verified both states`. Vizier relays actual received start updates, meaningful milestones, and results or blockers into the main conversation before its synthesis. Activity banners and child-only messages do not satisfy this requirement. Only relevant roles participate, and a role pass must not be presented as an independent agent.
+Installed and updated Thoth projects require visible messages from each participating specialist, such as `[🔨 Builder] I am updating the control` and `[🔍 Inquisitor] I verified both states`. Vizier relays actual received start updates, meaningful milestones, and results or blockers into the main conversation before its synthesis. Activity banners and child-only messages do not satisfy this requirement. Only relevant roles participate, and a role pass must not be presented as an independent agent.
 
 After an authorized Markdown rule, decision, or lesson write succeeds and the saved content is checked, the writing role reports what it recorded with a clickable file link. Proposed or failed writes remain explicit. This reporting requirement does not authorize additional writes.
 

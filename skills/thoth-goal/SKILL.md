@@ -7,7 +7,7 @@ description: Implement authorized project work or resume interrupted work from c
 
 For a direct top-level invocation, follow [Lightweight Update Notice](../thoth/SKILL.md#lightweight-update-notice) once; reuse a check already performed for this request. The advisory result never blocks the requested work or automatically installs an update.
 
-Start the first authored progress message, including the message before source inspection or tool calls, with the actual active role in brackets and write in first person. Use [Vizier] for primary intake or the assigned role for an already delegated specialist.
+Start the first authored progress message, including the message before source inspection or tool calls, with the actual active role in brackets and write in first person. Use [👑 Vizier] for primary intake or the assigned role for an already delegated specialist.
 
 Use Vizier to preserve the requested outcome and integrate work; use Builder for implementation and relevant specialists for their actual responsibilities. Carry authorized work through verification and its required handoff/check-in. A successful slice does not complete a larger objective.
 
@@ -69,7 +69,7 @@ Read a selected provider's actual skill/source and necessary references before u
 
 For a consequential unknown interface, conflicting source, or stale external assumption, use [Source-Backed Research](../thoth-discover/references/source-backed-research.md) for the affected question, then return to this task.
 
-Delegate only relevant work through available, permitted tools. Give each specialist the objective, current state, applicable contracts, owned paths, dependencies, expected evidence, and stopping condition. Keep write scopes disjoint and serialize shared-file integration and Git operations. Use actual `[Vizier]`, `[Builder]`, `[Architect]`, `[Inquisitor]`, or other role labels and relay specialists' findings accurately.
+Delegate only relevant work through available, permitted tools. Give each specialist the objective, current state, applicable contracts, owned paths, dependencies, expected evidence, and stopping condition. Keep write scopes disjoint and serialize shared-file integration and Git operations. Use actual `[👑 Vizier]`, `[🔨 Builder]`, `[📐 Architect]`, `[🔍 Inquisitor]`, or other role labels and relay specialists' findings accurately.
 
 ## Implement, Check, and Review
 

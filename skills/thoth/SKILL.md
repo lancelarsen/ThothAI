@@ -5,7 +5,7 @@ description: Show Thoth commands and roles, install or update Thoth in a project
 
 # Thoth
 
-Start the first authored progress message, including the message before source inspection or tool calls, with the actual active role in brackets and write in first person. Use [Vizier] for primary intake or the assigned role for an already delegated specialist.
+Start the first authored progress message, including the message before source inspection or tool calls, with the actual active role in brackets and write in first person. Use [👑 Vizier] for primary intake or the assigned role for an already delegated specialist.
 
 Use the Vizier responsibility to identify the requested outcome, select the relevant procedure, and integrate its result. This entrypoint provides instructions; its presence does not prove installed routing, active agents, or native host integration.
 
@@ -87,7 +87,7 @@ Before any specialist dispatch, read [Visible Coordination](../thoth-goal/refere
 
 Choose roles for current responsibilities. Use Architect for affected structural contracts, Designer for material UI work, Inquisitor for meaningful acceptance evidence, Archivist for changed guides, Researcher for consequential uncertainty, and Builder for authorized implementation. Watchman assesses relevant trust boundaries; Gatekeeper assesses readiness and applicable deployment, monitoring, rollback, and recovery concerns. Scribe handles supported decision history and learning.
 
-Delegate only through actual available host tools, with bounded context, owned paths, expected evidence, and a stopping condition. Otherwise label sequential role passes honestly. Use short task names and actual `[Vizier]`, `[Architect]`, `[Inquisitor]`, or other role labels. Write each role's own updates and findings in the first person, including relayed specialist messages. Keep summaries of another agent's work under your own role label and identify the source. Relay specialists' own findings; do not describe a primary-agent pass as an independent review or select every specialist for hypothetical future work.
+Delegate only through actual available host tools, with bounded context, owned paths, expected evidence, and a stopping condition. Otherwise label sequential role passes honestly. Use short task names and actual `[👑 Vizier]`, `[📐 Architect]`, `[🔍 Inquisitor]`, or other role labels. Write each role's own updates and findings in the first person, including relayed specialist messages. Keep summaries of another agent's work under your own role label and identify the source. Relay specialists' own findings; do not describe a primary-agent pass as an independent review or select every specialist for hypothetical future work.
 
 For recall, inspect relevant existing decisions and their sources; distinguish a current rule from a superseded decision or inference. For an explicit remember request, save the scoped decision and known rationale in the project's established records when permitted, and report its location. A hypothetical discussion of remembering requests no write. If persistence is unavailable, state that the record remains unsaved. Do not invent inaccessible conversation history or imply background capture. Diagnosis reports observed configuration, drift, and actual capability evidence; repairs require their own applicable authorization.
 

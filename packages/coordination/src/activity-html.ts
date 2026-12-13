@@ -1,4 +1,4 @@
-import {ROLE_ALIASES, roleFromInput} from "../../contracts/src/index.js";
+import {roleUpdateLabel} from "../../contracts/src/index.js";
 import type {ActivityReport, ActivitySource} from "../../contracts/src/activity.js";
 
 /** Source records are inert text. Navigation targets are generated locally, never source URLs. */
@@ -6,8 +6,6 @@ function escape(value: string): string {
   return value.replace(/[&<>"']/gu, character => ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"})[character]!);
 }
 function label(value: string): string {
-  const id = roleFromInput(value);
-  if (Object.hasOwn(ROLE_ALIASES, id)) return ROLE_ALIASES[id as keyof typeof ROLE_ALIASES];
   return value.split(/[-_]/u).map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
 }
 function list(items: readonly string[], className = ""): string {
@@ -28,7 +26,7 @@ export function renderActivityHtml(report: ActivityReport): string {
   const cards = (runId: string): string => report.entries.filter(entry => entry.runId === runId).map(entry => {
     const related = report.relations.filter(relation => relation.from === entry.id || relation.to === entry.id);
     const observed = entry.observedAt === null ? "Observation Time Unknown" : `Observed: ${entry.observedAt}`;
-    return `<li class="card" id="${entryAnchors.get(entry.id)}"><article aria-labelledby="${entryAnchors.get(entry.id)}-title"><div class="metadata"><span>${escape(entry.role === null ? "Role Not Recorded" : `[${label(entry.role)}]`)}</span><span>${escape(entry.actualMode === null ? "Execution Mode Unknown" : label(entry.actualMode))}</span></div><h3 id="${entryAnchors.get(entry.id)}-title">${escape(label(entry.kind))}</h3><p class="metadata">${escape(entry.occurredAt === null ? "Time Unknown" : `Reported Occurrence: ${entry.occurredAt}`)}<br>${escape(observed)}</p><p class="representation">${escape(label(entry.representation))}</p><div class="message">${escape(entry.text)}</div>${entry.parentId === null ? "" : `<p>Parent: ${entryLink(entry.parentId)}</p>`}${entry.gaps.length ? `<div class="gap"><h4>Entry Gaps</h4>${list(entry.gaps)}</div>` : ""}${related.length ? `<nav aria-label="Related Activity"><ul>${related.map(relation => `<li><a href="#${relationAnchors.get(relation.id)}">${escape(label(relation.kind))}: ${escape(relation.id)}</a> (${escape(label(relation.status))})</li>`).join("")}</ul></nav>` : ""}<details><summary>Evidence And Source (${entry.sources.length})</summary><p class="muted">Source matching confirms recorded bytes, not the truth of a claim or successful execution.</p>${entry.sources.length ? entry.sources.map(sourceHtml).join("") : "<p>Evidence Unavailable: no source references were recorded.</p>"}</details></article></li>`;
+    return `<li class="card" id="${entryAnchors.get(entry.id)}"><article aria-labelledby="${entryAnchors.get(entry.id)}-title"><div class="metadata"><span>${escape(entry.role === null ? "Role Not Recorded" : roleUpdateLabel(entry.role))}</span><span>${escape(entry.actualMode === null ? "Execution Mode Unknown" : label(entry.actualMode))}</span></div><h3 id="${entryAnchors.get(entry.id)}-title">${escape(label(entry.kind))}</h3><p class="metadata">${escape(entry.occurredAt === null ? "Time Unknown" : `Reported Occurrence: ${entry.occurredAt}`)}<br>${escape(observed)}</p><p class="representation">${escape(label(entry.representation))}</p><div class="message">${escape(entry.text)}</div>${entry.parentId === null ? "" : `<p>Parent: ${entryLink(entry.parentId)}</p>`}${entry.gaps.length ? `<div class="gap"><h4>Entry Gaps</h4>${list(entry.gaps)}</div>` : ""}${related.length ? `<nav aria-label="Related Activity"><ul>${related.map(relation => `<li><a href="#${relationAnchors.get(relation.id)}">${escape(label(relation.kind))}: ${escape(relation.id)}</a> (${escape(label(relation.status))})</li>`).join("")}</ul></nav>` : ""}<details><summary>Evidence And Source (${entry.sources.length})</summary><p class="muted">Source matching confirms recorded bytes, not the truth of a claim or successful execution.</p>${entry.sources.length ? entry.sources.map(sourceHtml).join("") : "<p>Evidence Unavailable: no source references were recorded.</p>"}</details></article></li>`;
   }).join("");
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>Task Activity - ${escape(report.taskId)}</title><style>

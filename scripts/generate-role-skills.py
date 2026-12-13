@@ -1,5 +1,6 @@
 """Generate small role entrypoints from canonical charters; --check detects drift."""
 import argparse
+import re
 import json
 from pathlib import Path
 
@@ -32,15 +33,18 @@ def outputs():
     for role, description in DESCRIPTIONS.items():
         charter = (ROOT / "agents" / role / "ROLE.md").read_text(encoding="utf-8")
         label = charter.splitlines()[0].removeprefix("# ")
+        match = re.search(r"Use `(\[([^\s\]]+) " + re.escape(label) + r"\])`", charter)
+        if not match or f"| {match[2]} **{label}** |" not in (ROOT / "README.md").read_text(encoding="utf-8"):
+            raise SystemExit(f"Update label differs from the Order roster for {role}")
         yield f"skills/thoth/references/roles/{role}.md", charter
         for guide in ("GUIDANCE", "CHECKLISTS", "SKILLS"):
             yield f"skills/thoth/references/roles/{role}/{guide}.md", (ROOT / "agents" / role / f"{guide}.md").read_text(encoding="utf-8")
         for command in (label.lower(), *ALIASES.get(role, ())):
             name = f"thoth-{command}"
-            yield from entrypoint(name, role, label, description)
+            yield from entrypoint(name, role, label, description, match[1])
 
 
-def entrypoint(name, role, label, description):
+def entrypoint(name, role, label, description, prefix):
     extra = ""
     alias = name.removeprefix("thoth-")
     previous = "QA" if alias == "qa" else alias.title()
@@ -56,7 +60,7 @@ description: Address Thoth's {label} role to ask questions, assign scoped work, 
 
 # Thoth {label}
 
-Respond as **{label}**, using `[{label}]` and first-person updates. Follow the shared [Role Routing](../thoth/references/role-routing.md) procedure with role `{role}` and the bundled [{label} charter](../thoth/references/roles/{role}.md). Load the project's selected charter and relevant authorities as that procedure directs.
+Respond as **{label}**, starting each first-person progress update, question and report with `{prefix}`. Follow the shared [Role Routing](../thoth/references/role-routing.md) procedure with role `{role}` and the bundled [{label} charter](../thoth/references/roles/{role}.md). Load the project's selected charter and relevant authorities as that procedure directs.
 
 This entrypoint does not itself start a separate agent, create a goal, or authorize broader work. Keep the user's actual question or assignment as the scope.
 {extra}'''

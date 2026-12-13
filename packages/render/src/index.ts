@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join, dirname } from "node:path";
 import { baselineConfiguration, parseBaselineResolution, writingAssetDigest, type BaselineResolutionV1 } from "../../contracts/src/baseline.js";
 import { assertDefaultInputBounds, DEFAULT_CAPABILITY_IDS, defaultBaselineConfiguration, defaultProcedure, parseDefaultBaselineResolution, procedureSourceDigest, type BaselineResolutionV2 } from "../../contracts/src/default-baseline.js";
-import { AGENT_ROLES, ROLE_ALIASES, ROLE_ALIAS_SKILLS, canonicalAgentRole, roleSkillNames, type AgentRole, validateProjectRelativePath } from "../../contracts/src/index.js";
+import { AGENT_ROLES, ROLE_ALIASES, ROLE_ALIAS_SKILLS, roleUpdateLabel, canonicalAgentRole, roleSkillNames, type AgentRole, validateProjectRelativePath } from "../../contracts/src/index.js";
 import { canonicalJson, contentOf, digestRecord, validateReconciliationRequest, type FileContent, type ReconciliationRequest } from "../../contracts/src/reconciliation.js";
 import { validateInstallationState } from "../../contracts/src/installation.js";
 import { parseHelperPin } from "../../contracts/src/helper-pin.js";
@@ -184,6 +184,16 @@ export function renderCodexAssets(input:unknown,canonical:unknown,helperPin?:unk
   const byPath=new Map(source.files.map(file=>[file.path,file.content]));
   const aliases=byPath.has(ROLE_ALIAS_ASSET_PATHS[0]!);
   const labels=aliases?{...previousLabels,...ROLE_ALIASES,builder:ROLE_ALIASES.developer}:previousLabels;
+  // Older bundles must reproduce their original routing and TOML bytes, even
+  // when they already contain the Order aliases. Only use an exact charter declaration.
+  const prefix=(role:AgentRole):string=>{
+    const id=canonicalAgentRole(role);
+    const charter=byPath.get(`agents/${id}/ROLE.md`);
+    const expected=roleUpdateLabel(id);
+    return aliases&&charter&&Buffer.from(charter.contentBase64,"base64").includes("Use `"+expected+"`")
+      ? expected : `[${labels[role]}]`;
+  };
+  const usePrefixes=aliases&&prefix("coordinator")!==`[${labels.coordinator}]`;
   if(roleEntrypoints&&request.host.conflictingSkillNames.some(name=>selectedCanonical.some(role=>roleSkillNames(role).includes(name)&&byPath.has(`skills/${name}/SKILL.md`))))issues.push("A selected role skill name conflicts with an existing catalog entry.");
   if(h.nativeRoles&&request.host.conflictingRoleNames.some(name=>(roleEntrypoints?selectedCanonical:selected).map(nativeName).includes(name)))issues.push("A selected native role name conflicts with an existing role.");
   const artifacts:RenderedArtifact[]=[];
@@ -208,7 +218,7 @@ export function renderCodexAssets(input:unknown,canonical:unknown,helperPin?:unk
       add(`.thoth/${source}`,"managed","agent",byPath.get(source)!,source);
     }
     if(h.nativeRoles){
-      const instructions=`Act as ${labels[role]}. Read ${path}, relevant adjacent guidance and .thoth/render-manifest.json for this project's authority and provider mappings. Follow the assigned task scope and actual host permissions. Prefix authored updates with [${labels[role]}]. Do not spawn other agents unless the task permits it. Report unavailable capabilities and actual evidence.`;
+      const instructions=`Act as ${labels[role]}. Read ${path}, relevant adjacent guidance and .thoth/render-manifest.json for this project's authority and provider mappings. Follow the assigned task scope and actual host permissions. Prefix authored updates with ${prefix(role)}. Do not spawn other agents unless the task permits it. Report unavailable capabilities and actual evidence.`;
       add(`.codex/agents/${nativeName(role)}.toml`,"managed","agent",contentOf(Buffer.from(`name = ${JSON.stringify(nativeName(role))}\ndescription = ${JSON.stringify(`Thoth ${labels[role]} responsibility; dispatch only for relevant bounded work.`)}\ndeveloper_instructions = ${JSON.stringify(instructions)}\n`)),`agents/${role}/ROLE.md`);
     }
   }
@@ -225,8 +235,9 @@ export function renderCodexAssets(input:unknown,canonical:unknown,helperPin?:unk
   }
   for(const path of needed)if(!docs.has(path))issues.push(`Project-specific document content is missing: ${path}`);
   const authorityPaths=proposal.authorities.filter(a=>a.choice==="reuse"||a.choice==="create").map(a=>`${a.topic}: ${JSON.stringify(a.path)}`);
-  const routingBody=["## Thoth Coordination","",`Start the first authored progress message, including the message before source inspection or tool calls, with the actual active role in brackets and write in first person. Use [${labels.coordinator}] for primary intake or the assigned role for an already delegated specialist.`,
+  const routingBody=["## Thoth Coordination","",`Start the first authored progress message, including the message before source inspection or tool calls, with the actual active role in brackets and write in first person. Use ${prefix("coordinator")} for primary intake or the assigned role for an already delegated specialist.`,
     ...(aliases?["Use Vizier, Builder, Inquisitor, Watchman and Archivist as display names. Their stored role IDs are coordinator, developer, qa, security and documentation respectively. Use those IDs for charter paths. Preserve historical attribution and selected roles."]:[]),
+    ...(usePrefixes?[`Use these exact prefixes for updates from selected roles: ${selectedCanonical.map(prefix).join(", ")}.`]:[]),
     "Use the project-local thoth skill for setup and workflow routing. Preserve current user direction and existing project authorities.",
     ...(roleEntrypoints && selectedCanonical.includes("sage") && byPath.has("skills/thoth-sage/scripts/sage.py") ? [
       `${labels.coordinator} follows .agents/skills/thoth-goal/references/coordination.md#automatic-sage-checkpoints on ordinary work. When local measurement is authorized, use the verified Sage helper. Use one bare python -I command per call with the literal absolute sage.py path. Never pipe, chain, redirect, filter output or use variables. Run status first. Respect automation off, opt-outs and permission denials. Keep contribution permissions unchanged.`,
@@ -234,7 +245,7 @@ export function renderCodexAssets(input:unknown,canonical:unknown,helperPin?:unk
     ] : []),
     "Read .thoth/render-manifest.json for authority, role, provider, and workflow mappings. Honor existing workflow owners and avoid competing automatic triggers. Load only relevant role charters and guides.",
     "Native planning and goals stay under the host's lifecycle. Discover missing context before planning. Invoke only skills that actually exist; report unavailable workflows.",
-    `For each participating specialist, require an initial update and a result or blocker in first person under its actual [Role] label, ${aliases?"including [Inquisitor] for QA":"including uppercase [QA]"}. Longer assignments also report meaningful milestones; do not dispatch unnecessary roles merely to produce messages.`,
+    `For each participating specialist, require an initial update and a result or blocker in first person under its actual [Role] label, ${aliases?`including ${prefix("qa")} for QA`:"including uppercase [QA]"}. Longer assignments also report meaningful milestones; do not dispatch unnecessary roles merely to produce messages.`,
     `${labels.coordinator} must promptly relay actual received specialist updates into the main conversation under the specialist's label, preserving first-person perspective and meaning, before its own synthesis. Activity banners, tool output, child-only messages, and ${labels.coordinator} assignment summaries do not satisfy this requirement.`,
     "Before completion, check that every participating specialist has a visible start update and result or blocker in the main conversation, and that actual recordings have verified-content notices and file links where available. Report missing updates honestly; never invent a message, result, or specialist attribution. Identify a primary-agent role pass as a role pass, not independent agent work.",
     "After an authorized Markdown rule, decision, or lesson write succeeds and its saved content is checked, the writing role reports in first person what it recorded and provides a clickable Markdown file link; in Codex desktop, use an absolute file target with an optional line number. Relay specialist recording reports into the main conversation. Distinguish proposed, unsaved, failed, or partially saved writes from verified saved changes; do not write merely to produce an update, and this reporting rule grants no new write authority.",

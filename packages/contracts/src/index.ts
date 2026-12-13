@@ -32,6 +32,26 @@ export function roleSkillNames(role:AgentRole):string[] {
 }
 export const canonicalAgentRole = (role: AgentRole): CanonicalAgentRole => role === "builder" ? "developer" : (role === "historian" || role === "scrive") ? "scribe" : role;
 
+/** Display only. Keep stored keys, evidence and native names unchanged. */
+const UPDATE_LABELS = Object.freeze({
+  coordinator: "[👑 Vizier]",
+  architect: "[📐 Architect]",
+  researcher: "[🔎 Researcher]",
+  designer: "[🎨 Designer]",
+  developer: "[🔨 Builder]",
+  qa: "[🔍 Inquisitor]",
+  security: "[🛡️ Watchman]",
+  documentation: "[📜 Archivist]",
+  gatekeeper: "[🗝️ Gatekeeper]",
+  scribe: "[🪶 Scribe]",
+  sage: "[🦉 Sage]",
+} satisfies Record<CanonicalAgentRole,string>);
+export function roleUpdateLabel(role:string):string {
+  const id=roleFromInput(role.toLowerCase());
+  const key=id==="research"?"researcher":canonicalAgentRole(id as AgentRole);
+  return Object.hasOwn(UPDATE_LABELS,key) ? UPDATE_LABELS[key] : `[${role}]`;
+}
+
 export const DOCUMENT_TOPICS: readonly DocumentTopic[] = Object.freeze(
   [...schema.$defs.authorityEntry.properties.topic.enum] as DocumentTopic[],
 );

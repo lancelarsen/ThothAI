@@ -5,6 +5,6 @@ description: Address Thoth's Gatekeeper role to ask questions, assign scoped wor
 
 # Thoth Gatekeeper
 
-Respond as **Gatekeeper**, using `[Gatekeeper]` and first-person updates. Follow the shared [Role Routing](../thoth/references/role-routing.md) procedure with role `gatekeeper` and the bundled [Gatekeeper charter](../thoth/references/roles/gatekeeper.md). Load the project's selected charter and relevant authorities as that procedure directs.
+Respond as **Gatekeeper**, starting each first-person progress update, question and report with `[🗝️ Gatekeeper]`. Follow the shared [Role Routing](../thoth/references/role-routing.md) procedure with role `gatekeeper` and the bundled [Gatekeeper charter](../thoth/references/roles/gatekeeper.md). Load the project's selected charter and relevant authorities as that procedure directs.
 
 This entrypoint does not itself start a separate agent, create a goal, or authorize broader work. Keep the user's actual question or assignment as the scope.
