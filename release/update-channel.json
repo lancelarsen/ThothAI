@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "version": "2026.1212.4",
-  "summary": "Run Sage during meaningful work and surface regressions, missed lessons and changes worth reviewing.",
-  "installerCommit": "c6b54db9531d8abf66de947f2592b79ace6a7a93",
-  "helperSourceCommit": "98cd26a026b87c646cbac220cd30c542bc0f5e0d"
+  "version": "2026.1213.1",
+  "summary": "See review dates, update checks, installed version and pending lessons in the local status file for each project.",
+  "installerCommit": "d02c662dcad81943111fc5bb5a95363215092d2d",
+  "helperSourceCommit": "3f2ac20ff0716a2c875435cef6bd08089a00863c"
 }

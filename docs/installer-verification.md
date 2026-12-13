@@ -1,6 +1,14 @@
 # Installer Verification
 
-## Current 2026.1212.4 Release
+## Current 2026.1213.1 Release
+
+Installer `d02c662dcad81943111fc5bb5a95363215092d2d` selects helper `3f2ac20ff0716a2c875435cef6bd08089a00863c`. SHA-256 is `eb4070e095bf24dc78047566fa6bc9100351c3e6e74d8c3dc1538345cb6c1b8c`. All 317 downloaded files matched the source archive. A clean Codex profile recognized 26 skill folders.
+
+Windows x64 guided onboarding verified fifteen topics, eleven role charters, a Scribe decision and unchanged repeat setup in empty and existing projects. The fixture supplied delegation observations. These checks do not establish autonomous delegation. The previous 2026.1212.4 installation received the status refresh instructions through reviewed sync and kept project authorities, retained learning and project-owned routing. Doctor reported healthy.
+
+Both fresh installations wrote the expected version to the ignored local status file. Sage refreshes the file after checkpoints and reviews. These are assistant procedures, with scheduled execution only where configured. No personal histories, project evidence or permission settings ship in this release. Review [Sage's scope and limits](../skills/thoth-sage/GUIDE.md) before contributing. Windows qualification does not establish native Mac or Linux installer support.
+
+## Previous 2026.1212.4 Release
 
 Installer `c6b54db9531d8abf66de947f2592b79ace6a7a93` selects helper `98cd26a026b87c646cbac220cd30c542bc0f5e0d`. SHA-256 is `f778849f2da49421eb2d12a004db9011d5cdcf864e9e25b16a1e68686602c2fc`. All 317 downloaded files matched the source archive. A clean Codex profile recognized 26 skill folders.
 
