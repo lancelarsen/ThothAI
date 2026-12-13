@@ -1,6 +1,14 @@
 # Installer Verification
 
-## Current 2026.1206.3 Release
+## Current 2026.1212.1 Release
+
+Installer commit `16fbf536f591e0daec79f162d4aeacb150eca850` selects helper source `9872ef78d056db12c081c271e1c08461ec801d64`. Its archive SHA-256 is `d4d9f363f20eb57b409bfba22aed5eb8c43396ea0ddb34a944a149f6bbe4e87c`. All 308 archive files matched the source commit. The installed helper matched the 83 checked skill, role and catalog files. A clean Codex home recognized all 24 skills.
+
+Windows x64 onboarding passed in empty and existing projects. Preparation and provisional review preserved every checkout path and file hash. The wizard rejected missing and unsupported delegation observations, a stale preview and use of a provisional digest for apply. Each completed setup mapped fifteen authority topics, installed ten role charters and verified a Scribe decision across repeat setup. The fixture supplied host observations. These checks do not demonstrate automatic delegation.
+
+A disposable 2026.1206.3 installation received the local ignore rule through explicit initialization with its existing identity. Its installation digest and routing marker stayed unchanged. The reviewed update changed three managed procedures and three control files. Doctor reported healthy and all 19 protected files and the project-owned routing text survived. An ignore rule cannot undo earlier Git exposure. Mac and Linux installer qualification remains open.
+
+## Previous 2026.1206.3 Release
 
 The Windows x64 installer at `e61eb6e99be21540c13b3bfb500fef6b279e8e5e` selects helper source `46504f0a76a0e8e0d7bed4a781f9f21703b30d7c` with archive SHA-256 `aed98109a4646dcc5e5ef18915b1c9d20de4ab23e6e5775f1083d908d5388cd4`.
 

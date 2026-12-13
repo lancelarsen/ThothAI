@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "version": "2026.1206.3",
-  "summary": "Report a successful shared skill refresh and an unfinished project setup in two sentences, with the resume command.",
-  "installerCommit": "e61eb6e99be21540c13b3bfb500fef6b279e8e5e",
-  "helperSourceCommit": "46504f0a76a0e8e0d7bed4a781f9f21703b30d7c"
+  "version": "2026.1212.1",
+  "summary": "Preview setup before writing project files, protect local recovery copies, and focus specialist review on consequential decisions.",
+  "installerCommit": "16fbf536f591e0daec79f162d4aeacb150eca850",
+  "helperSourceCommit": "9872ef78d056db12c081c271e1c08461ec801d64"
 }
