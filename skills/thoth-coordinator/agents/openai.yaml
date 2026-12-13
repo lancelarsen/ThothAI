@@ -1,4 +1,4 @@
 interface:
-  display_name: "Thoth Role Chief (Coordinator Alias)"
-  short_description: "Use the existing Coordinator alias for Chief"
+  display_name: "Thoth Role Vizier (Coordinator Alias)"
+  short_description: "Use the Coordinator alias for Vizier"
   default_prompt: "Use $thoth-coordinator to help with this request."

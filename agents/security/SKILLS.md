@@ -1,4 +1,4 @@
-# Security Skills
+# Watchman Skills
 
 ## Choose a Defensive Check
 

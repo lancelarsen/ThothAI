@@ -133,6 +133,13 @@ def exercise(project, env, assets, cache, existing):
         assert (local / "LESSONS").is_dir()
         for view in ("MEMORY.md", "LEARNINGS.md", "PERFORMANCE.md"):
             assert (local / view).is_file()
+    for key, name in {"coordinator":"Vizier", "developer":"Builder", "qa":"Inquisitor", "security":"Watchman", "documentation":"Archivist"}.items():
+        assert (project / ".thoth/agents" / key / "ROLE.md").read_text(encoding="utf-8").splitlines()[0] == "# " + name
+        assert "# " + name + " Performance" in (project / ".thoth/local/agents" / key / "PERFORMANCE.md").read_text(encoding="utf-8")
+        for command in [key, name.lower()] + (["chief"] if key == "coordinator" else []):
+            entry = project / ".agents/skills" / ("thoth-" + command)
+            assert f"Respond as **{name}**" in (entry / "SKILL.md").read_text(encoding="utf-8")
+            assert f"Thoth Role {name}" in (entry / "agents/openai.yaml").read_text(encoding="utf-8")
     record_id = installed["memory"]["recordId"]
     lesson = project / ".thoth" / "memory" / "lessons" / "scribe" / (record_id + ".md")
     assert digest(lesson) == seed_hash

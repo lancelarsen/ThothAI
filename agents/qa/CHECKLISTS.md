@@ -1,4 +1,4 @@
-# QA Checklists
+# Inquisitor Checklists
 
 ## Establish Coverage
 

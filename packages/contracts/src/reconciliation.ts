@@ -3,7 +3,7 @@ import { validateProjectRelativePath, type ValidationIssue, type ValidationResul
 
 export const MAX_ARTIFACT_BYTES = 1024 * 1024;
 export const MAX_PREVIEW_INPUT_BYTES = 8 * MAX_ARTIFACT_BYTES;
-export const MAX_PREVIEW_ARTIFACTS = 150;
+export const MAX_PREVIEW_ARTIFACTS = 160;
 
 export interface FileContent {
   sha256: string;

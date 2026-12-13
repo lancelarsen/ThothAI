@@ -1,0 +1,4 @@
+interface:
+  display_name: "Thoth Role Builder"
+  short_description: "Implement changes and explain application code"
+  default_prompt: "Use $thoth-builder to help with this request."

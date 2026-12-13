@@ -17,7 +17,8 @@ const help=`Thoth Learning
 Learn appends one immutable sourced record in an initialized platform workspace.
 Version 2 learn requests explicitly reinstate or replace retained withdrawn guidance with a new successor.
 Retry an uncertain save using the identical request and operation ID.
-Chief uses the coordinator identity for learning and recall.
+Vizier (Chief), Builder, Inquisitor, Watchman and Archivist use coordinator, developer, qa, security and documentation respectively.
+Use recall --role legacy-builder to read the original builder namespace.
 Recall reads one role and exact directory scope without changing files or indexes.
 Use learning-index rebuild or resume for a separate bounded index integration.
 Use learning-lifecycle with an exact sourced request to retire or retract guidance.
@@ -77,7 +78,7 @@ export async function learningCommand(command:"learn"|"recall",args:string[]):Pr
   if(command==="recall"){
     if(values.request||values["request-stdin"])throw new Error("Recall cannot use write request options.");
     if(!values["project-id"]||!values.role||values.query===undefined)throw new Error("Recall requires project-id, role, and query (empty text is allowed).");
-    const request:RecallRequest={projectId:values["project-id"],role:roleFromInput(values.role) as AgentRole,scopeDirectory:values.scope??".",query:values.query,...(values.decision===undefined?{}:{decisionKey:values.decision}),...(values.history===undefined?{}:{history:values.history}),...(values.branch===undefined?{}:{branch:values.branch}),...(values.version===undefined?{}:{version:values.version})};
+    const request:RecallRequest={projectId:values["project-id"],role:values.role==="legacy-builder"?"builder":roleFromInput(values.role) as AgentRole,scopeDirectory:values.scope??".",query:values.query,...(values.decision===undefined?{}:{decisionKey:values.decision}),...(values.history===undefined?{}:{history:values.history}),...(values.branch===undefined?{}:{branch:values.branch}),...(values.version===undefined?{}:{version:values.version})};
     const report=await recallLearning(root,request,values.storage);output(report);return report.coverage.complete?0:1;
   }
   if(!values.storage||Boolean(values.request)===Boolean(values["request-stdin"]))throw new Error("Learn requires storage and exactly one request file or stdin source.");

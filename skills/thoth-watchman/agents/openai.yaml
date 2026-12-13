@@ -1,0 +1,4 @@
+interface:
+  display_name: "Thoth Role Watchman"
+  short_description: "Assess trust boundaries and security concerns"
+  default_prompt: "Use $thoth-watchman to help with this request."

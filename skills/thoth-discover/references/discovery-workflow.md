@@ -129,9 +129,9 @@ Do not repeat answered questions as a confirmation ritual. Make routine, reversi
 
 ## Review Providers and Workflows
 
-Select responsibilities according to project needs. Chief integrates. Select Developer when the current authorized work needs implementation; a possible later application build is not a current assignment. Keep Security and Gatekeeper responsibilities assigned even when they run as explicit role passes. Use specialist agents when their independent work improves the outcome, and do not spawn every role for every task.
+Select responsibilities according to project needs. Vizier integrates. Select Builder when the current authorized work needs implementation; a possible later application build is not a current assignment. Keep Watchman and Gatekeeper responsibilities assigned even when they run as explicit role passes. Use specialist agents when their independent work improves the outcome, and do not spawn every role for every task.
 
-Covering all eleven responsibilities in a full setup record does not require selecting all ten now. Select roles whose need is established for this project and scope; leave product-dependent choices unresolved until the relevant intent is known. A role that might become useful later is not evidence for a required current provider binding. Distinguish proposed future coverage from responsibilities actually assigned and capabilities currently exercised.
+Covering all eleven responsibilities in a full setup record does not require selecting all eleven now. Select roles whose need is established for this project and scope; leave product-dependent choices unresolved until the relevant intent is known. A role that might become useful later is not evidence for a required current provider binding. Distinguish proposed future coverage from responsibilities actually assigned and capabilities currently exercised.
 
 For each needed capability, identify the actual skill/tool/provider, source and version or digest, prerequisites, observed availability, and compatibility with project rules. Inspect required supporting files as well as SKILL.md. Distinguish readable/discovered, selected, available, configured, and exercised states. Missing browser access remains a gap for required visual verification even when a browser skill is installed.
 
@@ -143,7 +143,7 @@ Existing OpenSpec, Spec Kit, or other workflow markers require source review bef
 
 For full setup, assess the [default skill coverage](default-skills.md) before project-specific additions. Humanized writing belongs in every project's baseline. Reuse compatible existing providers and keep missing defaults explicit; a proposed selection does not establish installation or activation.
 
-Researcher owns this review during initial project analysis/discovery and substantive planning. Chief supplies the relevant public stack, host/platform, planned outcomes, required checks, existing providers, constraints, and a bounded stopping condition. On hosts without delegation, use an explicit Researcher role pass. The user need not remember a separate command.
+Researcher owns this review during initial project analysis/discovery and substantive planning. Vizier supplies the relevant public stack, host/platform, planned outcomes, required checks, existing providers, constraints, and a bounded stopping condition. On hosts without delegation, use an explicit Researcher role pass. The user need not remember a separate command.
 
 Start with available skills, plugins, tools, and established project procedures. Map needed capabilities to actual providers before searching for more. Reuse inspected compatible providers; do not add a parallel workflow merely because a marketplace offers one. An installed skill with missing tools remains a capability gap.
 
@@ -164,7 +164,7 @@ Return a compact capability review in the existing discovery/task record:
 
 Distinguish a catalog lead from inspected source and from a locally exercised skill. If network access or exact revision evidence is unavailable, state that limit; do not claim a current external survey or pin. An absent optional improvement need not block an otherwise supported plan. A required missing capability remains an unresolved prerequisite for the affected work.
 
-Chief integrates selected providers into the plan and existing setup/provider records without inventing new schema fields or a competing root authority. Relevant domain owners review conflicting procedures; Security participates when a candidate materially changes trust, execution, or data boundaries. Researcher recommends, while installation/update follows existing authorization and the supported host workflow. Preserve working selections until a replacement is justified and verified. Never equate discovery with installation, activation, or successful execution.
+Vizier integrates selected providers into the plan and existing setup/provider records without inventing new schema fields or a competing root authority. Relevant domain owners review conflicting procedures; Watchman participates when a candidate materially changes trust, execution, or data boundaries. Researcher recommends, while installation/update follows existing authorization and the supported host workflow. Preserve working selections until a replacement is justified and verified. Never equate discovery with installation, activation, or successful execution.
 
 Retain rejected choices and their reasons where they prevent repeated research. Recheck when relevant requirements, stack/host versions, candidate sources, or evaluation results change, and when asked for newly available skills. Report the scope actually searched rather than claiming every marketplace was covered. Stop when the planned capabilities have justified coverage or explicit gaps and the material choices are reviewable.
 

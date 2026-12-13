@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  AGENT_ROLES, canonicalAgentRole, DOCUMENT_OWNERS, DOCUMENT_TOPICS, foundationSchema,
+  AGENT_ROLES, canonicalAgentRole, roleFromInput, roleSkillNames, DOCUMENT_OWNERS, DOCUMENT_TOPICS, foundationSchema,
   validateAuthorityMap, validateCapabilityProbe, validateEvidenceReference,
   validateProjectIdentity, validateProjectRelativePath, validateSourceReference,
   type AuthorityMapV1, type CapabilityProbeV1, type ValidationResult,
@@ -248,4 +248,15 @@ test("Scribe canonicalizes both legacy role names without rewriting authority re
     assert.equal(validateAuthorityMap(input).valid, true);
     assert.equal(JSON.stringify(input), before);
   }
+});
+
+test("current labels and prior picker names route to stable IDs without changing stored records",()=>{
+  for(const [role,name] of [["coordinator","Vizier"],["developer","Builder"],["qa","Inquisitor"],["security","Watchman"],["documentation","Archivist"]] as const){
+    assert.equal(roleFromInput(name),role);
+    assert.equal(roleFromInput(name.toLowerCase()),role);
+    assert.equal(roleFromInput(role),role);
+    assert.deepEqual(roleSkillNames(role),[`thoth-${name.toLowerCase()}`,...(role==="coordinator"?["thoth-chief"]:[]),`thoth-${role}`]);
+  }
+  assert.equal(roleFromInput("Chief"),"coordinator");
+  assert.equal(roleFromInput("unrecognized"),"unrecognized");
 });

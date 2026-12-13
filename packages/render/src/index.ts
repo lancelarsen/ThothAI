@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join, dirname } from "node:path";
 import { baselineConfiguration, parseBaselineResolution, writingAssetDigest, type BaselineResolutionV1 } from "../../contracts/src/baseline.js";
 import { assertDefaultInputBounds, DEFAULT_CAPABILITY_IDS, defaultBaselineConfiguration, defaultProcedure, parseDefaultBaselineResolution, procedureSourceDigest, type BaselineResolutionV2 } from "../../contracts/src/default-baseline.js";
-import { AGENT_ROLES, canonicalAgentRole, roleSkillNames, type AgentRole, validateProjectRelativePath } from "../../contracts/src/index.js";
+import { AGENT_ROLES, ROLE_ALIASES, ROLE_ALIAS_SKILLS, canonicalAgentRole, roleSkillNames, type AgentRole, validateProjectRelativePath } from "../../contracts/src/index.js";
 import { canonicalJson, contentOf, digestRecord, validateReconciliationRequest, type FileContent, type ReconciliationRequest } from "../../contracts/src/reconciliation.js";
 import { validateInstallationState } from "../../contracts/src/installation.js";
 import { parseHelperPin } from "../../contracts/src/helper-pin.js";
@@ -18,6 +18,7 @@ export const OPTIONAL_WRITING_ASSET_PATHS = ["skills/thoth-humanize/SKILL.md","s
 const DEFAULT_COMPANION_PATHS = ["skills/thoth-goal/references/systematic-debugging.md","skills/thoth-discover/references/source-backed-research.md"];
 const LEGACY_CANONICAL_ASSET_PATHS = [...skillFiles.map(path=>`skills/${path}`).filter(path=>!DEFAULT_COMPANION_PATHS.includes(path)),...AGENT_ROLES.map(role=>`agents/${role}/ROLE.md`)];
 const PRE_ROLE_CANONICAL_ASSET_PATHS = [...LEGACY_CANONICAL_ASSET_PATHS,...DEFAULT_COMPANION_PATHS,...OPTIONAL_WRITING_ASSET_PATHS];
+export const ROLE_ALIAS_ASSET_PATHS = ROLE_ALIAS_SKILLS.flatMap(name=>[`skills/${name}/SKILL.md`,`skills/${name}/agents/openai.yaml`]);
 export const ROLE_SKILL_ASSET_PATHS = AGENT_ROLES.flatMap(roleSkillAssets);
 export const ROLE_SHARED_ASSET_PATHS = ['skills/thoth/references/role-routing.md',...AGENT_ROLES.map(role=>`skills/thoth/references/roles/${role}.md`)];
 export const ROLE_ENTRYPOINT_ASSET_PATHS = [...ROLE_SKILL_ASSET_PATHS,...ROLE_SHARED_ASSET_PATHS];
@@ -50,7 +51,7 @@ export interface CodexRenderResult {
   artifacts:RenderedArtifact[];routing:PreviewArtifact|null;issues:string[];limitations:string[];applied:false;
 }
 const manifestPath=".thoth/render-manifest.json";
-const labels:Record<AgentRole,string>={coordinator:"Chief",architect:"Architect",designer:"Designer",developer:"Developer",builder:"Developer",qa:"QA",documentation:"Documentation",scribe:"Scribe",scrive:"Scribe",historian:"Scribe",researcher:"Researcher",security:"Security",gatekeeper:"Gatekeeper",sage:"Sage"};
+const previousLabels:Record<AgentRole,string>={coordinator:"Chief",architect:"Architect",designer:"Designer",developer:"Developer",builder:"Developer",qa:"QA",documentation:"Documentation",scribe:"Scribe",scrive:"Scribe",historian:"Scribe",researcher:"Researcher",security:"Security",gatekeeper:"Gatekeeper",sage:"Sage"};
 const nativeName=(role:AgentRole):string=>role==="coordinator"?"chief":role==="researcher"?"research":role;
 function providerConfiguration(provider:SetupProvider|null){
   if(provider===null)return null;
@@ -84,7 +85,11 @@ function bundle(input:unknown):CanonicalBundle {
   // inventing an eleventh charter or alias under their retained digest.
   const sage=seen.has("agents/sage/ROLE.md");
   const roles=AGENT_ROLES.filter(role=>sage||role!=="sage");
-  const entrypoints=ROLE_ENTRYPOINT_ASSET_PATHS.filter(path=>sage||!path.includes("/thoth-chief/")&&!path.includes("/thoth-sage/")&&!path.endsWith("/roles/sage.md"));
+  const aliases=ROLE_ALIAS_ASSET_PATHS.filter(path=>seen.has(path)).length;
+  check(aliases===0||aliases===ROLE_ALIAS_ASSET_PATHS.length&&sage,"Role alias closure is incomplete.");
+  const entrypoints=ROLE_ENTRYPOINT_ASSET_PATHS.filter(path=>
+    (aliases>0||!ROLE_ALIAS_ASSET_PATHS.includes(path))&&
+    (sage||!path.includes("/thoth-chief/")&&!path.includes("/thoth-sage/")&&!path.endsWith("/roles/sage.md")));
   check(LEGACY_CANONICAL_ASSET_PATHS.every(path=>seen.has(path)||!sage&&path==="agents/sage/ROLE.md"),"Canonical core asset set is incomplete.");
   const commandAssets=COMMAND_ASSET_PATHS.filter(path=>seen.has(path)).length;
   check(commandAssets===0||commandAssets===COMMAND_ASSET_PATHS.length,"Command list asset closure is incomplete.");
@@ -177,8 +182,10 @@ export function renderCodexAssets(input:unknown,canonical:unknown,helperPin?:unk
   const selectedCanonical=[...new Set(selected.map(canonicalAgentRole))];
   const roleEntrypoints=source.files.some(file=>file.path===ROLE_SHARED_ASSET_PATHS[0]);
   const byPath=new Map(source.files.map(file=>[file.path,file.content]));
+  const aliases=byPath.has(ROLE_ALIAS_ASSET_PATHS[0]!);
+  const labels=aliases?{...previousLabels,...ROLE_ALIASES,builder:ROLE_ALIASES.developer}:previousLabels;
   if(roleEntrypoints&&request.host.conflictingSkillNames.some(name=>selectedCanonical.some(role=>roleSkillNames(role).includes(name)&&byPath.has(`skills/${name}/SKILL.md`))))issues.push("A selected role skill name conflicts with an existing catalog entry.");
-  if(h.nativeRoles&&request.host.conflictingRoleNames.some(name=>selected.map(nativeName).includes(name)))issues.push("A selected native role name conflicts with an existing role.");
+  if(h.nativeRoles&&request.host.conflictingRoleNames.some(name=>(roleEntrypoints?selectedCanonical:selected).map(nativeName).includes(name)))issues.push("A selected native role name conflicts with an existing role.");
   const artifacts:RenderedArtifact[]=[];
   const add=(path:string,ownership:RenderedArtifact["ownership"],kind:RenderedArtifact["kind"],content:FileContent,origin:string|null)=>{
     check(validateProjectRelativePath(path).valid,"Generated path is invalid.");checkContent(path,content);
@@ -218,20 +225,21 @@ export function renderCodexAssets(input:unknown,canonical:unknown,helperPin?:unk
   }
   for(const path of needed)if(!docs.has(path))issues.push(`Project-specific document content is missing: ${path}`);
   const authorityPaths=proposal.authorities.filter(a=>a.choice==="reuse"||a.choice==="create").map(a=>`${a.topic}: ${JSON.stringify(a.path)}`);
-  const routingBody=["## Thoth Coordination","","Start the first authored progress message, including the message before source inspection or tool calls, with the actual active role in brackets and write in first person. Use [Chief] for primary intake or the assigned role for an already delegated specialist.",
+  const routingBody=["## Thoth Coordination","",`Start the first authored progress message, including the message before source inspection or tool calls, with the actual active role in brackets and write in first person. Use [${labels.coordinator}] for primary intake or the assigned role for an already delegated specialist.`,
+    ...(aliases?["Use Vizier, Builder, Inquisitor, Watchman and Archivist as display names. Their stored role IDs are coordinator, developer, qa, security and documentation respectively. Use those IDs for charter paths. Preserve historical attribution and selected roles."]:[]),
     "Use the project-local thoth skill for setup and workflow routing. Preserve current user direction and existing project authorities.",
     ...(roleEntrypoints && selectedCanonical.includes("sage") && byPath.has("skills/thoth-sage/scripts/sage.py") ? [
-      "Chief follows .agents/skills/thoth-goal/references/coordination.md#automatic-sage-checkpoints on ordinary work. When local measurement is authorized, use the verified Sage helper. Use one bare python -I command per call with the literal absolute sage.py path. Never pipe, chain, redirect, filter output or use variables. Run status first. Respect automation off, opt-outs and permission denials. Keep contribution permissions unchanged.",
-      "Record each observed failure (including a reproduced failing baseline) immediately with checkpoint --trigger failure --correct 0. Also checkpoint user corrections (not ordinary code repairs), repeats, approvals, instruction and model changes, milestones and releases. Before closing meaningful work, Chief records one checkpoint --trigger task per substantive role, including Chief. Supply --id, --role, --model (or unknown), --task and --evidence each time. Use short opaque identifiers only, no paths or prose. Include --correct 1 or 0 when tests establish the outcome. Omit unknown scores. Keep routine success quiet and report uncovered checks.",
+      `${labels.coordinator} follows .agents/skills/thoth-goal/references/coordination.md#automatic-sage-checkpoints on ordinary work. When local measurement is authorized, use the verified Sage helper. Use one bare python -I command per call with the literal absolute sage.py path. Never pipe, chain, redirect, filter output or use variables. Run status first. Respect automation off, opt-outs and permission denials. Keep contribution permissions unchanged.`,
+      `Record each observed failure (including a reproduced failing baseline) immediately with checkpoint --trigger failure --correct 0. Also checkpoint user corrections (not ordinary code repairs), repeats, approvals, instruction and model changes, milestones and releases. Before closing meaningful work, ${labels.coordinator} records one checkpoint --trigger task per substantive role, including ${labels.coordinator}. Supply --id, --role, --model (or unknown), --task and --evidence each time. Use short opaque identifiers only, no paths or prose. Include --correct 1 or 0 when tests establish the outcome. Omit unknown scores. Keep routine success quiet and report uncovered checks.`,
     ] : []),
     "Read .thoth/render-manifest.json for authority, role, provider, and workflow mappings. Honor existing workflow owners and avoid competing automatic triggers. Load only relevant role charters and guides.",
     "Native planning and goals stay under the host's lifecycle. Discover missing context before planning. Invoke only skills that actually exist; report unavailable workflows.",
-    "For each participating specialist, require an initial update and a result or blocker in first person under its actual [Role] label, including uppercase [QA]. Longer assignments also report meaningful milestones; do not dispatch unnecessary roles merely to produce messages.",
-    "Chief must promptly relay actual received specialist updates into the main conversation under the specialist's label, preserving first-person perspective and meaning, before its own synthesis. Activity banners, tool output, child-only messages, and Chief assignment summaries do not satisfy this requirement.",
+    `For each participating specialist, require an initial update and a result or blocker in first person under its actual [Role] label, ${aliases?"including [Inquisitor] for QA":"including uppercase [QA]"}. Longer assignments also report meaningful milestones; do not dispatch unnecessary roles merely to produce messages.`,
+    `${labels.coordinator} must promptly relay actual received specialist updates into the main conversation under the specialist's label, preserving first-person perspective and meaning, before its own synthesis. Activity banners, tool output, child-only messages, and ${labels.coordinator} assignment summaries do not satisfy this requirement.`,
     "Before completion, check that every participating specialist has a visible start update and result or blocker in the main conversation, and that actual recordings have verified-content notices and file links where available. Report missing updates honestly; never invent a message, result, or specialist attribution. Identify a primary-agent role pass as a role pass, not independent agent work.",
     "After an authorized Markdown rule, decision, or lesson write succeeds and its saved content is checked, the writing role reports in first person what it recorded and provides a clickable Markdown file link; in Codex desktop, use an absolute file target with an optional line number. Relay specialist recording reports into the main conversation. Distinguish proposed, unsaved, failed, or partially saved writes from verified saved changes; do not write merely to produce an update, and this reporting rule grants no new write authority.",
     "Read .agents/skills/thoth-goal/references/coordination.md#visible-coordination before dispatch for the reporting and relay procedure. These project-scoped instructions ship through Thoth install and update; they do not change global instructions or guarantee host message delivery.",
-    "Attribute Chief summaries of another agent's work to that agent. Preserve project learning and retained history; no background capture is implied.",
+    `Attribute ${labels.coordinator} summaries of another agent's work to that agent. Preserve project learning and retained history; no background capture is implied.`,
     "","Project authority routes:",...authorityPaths.map(line=>`- ${line}`),...(baseline?.selection?["",`For project prose, use ${baseline.selection.kind==="packaged"?"the project-local thoth-humanize skill":`the reviewed writing provider ${JSON.stringify(baseline.selection.providerId)} (${JSON.stringify(baseline.selection.source.name)}); locate and verify its current catalog source against the manifest hashes`}. Preserve current project writing rules and exact requested text. Provider installation/catalog observations do not establish exercised behavior.`]:[])].join("\n");
   const defaultRoutes=defaultBaseline?.status==="resolved"?["","Default capability routes (load only when applicable):",...DEFAULT_CAPABILITY_IDS.map(id=>defaultBaseline.capabilities.find(item=>item.capabilityId===id)!).map(item=>{
     const selection=item.selection!;
@@ -240,7 +248,7 @@ export function renderCodexAssets(input:unknown,canonical:unknown,helperPin?:unk
       :`- ${item.capabilityId}: use reviewed provider ${JSON.stringify(selection.providerId)} (${JSON.stringify(selection.source.name)}); verify its current catalog source and manifest resource hashes before use.`;
   }),"Configured procedures do not prove task tools are available or behavior was exercised. Follow current project rules and report missing prerequisites."]:[];
   const delegatedRoutes=delegated?[
-    "","Delegated specialist coordination is required for relevant specialist work. The Chief may coordinate and the Developer may perform primary implementation directly; do not create unnecessary child agents.",
+    "",`Delegated specialist coordination is required for relevant specialist work. The ${labels.coordinator} may coordinate and the ${labels.developer} may perform primary implementation directly; do not create unnecessary child agents.`,
     "For each specialist assignment, follow the professional development procedure in .agents/skills/thoth-goal/references/coordination.md. Read the selected .thoth/agents/<role>/ROLE.md and applicable project authorities, then supply their relevant instructions, bounded task, owned paths, and expected evidence to a separate child agent using the host's actual delegation facility. Custom .codex/agents wrappers are not required.",
     "Report actual child identities, specialist updates, and observed results. A role label or a sequential role pass is not evidence of separate-agent work. If delegation is unavailable or unverified for a required assignment, report the gap and stop dependent work; do not silently substitute a role pass.",
     "The configured delegation policy and supplied host-delegation assessment do not prove that any specialist was dispatched or exercised. Verify the current host capability at use and preserve actual execution evidence.",

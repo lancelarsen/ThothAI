@@ -1,4 +1,4 @@
 interface:
-  display_name: "Thoth Role Chief"
-  short_description: "Coordinate scope, specialists, and next steps"
+  display_name: "Thoth Role Vizier (Chief Alias)"
+  short_description: "Use the Chief alias for Vizier"
   default_prompt: "Use $thoth-chief to help with this request."

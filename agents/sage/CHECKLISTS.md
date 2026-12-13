@@ -10,4 +10,4 @@
 
 - Inspect first-pass outcomes, rework, corrections, elapsed time and measured tokens.
 - Check for stale or conflicting guidance and seek a counterexample.
-- Request independent verification. Keep personal material local and transfer only an authorized generalized candidate. Preserve Chief's decision and follow-up owner.
+- Request independent verification. Keep personal material local and transfer only an authorized generalized candidate. Preserve Vizier's decision and follow-up owner.

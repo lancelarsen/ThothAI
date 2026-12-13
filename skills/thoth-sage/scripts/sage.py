@@ -12,6 +12,10 @@ import stat
 import sys
 
 ROLES = 'chief architect designer developer documentation gatekeeper qa researcher scribe security sage'.split()
+# Keys are journal and proposal identities. Only CLI input and display labels change.
+TITLES = dict(zip(ROLES, 'Vizier Architect Designer Builder Archivist Gatekeeper Inquisitor Researcher Scribe Watchman Sage'.split(), strict=True))
+ALIASES = {title.lower():key for key,title in TITLES.items()}
+ALIASES.update({key:key for key in ROLES}, coordinator='chief')
 MODES = ('isolated', 'suggest', 'private', 'manual')
 LEVELS = ('unrecorded', 'recorded', 'recalled', 'applied', 'validated', 'adapted')
 TRIGGERS = ('task', 'correction', 'approval', 'failure', 'repeat', 'instructions', 'milestone', 'model', 'release')
@@ -108,7 +112,7 @@ def report(rows, window):
             delta[key]=round(b['mean']-a['mean'],3)
             if (b['mean']-a['mean'])*(1 if key in ('first_pass','correct') else -1) < 0:
                 flags.append(key)
-        result.append(dict(role=role, model=model, task=task, previous=before, current=after,
+        result.append(dict(role=role, roleLabel=TITLES[role], model=model, task=task, previous=before, current=after,
                            investigate=flags, comparable=bool(metrics), comparable_metrics=metrics, delta=delta))
     return result
 
@@ -152,6 +156,8 @@ def measured(row):
 def notify(db, project, alerts, kind, identity, **detail):
     # A repeat sweep can still report an open concern without sending a second notification.
     if db.execute('INSERT OR IGNORE INTO notices VALUES(?,?)',(project,digest([kind,identity]))).rowcount:
+        if 'role' in detail:
+            detail['roleLabel']=TITLES[detail['role']]
         alerts.append(dict(kind=kind,**detail))
 
 
@@ -242,6 +248,7 @@ def charter_health(db,project,alerts):
             break
         else:
             results[role]={'status':'not-found'}
+        results[role]['roleLabel']=TITLES[role]
     return results
 
 
@@ -263,7 +270,7 @@ def sweep(db,project,periods,rows,alerts,active=False):
     for group in groups:
         if group['investigate']:
             issue={k:group[k] for k in ('role','model','task','investigate','delta')}
-            regressions.append(issue)
+            regressions.append(dict(issue,roleLabel=group['roleLabel']))
             notify(db,project,alerts,'regression',issue,**issue)
     health_report=charter_health(db,project,alerts)
     recent=collections.Counter()
@@ -278,7 +285,7 @@ def sweep(db,project,periods,rows,alerts,active=False):
             benchmarks.add((row['model'],row.get('release')))
     actions=[]
     if regressions or any(recent[k] for k in ('failure','repeat','missed','correction')):
-        actions.append('Ask QA to check flagged outcomes against their evidence and test a correction.')
+        actions.append('Ask the Inquisitor to check flagged outcomes against their evidence and test a correction.')
     if any(v.get('possible_conflicts') or v.get('repeated') or v['status']=='unavailable' for v in health_report.values()):
         actions.append('Review the affected charters with their owners before editing instructions.')
     if benchmarks or 'monthly' in periods:
@@ -355,6 +362,7 @@ def action(db, project, args):
         return dict(result,alerts=alerts,attention=attention(db,project,mode,main,alerts))
     if op == 'health':
         info = health(args.paths)
+        info['roleLabel']=TITLES[args.role]
         previous = one('SELECT data FROM snapshots WHERE project=? AND role=? ORDER BY rowid DESC LIMIT 1',project,args.role)
         info['previous_words'] = json.loads(previous) if previous else None
         if args.save:
@@ -449,16 +457,16 @@ def action(db, project, args):
         db.execute('INSERT OR IGNORE INTO proposals VALUES(?,?)',(key,encode(item)))
         return {'imported':key}
     if op=='review':
-        return [dict(id=k,proposal=json.loads(body),projects=one('SELECT count(*) FROM votes WHERE id=?',k),
+        return [dict(id=k,proposal=item,roleLabel=TITLES[item['role']],projects=one('SELECT count(*) FROM votes WHERE id=?',k),
                      history=[dict(at=t,state=s,evidence=e) for t,s,e in db.execute('SELECT at,state,evidence FROM decisions WHERE id=? ORDER BY rowid',(k,))],
                      state=one('SELECT state FROM decisions WHERE id=? ORDER BY rowid DESC LIMIT 1',k) or 'inbox')
-                for k,body in db.execute('SELECT id,data FROM proposals ORDER BY rowid')]
+                for k,body in db.execute('SELECT id,data FROM proposals ORDER BY rowid') for item in [json.loads(body)]]
     if op=='decide':
         check(one('SELECT 1 FROM proposals WHERE id=?',args.id),'Unknown candidate')
         current=one('SELECT state FROM decisions WHERE id=? ORDER BY rowid DESC LIMIT 1',args.id) or 'inbox'
         check(args.state in NEXT.get(current,()),'Invalid review transition')
         if args.state in ('accepted','published','superseded'):
-            check(args.chief and args.qa and args.chief!=args.qa, 'Separate Chief and QA references required')
+            check(args.chief and args.qa and args.chief!=args.qa, 'Separate Vizier and Inquisitor references required')
         db.execute('INSERT INTO decisions VALUES(?,?,?,?)',(args.id,now(),args.state,encode(vars(args))))
         return {'state':args.state,'external_actions':False}
     raise ValueError('Unknown command')
@@ -551,7 +559,7 @@ def follow_up(rows):
 
 def performance(role,title,rows,info):
     tasks=[r for r in rows if measured(r)]
-    lines=[f'# {title} Performance','',
+    lines=[f'# {title} Performance','', 'Order of Thoth','',
            'Sage regenerates this report. Keep working notes in [Memory](MEMORY.md).','',
            f'Measured tasks with known models total {len(tasks)}. Personal observations are excluded.',
            '', '## Instruction Health','']
@@ -602,7 +610,7 @@ def performance(role,title,rows,info):
                 direction='unchanged' if not change else 'worse' if metric in result['investigate'] else 'better'
                 lines.append(f"- {labels[metric]} mean went from {previous:g} to {current:g} ({direction}).")
             if result['investigate']:
-                lines.append('Review the weaker metrics with QA. Test one change while holding the task and model constant.')
+                lines.append('Review the weaker metrics with the Inquisitor. Test one change while holding the task and model constant.')
             lines.extend(['',f'Reassess against the current five at task {completed+5} in this group.'])
         lines.append('')
     if len(groups)>20:
@@ -635,7 +643,7 @@ def profiles(root,main):
 def write_profiles(local,selected,rows):
     agents=local/'agents'
     for role,(folder,source,info) in selected.items():
-        title='QA' if role=='qa' else role.title()
+        title=TITLES[role]
         directory=agents/folder
         for path in (agents,directory,directory/'LESSONS'):
             path.mkdir(mode=0o700,exist_ok=True)
@@ -729,7 +737,11 @@ def refresh(db,project,root):
 
 
 def main():
-    parser=argparse.ArgumentParser(allow_abbrev=False)
+    parser=argparse.ArgumentParser(description='Order of Thoth | Sage',allow_abbrev=False)
+    def role_option(command,required=False):
+        command.add_argument('--role',required=required,type=str.lower,choices=ALIASES,
+                             metavar='{'+','.join(name.lower() for name in TITLES.values())+'}',
+                             help='Current titles and legacy role identifiers are accepted.')
     sub=parser.add_subparsers(dest='command',required=True)
     for op in ('status','register-main','review','refresh-status'):
         sub.add_parser(op)
@@ -742,7 +754,7 @@ def main():
         p=sub.add_parser(op,allow_abbrev=False)
         for field in ('id','model','task','evidence'):
             p.add_argument('--'+field,required=True,type=bounded)
-        p.add_argument('--role',choices=ROLES,required=True)
+        role_option(p,required=True)
         p.add_argument('--scope',choices=['task','project','personal','universal'],default='project')
         p.add_argument('--level',choices=LEVELS)
         p.add_argument('--lesson',type=bounded)
@@ -759,11 +771,11 @@ def main():
                     p.add_argument('--'+key,choices=choices)
     for op in ('report','history','benchmark'):
         p=sub.add_parser(op)
-        p.add_argument('--role',choices=ROLES)
+        role_option(p)
         p.add_argument('--lesson',type=bounded)
         p.add_argument('--window',type=int,default=5)
     p=sub.add_parser('health')
-    p.add_argument('--role',choices=ROLES,required=True)
+    role_option(p,required=True)
     p.add_argument('--save',action='store_true')
     p.add_argument('paths',nargs='+')
     for op in ('collect','contribute','export'):
@@ -779,9 +791,11 @@ def main():
     p.add_argument('id')
     p.add_argument('state',choices=sorted({s for seq in NEXT.values() for s in seq}))
     p.add_argument('--evidence',required=True,type=bounded)
-    p.add_argument('--chief',type=bounded)
-    p.add_argument('--qa',type=bounded)
+    p.add_argument('--vizier','--chief',dest='chief',type=bounded)
+    p.add_argument('--inquisitor','--qa',dest='qa',type=bounded)
     args=parser.parse_args()
+    if getattr(args,'role',None):
+        args.role=ALIASES[args.role]
     root=Path.cwd().resolve()
     check(root!=Path.home().resolve(),'Need a project directory')
     identity=root.stat()

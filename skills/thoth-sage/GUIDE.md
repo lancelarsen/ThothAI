@@ -1,6 +1,6 @@
 # Sage Guide
 
-Sage coaches all eleven specialists, including Sage. Use a local role pass for routine assessment. Ask QA to verify conclusions and Chief to decide changes. Scribe preserves decision history. Never let an assessment change policy, erase a lesson or publish anything on its own.
+Sage coaches all eleven specialists, including Sage. Use a local role pass for routine assessment. Ask Inquisitor to verify conclusions and Vizier to decide changes. Scribe preserves decision history. Never let an assessment change policy, erase a lesson or publish anything on its own.
 
 ## Start With a Question
 
@@ -36,7 +36,7 @@ Use `--missed 1` for a verified missed learning opportunity and `--missed 0` for
 
 ### Follow Up When Due
 
-Check `recorded` against the event ID. Inspect `signals`, `comparison`, due `sweeps`, `summary`, `routing`, `alerts` and outstanding `attention` when present. In registered Main, run `review` for new inbox items and check the current state before acting. A flag prompts investigation. Use QA to verify a claimed regression or improvement. Keep normal success, replay and unchanged warnings quiet. Surface a new actionable issue once with its owner, supporting evidence and proposed next step. Retain unresolved items for follow-up.
+Check `recorded` against the event ID. Inspect `signals`, `comparison`, due `sweeps`, `summary`, `routing`, `alerts` and outstanding `attention` when present. In registered Main, run `review` for new inbox items and check the current state before acting. A flag prompts investigation. Use Inquisitor to verify a claimed regression or improvement. Keep normal success, replay and unchanged warnings quiet. Surface a new actionable issue once with its owner, supporting evidence and proposed next step. Retain unresolved items for follow-up.
 
 - **Every ten comparable outcomes.** Compare the preceding five completed observations with the latest five for the same role, model and task category. Each compared metric requires both complete windows. Exclude unknown models, intermediate events and tasks without comparable measurements. Check the underlying sample before drawing conclusions.
 - **Weekly.** At the next eligible checkpoint, review recent work, repeat mistakes, missed lessons, missing checks and open feedback. Confirm the prior change helped its intended owner.
@@ -49,7 +49,7 @@ For a validated or adapted universal lesson, include `--scope universal` and all
 
 ## Evaluate Outcomes
 
-For `$thoth-sage report`, `health` or `benchmark`, check the existing authorization to use the local journal. Use role names in lowercase including `chief` for new observations. Keep existing coordinator records unchanged. Save authoritative lessons with Thoth Learn. The journal holds observations about those lessons, never a second policy copy.
+For `$thoth-sage report`, `health` or `benchmark`, check the existing authorization to use the local journal. Use lowercase Order names such as `vizier` for new observations. Existing names work too. The journal keeps its original keys, including `chief` for Vizier. Use `roleLabel` for display. Keep existing coordinator records unchanged. Save authoritative lessons with Thoth Learn. The journal holds observations about those lessons, never a second policy copy.
 
 ```text
 python -I sage.py status
@@ -86,7 +86,7 @@ Only the owner designates the trusted main checkout. Run `register-main` once th
 
 Use `decide ID STATE --evidence REFERENCE` to record inbox to review, review to experiment, experiment to review or accepted, or rejection before acceptance. Accepted proposals can become published or superseded. Published proposals can be superseded. Acceptance, publication and supersession require separate `--qa REFERENCE` and `--chief REFERENCE` from actual reviews. These are references to check, not signatures. Keep failed experiments. Record release pins only after independent verification. No command edits a charter or publishes a release.
 
-Chief assigns the approved change to the domain owner. Prefer a regression test or helper fix for deterministic mistakes. Consolidate shared rules, keep uncommon details in references and remove obsolete advice only after comparison. Follow the project's reviewed release and update policy. Test clean installation and reviewed upgrades against preserved local decisions. Verify the published channel and compare subsequent work. Assess Sage by improvements that survive these checks and by recommendations it should have declined.
+Vizier assigns the approved change to the domain owner. Prefer a regression test or helper fix for deterministic mistakes. Consolidate shared rules, keep uncommon details in references and remove obsolete advice only after comparison. Follow the project's reviewed release and update policy. Test clean installation and reviewed upgrades against preserved local decisions. Verify the published channel and compare subsequent work. Assess Sage by improvements that survive these checks and by recommendations it should have declined.
 
 ## Professional Development
 
@@ -98,6 +98,6 @@ The shared guides live next to ROLE.md. Use the existing project learning workfl
 
 ## Local Project Status
 
-Open `.thoth/local/status.json` for the installed project version, weekly and monthly review dates, task outcomes since the latest review and pending local suggestions. The update time and success flag describe the last shared default-channel attempt, including failures. Times are UTC. A null value means no verified value is available. Tasks count Chief completions. Specialist outcomes are counted separately. Both exclude manual records and personal observations.
+Open `.thoth/local/status.json` for the installed project version, weekly and monthly review dates, task outcomes since the latest review and pending local suggestions. The update time and success flag describe the last shared default-channel attempt, including failures. Times are UTC. A null value means no verified value is available. Tasks count Vizier completions. Specialist outcomes are counted separately. Both exclude manual records and personal observations.
 
 Setup, writable Thoth checks and local Sage changes refresh this ignored view. A scheduled review of other projects updates the journal. Each checkout catches up on its next writable use. Disabled automation leaves the file untouched. The journal and installation records remain authoritative. Keep this file local and out of Git.

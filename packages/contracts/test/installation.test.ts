@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { contentOf, MAX_ARTIFACT_BYTES } from "../src/reconciliation.js";
+import { contentOf, MAX_ARTIFACT_BYTES, MAX_PREVIEW_ARTIFACTS } from "../src/reconciliation.js";
 import { digestInstallationState, validateInstallationState, type InstallationStateV1, type InstallationStateV2 } from "../src/installation.js";
 
 function state(): InstallationStateV1 {
@@ -133,7 +133,7 @@ test("installation rejects sparse or extended artifact arrays and excessive arti
   assert.equal(validateInstallationState(sparse).valid, false);
   const extended = state(); Object.assign(extended.artifacts, {forged:true});
   assert.equal(validateInstallationState(extended).valid, false);
-  const excessive = state(); excessive.artifacts = Array.from({length:151}, (_, i) => ({path:`file-${i}`, ownership:"managed", baseline:null}));
+  const excessive = state(); excessive.artifacts = Array.from({length:MAX_PREVIEW_ARTIFACTS+1}, (_, i) => ({path:`file-${i}`, ownership:"managed", baseline:null}));
   assert.equal(validateInstallationState(excessive).valid, false);
 });
 

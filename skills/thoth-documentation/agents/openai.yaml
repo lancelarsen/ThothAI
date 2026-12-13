@@ -1,4 +1,4 @@
 interface:
-  display_name: "Thoth Role Documentation"
-  short_description: "Maintain clear project guides and references"
+  display_name: "Thoth Role Archivist (Documentation Alias)"
+  short_description: "Use the Documentation alias for Archivist"
   default_prompt: "Use $thoth-documentation to help with this request."

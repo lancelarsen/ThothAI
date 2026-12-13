@@ -1,0 +1,4 @@
+interface:
+  display_name: "Thoth Role Archivist"
+  short_description: "Maintain clear project guides and references"
+  default_prompt: "Use $thoth-archivist to help with this request."

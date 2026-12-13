@@ -1,4 +1,4 @@
-# QA Skills
+# Inquisitor Skills
 
 ## Choose Independent Evidence
 

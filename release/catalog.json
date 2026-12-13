@@ -346,7 +346,7 @@
       "dependencies": [],
       "id": "core",
       "required": true,
-      "version": "2026.1213.2"
+      "version": "2026.1213.3"
     },
     {
       "assets": [
@@ -398,7 +398,7 @@
       ],
       "id": "role.architect",
       "required": false,
-      "version": "2026.1213.2"
+      "version": "2026.1213.3"
     },
     {
       "assets": [
@@ -457,6 +457,20 @@
           "merge": "text",
           "ownership": "managed",
           "source": "skills/thoth-coordinator/SKILL.md"
+        },
+        {
+          "destination": ".agents/skills/thoth-vizier/agents/openai.yaml",
+          "id": "skills/thoth-vizier/agents/openai.yaml",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-vizier/agents/openai.yaml"
+        },
+        {
+          "destination": ".agents/skills/thoth-vizier/SKILL.md",
+          "id": "skills/thoth-vizier/SKILL.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-vizier/SKILL.md"
         }
       ],
       "dependencies": [
@@ -464,7 +478,7 @@
       ],
       "id": "role.coordinator",
       "required": false,
-      "version": "2026.1213.2"
+      "version": "2026.1213.3"
     },
     {
       "assets": [
@@ -516,7 +530,7 @@
       ],
       "id": "role.designer",
       "required": false,
-      "version": "2026.1213.2"
+      "version": "2026.1213.3"
     },
     {
       "assets": [
@@ -549,6 +563,20 @@
           "source": "agents/developer/SKILLS.md"
         },
         {
+          "destination": ".agents/skills/thoth-builder/agents/openai.yaml",
+          "id": "skills/thoth-builder/agents/openai.yaml",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-builder/agents/openai.yaml"
+        },
+        {
+          "destination": ".agents/skills/thoth-builder/SKILL.md",
+          "id": "skills/thoth-builder/SKILL.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-builder/SKILL.md"
+        },
+        {
           "destination": ".agents/skills/thoth-developer/agents/openai.yaml",
           "id": "skills/thoth-developer/agents/openai.yaml",
           "merge": "text",
@@ -568,7 +596,7 @@
       ],
       "id": "role.developer",
       "required": false,
-      "version": "2026.1213.2"
+      "version": "2026.1213.3"
     },
     {
       "assets": [
@@ -601,6 +629,20 @@
           "source": "agents/documentation/SKILLS.md"
         },
         {
+          "destination": ".agents/skills/thoth-archivist/agents/openai.yaml",
+          "id": "skills/thoth-archivist/agents/openai.yaml",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-archivist/agents/openai.yaml"
+        },
+        {
+          "destination": ".agents/skills/thoth-archivist/SKILL.md",
+          "id": "skills/thoth-archivist/SKILL.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-archivist/SKILL.md"
+        },
+        {
           "destination": ".agents/skills/thoth-documentation/agents/openai.yaml",
           "id": "skills/thoth-documentation/agents/openai.yaml",
           "merge": "text",
@@ -620,7 +662,7 @@
       ],
       "id": "role.documentation",
       "required": false,
-      "version": "2026.1213.2"
+      "version": "2026.1213.3"
     },
     {
       "assets": [
@@ -672,7 +714,7 @@
       ],
       "id": "role.gatekeeper",
       "required": false,
-      "version": "2026.1213.2"
+      "version": "2026.1213.3"
     },
     {
       "assets": [
@@ -705,6 +747,20 @@
           "source": "agents/qa/SKILLS.md"
         },
         {
+          "destination": ".agents/skills/thoth-inquisitor/agents/openai.yaml",
+          "id": "skills/thoth-inquisitor/agents/openai.yaml",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-inquisitor/agents/openai.yaml"
+        },
+        {
+          "destination": ".agents/skills/thoth-inquisitor/SKILL.md",
+          "id": "skills/thoth-inquisitor/SKILL.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-inquisitor/SKILL.md"
+        },
+        {
           "destination": ".agents/skills/thoth-qa/agents/openai.yaml",
           "id": "skills/thoth-qa/agents/openai.yaml",
           "merge": "text",
@@ -724,7 +780,7 @@
       ],
       "id": "role.qa",
       "required": false,
-      "version": "2026.1213.2"
+      "version": "2026.1213.3"
     },
     {
       "assets": [
@@ -776,7 +832,7 @@
       ],
       "id": "role.researcher",
       "required": false,
-      "version": "2026.1213.2"
+      "version": "2026.1213.3"
     },
     {
       "assets": [
@@ -842,7 +898,7 @@
       ],
       "id": "role.sage",
       "required": false,
-      "version": "2026.1213.2"
+      "version": "2026.1213.3"
     },
     {
       "assets": [
@@ -894,7 +950,7 @@
       ],
       "id": "role.scribe",
       "required": false,
-      "version": "2026.1213.2"
+      "version": "2026.1213.3"
     },
     {
       "assets": [
@@ -939,6 +995,20 @@
           "merge": "text",
           "ownership": "managed",
           "source": "skills/thoth-security/SKILL.md"
+        },
+        {
+          "destination": ".agents/skills/thoth-watchman/agents/openai.yaml",
+          "id": "skills/thoth-watchman/agents/openai.yaml",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-watchman/agents/openai.yaml"
+        },
+        {
+          "destination": ".agents/skills/thoth-watchman/SKILL.md",
+          "id": "skills/thoth-watchman/SKILL.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-watchman/SKILL.md"
         }
       ],
       "dependencies": [
@@ -946,7 +1016,7 @@
       ],
       "id": "role.security",
       "required": false,
-      "version": "2026.1213.2"
+      "version": "2026.1213.3"
     },
     {
       "assets": [
@@ -970,14 +1040,14 @@
       ],
       "id": "writing",
       "required": false,
-      "version": "2026.1213.2"
+      "version": "2026.1213.3"
     }
   ],
   "recordType": "thoth-release-catalog",
   "release": {
-    "canonicalBundleDigest": "740028374fd894fb244d0fd2b33da95d0d3c793384d369c949600fe27ce7b3c5",
+    "canonicalBundleDigest": "8a9b634f3f079f9d3ce3570d3e92ffea36f447113ac8953fe8bcb289e50804a5",
     "packageName": "thoth-workspace",
-    "version": "2026.1213.2"
+    "version": "2026.1213.3"
   },
   "schemaVersion": 3
 }

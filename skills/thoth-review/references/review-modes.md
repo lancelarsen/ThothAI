@@ -4,27 +4,27 @@ Load the modes relevant to the current change. Existing project authorities and 
 
 | Mode | Owner | Inspect and Demonstrate |
 | --- | --- | --- |
-| Implementation | QA with the implementing owner | Affected behavior, consumers, edge cases, errors, and meaningful tests against the actual change |
+| Implementation | Inquisitor with the implementing owner | Affected behavior, consumers, edge cases, errors, and meaningful tests against the actual change |
 | Architecture, API, and Data | Architect | Governing boundaries, callers, compatibility, migration and data-preservation obligations |
-| Design | Designer and QA | Closest production reference, required components and controls, loading/empty/error states, keyboard behavior, and actual desktop/narrow browser comparison |
-| Verification | QA | Actual test selection/counts, skipped or empty runs, source freshness, command scope, and whether checks demonstrate each criterion |
-| Documentation | Documentation | Affected canonical authorities, working commands, ownership, links, terminology, and consistency with actual behavior |
-| Security | Security | Changed trust and permission boundaries, input/source provenance, secrets, untrusted execution, sensitive data, and evidence supporting the specific security claims |
+| Design | Designer and Inquisitor | Closest production reference, required components and controls, loading/empty/error states, keyboard behavior, and actual desktop/narrow browser comparison |
+| Verification | Inquisitor | Actual test selection/counts, skipped or empty runs, source freshness, command scope, and whether checks demonstrate each criterion |
+| Documentation | Archivist | Affected canonical authorities, working commands, ownership, links, terminology, and consistency with actual behavior |
+| Security | Watchman | Changed trust and permission boundaries, input/source provenance, secrets, untrusted execution, sensitive data, and evidence supporting the specific security claims |
 | Readiness | Gatekeeper | Required findings, final source identity, remaining checks, affected guides/handoff, and the project's existing check-in/release rules |
 
 ## Setup Proposal Review
 
-Check that known intent is reused, conflicting authorities remain explicit, and proposed file operations preserve project-owned work. Review all applicable topics without demanding a new file for every topic. Current role selection must have a current purpose; hypothetical later implementation does not require a Developer binding now.
+Check that known intent is reused, conflicting authorities remain explicit, and proposed file operations preserve project-owned work. Review all applicable topics without demanding a new file for every topic. Current role selection must have a current purpose; hypothetical later implementation does not require a Builder binding now.
 
 For each required capability, inspect the actual selected provider, companion resources, tools, configuration, source identity, and compatibility. A readable skill is only an inspected procedure. An exercised inventory command does not prove proposal execution, a browser, deployment, or transcript capture. Missing prerequisites remain gaps.
 
 A focused host role pass can review setup trust boundaries or reconcile evidence without a separately installed specialist skill. Name its actual procedure and scope. It cannot replace unavailable runtime tests, browser access, release permissions, or raw-history capture. Record the fallback and any limitations, and explicitly reassign workflow ownership when changing providers.
 
-For Security, inspect the actual proposed paths and operations, delegated versus direct input, exclusions, private-history placement, and any command execution. For Gatekeeper, reconcile the source state and all required findings; distinguish a reviewable setup proposal from rendered content, applied installation, and working host activation.
+For Watchman, inspect the actual proposed paths and operations, delegated versus direct input, exclusions, private-history placement, and any command execution. For Gatekeeper, reconcile the source state and all required findings; distinguish a reviewable setup proposal from rendered content, applied installation, and working host activation.
 
 ## Project Guidance Review
 
-Use this review during an ordinary Thoth Doctor request and before completing install or update. Documentation reviews navigation and consistency; relevant domain owners resolve technical meaning; Chief integrates the result. Honor the project's actual delegation policy. This is an agent review of current evidence, separate from helper checks of installed bytes or Markdown structure.
+Use this review during an ordinary Thoth Doctor request and before completing install or update. Archivist reviews navigation and consistency; relevant domain owners resolve technical meaning; Vizier integrates the result. Honor the project's actual delegation policy. This is an agent review of current evidence, separate from helper checks of installed bytes or Markdown structure.
 
 1. Resolve the authority map from verified installation evidence when available. Inspect every mapped guide for purpose, accountable owner, applicability, read and update triggers, and unresolved decisions. Existing equivalent documents remain authoritative; do not require fifteen new filenames. Mark absent, unreadable, intentionally removed, inapplicable, and unreviewed topics separately. If private installation evidence is unavailable, label the map as an observed project declaration rather than verified ownership.
 2. Check local links and heading anchors, routing targets, and declared commands against current package scripts, build configuration, or other owning sources. A command that exists has not necessarily been exercised. Inspect unfamiliar commands before running them; document diagnosis does not authorize dependency installation, application execution, or deployment. Record unsupported syntax and inaccessible targets as coverage limits.

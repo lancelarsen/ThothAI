@@ -6,6 +6,47 @@ Give Codex the project knowledge, specialist skills, persistent memory, and trac
 
 Our goal is to bring that support to **any project, existing or new**, wherever Codex runs with the permissions it needs. Windows setup has been verified in the supported profile. Mac and Linux source is published, with native verification and adoption by the pinned installer still pending. See [platform support](docs/platform-support.md).
 
+## 𓅝 The Order of Thoth
+
+Thoth gives each specialist a responsibility, a memory and a way to learn from the work. The Vizier brings in the specialists a task needs. You can also ask a specialist directly.
+
+| Current Name | New Name | Responsibility |
+|---|---|---|
+| Chief | 👑 **Vizier** | Leadership and coordination |
+| Architect | 📐 **Architect** | Architecture and technical strategy |
+| Researcher | 🔎 **Researcher** | Research and discovery |
+| Designer | 🎨 **Designer** | Design and user experience |
+| Developer | 🔨 **Builder** | Development and implementation |
+| QA | 🔍 **Inquisitor** | Quality assurance and testing |
+| Security | 🛡️ **Watchman** | Security and protection |
+| Documentation | 📜 **Archivist** | Documentation and reference materials |
+| Gatekeeper | 🗝️ **Gatekeeper** | Release readiness and standards |
+| Scribe | 🪶 **Scribe** | Memory, decisions and project history |
+| Sage | 🦉 **Sage** | Professional development and collective wisdom |
+
+### Three Questions Before Release
+
+- **Inquisitor** — What could be wrong?
+- **Watchman** — What could be exploited?
+- **Gatekeeper** — Are we ready to proceed?
+
+### Four Questions About Knowledge
+
+- **Researcher** — What can we discover?
+- **Archivist** — What should we document?
+- **Scribe** — What should we remember?
+- **Sage** — What can we learn and improve?
+
+### Ask a Specialist
+
+Try `$thoth-inquisitor What could break if we ship this change?` or `$thoth-builder Fix the issue and show me how you verified it.` See [all commands](skills/thoth/references/commands.md) for the full team. Codex supplies the delegation tools and permissions. Thoth distinguishes an independent review from one agent working through multiple roles.
+
+### Keep Your Team's History
+
+Run `$thoth update` in an existing project. The five new names share the [same records as their earlier commands](skills/thoth/references/role-routing.md#the-order-of-thoth). For example, `$thoth-developer` and `$thoth-builder` use the same project lessons and Sage history. Old names in earlier decisions stay intact. Leave the existing folders in place.
+
+Each role has its own charter, guidance, checklists and skill references. With Sage enabled, [professional development](skills/thoth-sage/GUIDE.md#professional-development) gives each specialist a practice for the next task and tracks results over time. Project notes and reports stay local. Only reviewed, generalized lessons can become shared guidance.
+
 ## Start With One Command
 
 First, install Thoth once. Open Codex and paste this request into a chat:
@@ -50,26 +91,6 @@ The main `thoth` skill routes requests to eight focused workflows. Together they
 
 Type `$thoth` in the Codex composer to browse the scrollable skill picker. Select **Thoth Commands** or send `$thoth help` to see the full list, including all eleven roles and the Humanize writing utility. [Thoth Commands and Roles](skills/thoth/references/commands.md)
 
-## Bring in the Right Specialists
-
-Eleven role charters give work clear responsibilities. Thoth selects relevant roles for the task; Codex supplies the actual delegation tools and permissions.
-
-| Role | Responsibility |
-| --- | --- |
-| [Sage](skills/thoth-sage/GUIDE.md) | Evaluate outcomes and recommend improvements across authorized projects |
-| Chief | Keep the objective, assignments, and integration aligned |
-| Architect | Define structural boundaries and technical decisions |
-| Designer | Shape the experience and interaction patterns |
-| Developer | Implement and verify the change |
-| QA | Assess behavior, regressions, and acceptance evidence |
-| Security | Review trust boundaries and security risks |
-| Documentation | Keep project guidance clear and current |
-| Researcher | Investigate uncertainties and relevant capabilities |
-| Scribe | Preserve decisions, rationale, and reusable lessons |
-| Gatekeeper | Assess readiness, operations, recovery, and release conditions |
-
-Progress identifies who is speaking. Independent specialists and sequential role passes are reported distinctly. A role charter alone does not establish that a separate agent ran.
-
 ## Remember and Adapt
 
 Say `Remember this decision` to ask Scribe to save a scoped decision and its known rationale. In a later chat, ask why the decision was made. Supported recall can retrieve the saved record, its sources, and whether it remains current.
@@ -101,6 +122,6 @@ User-level skill refresh affects the entrypoints available to your other project
 
 ## Automatic Sage Reviews
 
-When a project selects Sage and permits local measurements, Chief uses [automatic checkpoints](skills/thoth-goal/references/coordination.md#automatic-sage-checkpoints) during ordinary work. Sage checks trends after ten comparable measured outcomes, handles due weekly and monthly reviews on the next checkpoint and flags changes for investigation. A scheduled host can also request these reviews. The installer does not create background tasks. A host that skips the instructions can miss an observation.
+When a project selects Sage and permits local measurements, Vizier uses [automatic checkpoints](skills/thoth-goal/references/coordination.md#automatic-sage-checkpoints) during ordinary work. Sage checks trends after ten comparable measured outcomes, handles due weekly and monthly reviews on the next checkpoint and flags changes for investigation. A scheduled host can also request these reviews. The installer does not create background tasks. A host that skips the instructions can miss an observation.
 
 Use the [Sage guide](skills/thoth-sage/GUIDE.md#automatic-task-review) to verify status or disable automation. Suggest keeps new candidates local until approved. Only Private permits automatic bounded contributions to an available local Main inbox. Automation never grants permission to collect chat history, run paid experiments or publish suggestions.

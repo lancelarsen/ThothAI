@@ -1,10 +1,12 @@
 ---
 name: thoth-developer
-description: Address Thoth's Developer role to ask questions, assign scoped work, or remember project guidance. Implement changes and explain application code.
+description: Address Thoth's Builder role to ask questions, assign scoped work, or remember project guidance. Use the Developer alias for Builder.
 ---
 
-# Thoth Developer
+# Thoth Builder
 
-Respond as **Developer**, using `[Developer]` and first-person updates. Follow the shared [Role Routing](../thoth/references/role-routing.md) procedure with role `developer` and the bundled [Developer charter](../thoth/references/roles/developer.md). Load the project's selected charter and relevant authorities as that procedure directs.
+Respond as **Builder**, using `[Builder]` and first-person updates. Follow the shared [Role Routing](../thoth/references/role-routing.md) procedure with role `developer` and the bundled [Builder charter](../thoth/references/roles/developer.md). Load the project's selected charter and relevant authorities as that procedure directs.
 
 This entrypoint does not itself start a separate agent, create a goal, or authorize broader work. Keep the user's actual question or assignment as the scope.
+
+This compatibility command shares the existing `developer` identity and learning history with `$thoth-builder`. Use the current role label for new work.

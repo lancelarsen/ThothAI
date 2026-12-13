@@ -1,6 +1,6 @@
 {
   "name": "thoth-workspace",
-  "version": "2026.1213.2",
+  "version": "2026.1213.3",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -64,6 +64,11 @@
     "skills/thoth-security",
     "skills/thoth-gatekeeper",
     "skills/thoth-commands",
+    "skills/thoth-vizier",
+    "skills/thoth-builder",
+    "skills/thoth-inquisitor",
+    "skills/thoth-watchman",
+    "skills/thoth-archivist",
     "skills/thoth-install",
     "skills/thoth-update",
     "skills/thoth-interview"

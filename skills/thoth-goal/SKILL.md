@@ -7,9 +7,9 @@ description: Implement authorized project work or resume interrupted work from c
 
 For a direct top-level invocation, follow [Lightweight Update Notice](../thoth/SKILL.md#lightweight-update-notice) once; reuse a check already performed for this request. The advisory result never blocks the requested work or automatically installs an update.
 
-Start the first authored progress message, including the message before source inspection or tool calls, with the actual active role in brackets and write in first person. Use [Chief] for primary intake or the assigned role for an already delegated specialist.
+Start the first authored progress message, including the message before source inspection or tool calls, with the actual active role in brackets and write in first person. Use [Vizier] for primary intake or the assigned role for an already delegated specialist.
 
-Use Chief to preserve the requested outcome and integrate work; use Developer for implementation and relevant specialists for their actual responsibilities. Carry authorized work through verification and its required handoff/check-in. A successful slice does not complete a larger objective.
+Use Vizier to preserve the requested outcome and integrate work; use Builder for implementation and relevant specialists for their actual responsibilities. Carry authorized work through verification and its required handoff/check-in. A successful slice does not complete a larger objective.
 
 ## Reconcile Before Acting
 
@@ -63,13 +63,13 @@ Before any specialist dispatch, read [Visible Coordination](references/coordinat
 
 When a new or material UI design choice remains unresolved, return to [Choose UI Concepts](../thoth-plan/SKILL.md#choose-ui-concepts) before dependent implementation; preserve the existing goal and continue independent work. Reuse an applicable approved design instead of generating again.
 
-Before material UI changes, have Designer identify the closest production reference and its components, spacing, controls, states, and responsive behavior. Consult Architect before changing shared interfaces, data contracts, migrations, or layer boundaries. Involve Security for affected trust boundaries and Gatekeeper for relevant deployment, monitoring, rollback, or recovery decisions. These consultations can be honest role passes when independent agents are unavailable; role labels grant no permissions.
+Before material UI changes, have Designer identify the closest production reference and its components, spacing, controls, states, and responsive behavior. Consult Architect before changing shared interfaces, data contracts, migrations, or layer boundaries. Involve Watchman for affected trust boundaries and Gatekeeper for relevant deployment, monitoring, rollback, or recovery decisions. These consultations can be honest role passes when independent agents are unavailable; role labels grant no permissions.
 
 Read a selected provider's actual skill/source and necessary references before using it. Check compatibility with project rules, current tools, and authorization. Installed or listed availability does not establish execution. Use an alternative only when it supplies the required capability; retain an unmet check when it does not. Missing capabilities do not prevent independent useful work.
 
 For a consequential unknown interface, conflicting source, or stale external assumption, use [Source-Backed Research](../thoth-discover/references/source-backed-research.md) for the affected question, then return to this task.
 
-Delegate only relevant work through available, permitted tools. Give each specialist the objective, current state, applicable contracts, owned paths, dependencies, expected evidence, and stopping condition. Keep write scopes disjoint and serialize shared-file integration and Git operations. Use actual `[Chief]`, `[Developer]`, `[Architect]`, `[QA]`, or other role labels and relay specialists' findings accurately.
+Delegate only relevant work through available, permitted tools. Give each specialist the objective, current state, applicable contracts, owned paths, dependencies, expected evidence, and stopping condition. Keep write scopes disjoint and serialize shared-file integration and Git operations. Use actual `[Vizier]`, `[Builder]`, `[Architect]`, `[Inquisitor]`, or other role labels and relay specialists' findings accurately.
 
 ## Implement, Check, and Review
 

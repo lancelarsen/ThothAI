@@ -1,4 +1,4 @@
-# Documentation Skills
+# Archivist Skills
 
 ## Choose a Source
 

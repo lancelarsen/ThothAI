@@ -1,4 +1,4 @@
-# Chief Skills
+# Vizier Skills
 
 ## Match the Procedure to the Decision
 

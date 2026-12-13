@@ -19,6 +19,15 @@ DESCRIPTIONS = {
 }
 
 
+ALIASES = {
+    "coordinator": ("chief", "coordinator"),
+    "developer": ("developer",),
+    "qa": ("qa",),
+    "security": ("security",),
+    "documentation": ("documentation",),
+}
+
+
 def outputs():
     for role, description in DESCRIPTIONS.items():
         charter = (ROOT / "agents" / role / "ROLE.md").read_text(encoding="utf-8")
@@ -26,15 +35,18 @@ def outputs():
         yield f"skills/thoth/references/roles/{role}.md", charter
         for guide in ("GUIDANCE", "CHECKLISTS", "SKILLS"):
             yield f"skills/thoth/references/roles/{role}/{guide}.md", (ROOT / "agents" / role / f"{guide}.md").read_text(encoding="utf-8")
-        for name in (["thoth-chief", "thoth-coordinator"] if role == "coordinator" else [f"thoth-{role}"]):
+        for command in (label.lower(), *ALIASES.get(role, ())):
+            name = f"thoth-{command}"
             yield from entrypoint(name, role, label, description)
 
 
 def entrypoint(name, role, label, description):
     extra = ""
-    if name == "thoth-coordinator":
-        extra = "\nThis compatibility entrypoint routes to Chief. Use `$thoth-chief` for new requests. Both names share the existing `coordinator` records.\n"
-        description = "Use the existing Coordinator alias for Chief"
+    alias = name.removeprefix("thoth-")
+    previous = "QA" if alias == "qa" else alias.title()
+    if alias != label.lower():
+        extra = f"\nThis compatibility command shares the existing `{role}` identity and learning history with `$thoth-{label.lower()}`. Use the current role label for new work.\n"
+        description = f"Use the {previous} alias for {label}"
     elif role == "sage":
         extra = "\nFollow the [Sage Evaluation Guide](GUIDE.md) to assess specialist outcomes, instruction health, and lessons that might benefit Main Thoth. A proposal grants no authority to publish project history or rewrite policy.\n"
     yield f"skills/{name}/SKILL.md", f'''---
@@ -50,7 +62,7 @@ This entrypoint does not itself start a separate agent, create a goal, or author
 {extra}'''
     yield f"skills/{name}/agents/openai.yaml", "interface:\n" + "".join(
         f"  {key}: {json.dumps(value)}\n" for key, value in {
-            "display_name": f"Thoth Role {label}" + (" (Coordinator Alias)" if name == "thoth-coordinator" else ""),
+            "display_name": f"Thoth Role {label}" + (f" ({previous} Alias)" if alias != label.lower() else ""),
             "short_description": description,
             "default_prompt": f"Use ${name} to help with this request.",
         }.items()

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Thoth Role Inquisitor"
+  short_description: "Review behavior, tests, and verification gaps"
+  default_prompt: "Use $thoth-inquisitor to help with this request."

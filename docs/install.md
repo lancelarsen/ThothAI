@@ -20,7 +20,7 @@ Select **Thoth Install**, **Thoth Update**, or **Thoth Interview** to open those
 
 ## Talk to a Role
 
-Type `$thoth` and scroll to **Thoth Role QA**, **Thoth Role Developer**, or another role. Select it and write your request. You can also use `$thoth-qa What could break with this change?` or `$thoth-designer Remember to avoid icon-only buttons in this project.`
+Type `$thoth` and scroll to **Thoth Role Inquisitor**, **Thoth Role Builder**, or another role. Select it and write your request. You can also use `$thoth-inquisitor What could break with this change?` or `$thoth-designer Remember to avoid icon-only buttons in this project.`
 
 Role entrypoints share Thoth's existing workflows. Questions stay questions, and explicit remember requests use project learning and the appropriate authority. A role skill does not itself launch a separate agent. Codex controls how the picker filters and orders results. Managed projects include entrypoints for selected roles and preserve disabled roles during updates.
 
@@ -41,7 +41,7 @@ Codex prepares the Windows helper and external project storage. It translates yo
 | Installed Component | What You Get |
 |---|---|
 | Project guides | Routes for AGENTS, PROJECT, ARCHITECTURE, DESIGN, CONVENTIONS, DEVELOPMENT, TESTING, WORKFLOW, CODEMAP, API, LEARNINGS, ROADMAP, DATA, SECURITY_MODEL and OPERATIONS. Existing guides can serve the same topics under their current names. |
-| Specialists | Eleven role charters covering coordination, architecture, design, development, QA, security, documentation, research, Scribe and Gatekeeper. Codex uses the relevant charters when delegating work. |
+| Specialists | Eleven role charters cover the [Order of Thoth](../README.md). Codex uses the relevant charters when delegating work. |
 | Memory | A persistent project store and supported decision retrieval. Say `Remember this decision` to save a decision. Accessible raw history has its own capture and retention rules. |
 | Helper | A version selected by the installed Thoth skill, kept outside the application. Subsequent chats use the recorded project and storage identity. |
 
@@ -49,7 +49,7 @@ The [installer verification](installer-verification.md) records the tested sourc
 
 ## See Specialist Updates
 
-Installed and updated Thoth projects require visible messages from each participating specialist, such as `[Developer] I am updating the control` and `[QA] I verified both states`. Chief relays actual received start updates, meaningful milestones, and results or blockers into the main conversation before its synthesis. Activity banners and child-only messages do not satisfy this requirement. Only relevant roles participate, and a role pass must not be presented as an independent agent.
+Installed and updated Thoth projects require visible messages from each participating specialist, such as `[Builder] I am updating the control` and `[Inquisitor] I verified both states`. Vizier relays actual received start updates, meaningful milestones, and results or blockers into the main conversation before its synthesis. Activity banners and child-only messages do not satisfy this requirement. Only relevant roles participate, and a role pass must not be presented as an independent agent.
 
 After an authorized Markdown rule, decision, or lesson write succeeds and the saved content is checked, the writing role reports what it recorded with a clickable file link. Proposed or failed writes remain explicit. This reporting requirement does not authorize additional writes.
 
@@ -121,21 +121,21 @@ Only relevant follow-ups are asked: for example, offline use and local data for 
 
 ## Specialist Learning
 
-Chief is the new display name for Coordinator. Existing records keep their identity. New guided installations include Sage. Older projects can select it in a reviewed sync. [Sage](../skills/thoth-sage/GUIDE.md) works with explicitly recorded outcomes. Choose Isolated, Suggest, Private or Manual during setup. Suggest keeps proposals local until approved. Private authorizes local inbox contributions only. No setting grants public release permission.
+Vizier succeeds Chief and Coordinator. The [role mapping](../skills/thoth/references/role-routing.md#the-order-of-thoth) lists all compatible commands and stored keys. Existing records keep their identity. New guided installations include Sage. Older projects can select it in a reviewed sync. [Sage](../skills/thoth-sage/GUIDE.md) works with explicitly recorded outcomes. Choose Isolated, Suggest, Private or Manual during setup. Suggest keeps proposals local until approved. Private authorizes local inbox contributions only. No setting grants public release permission.
 
 
 ## Automatic Sage Reviews
 
-When a project selects Sage and permits local measurements, Chief uses [automatic checkpoints](../skills/thoth-goal/references/coordination.md#automatic-sage-checkpoints) during ordinary work. Sage checks trends after ten comparable measured outcomes, handles due weekly and monthly reviews on the next checkpoint and flags changes for investigation. A scheduled host can also request these reviews. The installer does not create background tasks. A host that skips the instructions can miss an observation.
+When a project selects Sage and permits local measurements, Vizier uses [automatic checkpoints](../skills/thoth-goal/references/coordination.md#automatic-sage-checkpoints) during ordinary work. Sage checks trends after ten comparable measured outcomes, handles due weekly and monthly reviews on the next checkpoint and flags changes for investigation. A scheduled host can also request these reviews. The installer does not create background tasks. A host that skips the instructions can miss an observation.
 
 Use the [Sage guide](../skills/thoth-sage/GUIDE.md#automatic-task-review) to verify status or disable automation. Suggest keeps new candidates local until approved. Only Private permits automatic bounded contributions to an available local Main inbox. Automation never grants permission to collect chat history, run paid experiments or publish suggestions.
 
 ## Specialist Development
 
-Each selected role receives ROLE.md, GUIDANCE.md, CHECKLISTS.md and SKILLS.md in `.thoth/agents/<role>/`. After setup with Sage automation enabled, open `.thoth/local/agents/<role>/PERFORMANCE.md` for coaching and follow-up. Chief uses the directory `coordinator`. Local MEMORY.md, LEARNINGS.md and LESSONS/ stay with the checkout. Preserve these ignored notes when moving machines. See [professional development](../skills/thoth-sage/GUIDE.md#professional-development).
+Each selected role receives ROLE.md, GUIDANCE.md, CHECKLISTS.md and SKILLS.md in `.thoth/agents/<role>/`. After setup with Sage automation enabled, open `.thoth/local/agents/<role>/PERFORMANCE.md` for coaching and follow-up. Vizier uses the directory `coordinator`. Local MEMORY.md, LEARNINGS.md and LESSONS/ stay with the checkout. Preserve these ignored notes when moving machines. See [professional development](../skills/thoth-sage/GUIDE.md#professional-development).
 
 ## Local Project Status
 
-Open `.thoth/local/status.json` for the installed project version, weekly and monthly review dates, task outcomes since the latest review and pending local suggestions. The update time and success flag describe the last shared default-channel attempt, including failures. Times are UTC. A null value means no verified value is available. Tasks count Chief completions. Specialist outcomes are counted separately. Both exclude manual records and personal observations.
+Open `.thoth/local/status.json` for the installed project version, weekly and monthly review dates, task outcomes since the latest review and pending local suggestions. The update time and success flag describe the last shared default-channel attempt, including failures. Times are UTC. A null value means no verified value is available. Tasks count Vizier completions. Specialist outcomes are counted separately. Both exclude manual records and personal observations.
 
 Setup, writable Thoth checks and local Sage changes refresh this ignored view. A scheduled review of other projects updates the journal. Each checkout catches up on its next writable use. Disabled automation leaves the file untouched. The journal and installation records remain authoritative. Keep this file local and out of Git.

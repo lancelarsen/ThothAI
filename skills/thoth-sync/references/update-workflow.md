@@ -1,6 +1,6 @@
 # Update Workflow
 
-Read for a selected Thoth release update or its recovery. Chief integrates; affected document owners review meaning, Security reviews changed trust boundaries, Gatekeeper reviews compatibility and recovery, and Scribe checks knowledge/history preservation. Delegate only where the host supports it and the work benefits from it.
+Read for a selected Thoth release update or its recovery. Vizier integrates; affected document owners review meaning, Watchman reviews changed trust boundaries, Gatekeeper reviews compatibility and recovery, and Scribe checks knowledge/history preservation. Delegate only where the host supports it and the work benefits from it.
 
 ## Complete Update Request
 
@@ -79,6 +79,10 @@ When the shared skills update succeeds but first setup is unfinished, use two se
 > Updated the shared Thoth skills. Run `$thoth install` to resume Bard's setup with your saved answers.
 
 Keep file counts, home paths, backups, preservation checks, Doctor, and pending project verification in the handoff for that case. If a real problem changes what the user needs to do, state the problem and the action plainly. Keep internal workflow links and quotations out of routine status messages. Explain the governing rule when the user asks why or when a permission or host requirement calls for disclosure.
+
+## Preserve the Order's History
+
+When a role name changes, use the [alias mapping](../../thoth/references/role-routing.md#the-order-of-thoth) to compare the same role before and after the update. Keep the original project and checkout IDs, storage binding, selected providers, role keys, notes, drafts, lesson records, learning indexes and Sage journal. Do not migrate directories or rewrite evidence for display changes. Confirm representative pre-existing records still resolve with the original identity. Where Sage is enabled, verify a refreshed report uses the same profile and retains comparable history. Preserve edited reports, report coverage gaps and never replay a checkpoint just to retest it.
 
 ## Refresh Local Status
 

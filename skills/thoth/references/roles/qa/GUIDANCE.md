@@ -1,4 +1,4 @@
-# QA Guidance
+# Inquisitor Guidance
 
 ## Choose a Test That Could Fail
 

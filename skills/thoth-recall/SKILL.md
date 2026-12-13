@@ -11,13 +11,15 @@ Answer the specific question from relevant project evidence. Use the requesting 
 
 ## Select the Scope and Reader
 
+Resolve the [Order of Thoth aliases](../thoth/references/role-routing.md#the-order-of-thoth) to existing project keys. For Builder, look up `developer` first and include the historical `builder` namespace when relevant. Use `--role legacy-builder` with the current helper for that exact historical key. Honor the installed helper's command contract on older releases. Keep source attribution intact.
+
 Read the request and applicable authority map. Establish the selected project, relevant role/subsystem, and material branch/version constraints. Use current task context to avoid asking the user to repeat known information. Do not search every project's history for a project-scoped question.
 
 Resolve an already trusted Thoth helper and check an existing helper pin through its supported procedure. Read [the supported retrieval commands](../thoth-learn/references/requests.md) before constructing a query. Supply the project's established external storage so the reader can verify private removal history before returning knowledge bodies. Missing helpers, storage, or valid private evidence remain explicit gaps; do not initialize or repair storage as a recall side effect.
 
 Do not bypass a removal-related refusal by reading old lesson files, snapshots, or another helper directly. Historical retrieval must obey the same removal state as ordinary retrieval. Manual inspection of current project authorities may establish their current rules, but it does not establish the removed historical rationale or a successful learning recall.
 
-Resolve Chief to the stored `coordinator` role. Start with the affected specialist and follow Scribe's shared decision references when relevant. For repeat work, return the applicable condition, action and check with a stable evidence link. A supplied summary does not prove fresh-session recall. Use [Specialist Learning](../thoth-goal/references/coordination.md#specialist-learning) when asked to evaluate later application.
+Resolve Vizier to the stored `coordinator` role. Start with the affected specialist and follow Scribe's shared decision references when relevant. For repeat work, return the applicable condition, action and check with a stable evidence link. A supplied summary does not prove fresh-session recall. Use [Specialist Learning](../thoth-goal/references/coordination.md#specialist-learning) when asked to evaluate later application.
 
 Start with targeted text and role/scope filters. Widen a search when the result is incomplete or wording differs, preserving the project boundary. A result limit, unreadable file, missing source, or unsupported record version is a coverage limitation; it is not evidence that no decision exists.
 

@@ -1,6 +1,6 @@
 # Context Continuity
 
-Use this procedure at a meaningful task checkpoint, before a supported interruption or transfer, and when resuming work. Chief owns task continuity; Scribe helps select supported decisions and evidence. Keep one integrator for the task handoff. A small finished task needs only a brief record.
+Use this procedure at a meaningful task checkpoint, before a supported interruption or transfer, and when resuming work. Vizier owns task continuity; Scribe helps select supported decisions and evidence. Keep one integrator for the task handoff. A small finished task needs only a brief record.
 
 ## Select the Context
 

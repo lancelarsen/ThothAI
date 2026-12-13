@@ -1,4 +1,5 @@
 """End-to-end isolated Sage CLI checks. No user journal or model access."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -53,7 +54,16 @@ class Sage(unittest.TestCase):
         self.assertIn('nearby passing control',(agents/'qa/PERFORMANCE.md').read_text())
         self.assertIn('backward compatibility',(agents/'architect/PERFORMANCE.md').read_text())
         self.assertEqual(len({(agents/role/'PERFORMANCE.md').read_text().split('## Coaching and Reassessment\n\n')[1].splitlines()[0] for role in roles}),11)
-        self.assertIn('# Chief Performance',report.read_text())
+        self.assertIn('# Vizier Performance',report.read_text())
+        legacy=b'# Chief Performance\n'
+        report.write_bytes(b'<!-- thoth-sage-v1 '+hashlib.sha256(legacy).hexdigest().encode()+b' -->\n'+legacy)
+        for name in ('MEMORY.md','LEARNINGS.md','LESSONS/old.md'):
+            (report.parent/name).write_text('Chief working notes')
+        self.assertEqual(self.call('refresh-status','main')['performanceProfiles'],11)
+        self.assertIn('# Vizier Performance',report.read_text())
+        self.assertFalse((agents/'vizier').exists())
+        for name in ('MEMORY.md','LEARNINGS.md','LESSONS/old.md'):
+            self.assertEqual((report.parent/name).read_text(),'Chief working notes')
         before=report.read_bytes()
         self.call('automation off','main')
         self.call(self.record.replace('designer','chief')+' --id a','main')
@@ -173,6 +183,33 @@ class Sage(unittest.TestCase):
         self.assertEqual(self.call('refresh-status')['status'],'skipped')
         self.assertEqual(file.read_bytes(),b'{}')
 
+    def test_order_aliases(self):
+        names={'chief':'Vizier','developer':'Builder','qa':'Inquisitor','documentation':'Archivist','security':'Watchman'}
+        for role,title in names.items():
+            action=CHECKPOINT.replace('designer',role)+f' --trigger task --correct 1 --id {role}-old'
+            self.call(action)
+            alias=action.replace('--role '+role,'--role '+title)
+            self.assertTrue(self.call(alias)['replayed'])
+            self.call(alias.replace('-old','-new'))
+            rows=self.call('history --role '+title.lower())
+            self.assertEqual(rows,self.call('history --role '+role))
+            self.assertEqual([r['id'] for r in rows],[role+'-old',role+'-new'])
+            self.assertTrue(all(r['role']==role for r in rows))
+            group,=self.call('report --role '+title)
+            self.assertEqual((group['roleLabel'],group['current']['samples']),(title,2))
+        self.assertEqual(self.call('history --role coordinator'),self.call('history --role vizier'))
+        for role in ('developer','builder'):
+            self.call(self.record.replace('designer',role)+' --id '+role)
+        group,=self.call('benchmark --role builder --window 2')
+        self.assertTrue(group['comparable'])
+        f=self.root/'game/guide.md'
+        f.write_text('Previous guide')
+        self.call('health --role qa --save guide.md')
+        f.write_text('Updated guide content')
+        result=self.call('health --role inquisitor guide.md')
+        self.assertEqual(result['previous_words'][f.name],2)
+        self.assertEqual(result['roleLabel'],'Inquisitor')
+
     def test_privacy(self):
         self.assertEqual(self.call('status')['mode'],'suggest')
         self.call(self.record+' --id a --scope personal --level validated')
@@ -185,8 +222,8 @@ class Sage(unittest.TestCase):
     def test_cycle(self):
         self.call('register-main','main')
         self.call('register-main',ok=False)
-        for project in ['game','other']:
-            self.call(self.record+' --id a --scope universal --level validated',project)
+        for project,role in [('game','developer'),('other','builder')]:
+            self.call(self.record.replace('designer',role)+' --id a --scope universal --level validated',project)
         result=self.call('collect '+PROPOSAL)
         key=result['digest']
         self.call('contribute '+PROPOSAL,ok=False)
@@ -207,6 +244,9 @@ class Sage(unittest.TestCase):
         reviews=self.call('review','main')
         self.assertEqual(len(reviews),1)
         self.assertEqual(reviews[0]['projects'],2)
+        self.assertEqual(reviews[0]['proposal']['role'],'developer')
+        self.assertEqual(reviews[0]['roleLabel'],'Builder')
+        self.assertEqual(reviews[0]['id'],key)
         self.assertNotIn('private',json.dumps(reviews))
         command='decide '+key+' '
         self.call(command+'published --evidence unverified','main',False)
@@ -214,7 +254,8 @@ class Sage(unittest.TestCase):
             arg=command+state+' --evidence fixture'
             if state=='accepted':
                 self.call(arg,'main',False)
-            self.call(arg+' --qa test-run --chief signed-review','main')
+            flags=' --inquisitor test-run --vizier signed-review' if state=='accepted' else ' --qa test-run --chief signed-review'
+            self.call(arg+flags,'main')
         self.assertEqual(len(self.call('review','main')[0]['history']),5)
 
     def test_performance(self):

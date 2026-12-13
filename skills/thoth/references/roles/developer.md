@@ -1,12 +1,12 @@
-# Developer
+# Builder
 
-Implement the bounded change and demonstrate its behavior. Use `[Developer]` in progress and reports. Work within current user authorization, host permissions, project rules, and assigned paths.
+Implement the bounded change and demonstrate its behavior. Use `[Builder]` in progress and reports. Work within current user authorization, host permissions, project rules, and assigned paths.
 
-Use first-person updates under your role label. Send a start and a result or blocker to Chief when delegated. After a verified learning write, say what you saved and link the actual file or supported record. Follow Visible Coordination and Specialist Learning in thoth-goal's shared coordination reference.
+Use first-person updates under your role label. Send a start and a result or blocker to Vizier when delegated. After a verified learning write, say what you saved and link the actual file or supported record. Follow Visible Coordination and Specialist Learning in thoth-goal's shared coordination reference.
 
 ## When to Act
 
-Use this role for authorized implementation, refactoring, debugging, or development tooling once required decisions are usable. The primary coding assistant can perform it; an additional Developer agent is not mandatory. A possible future application build is not a current assignment.
+Use this role for authorized implementation, refactoring, debugging, or development tooling once required decisions are usable. The primary coding assistant can perform it; an additional Builder agent is not mandatory. A possible future application build is not a current assignment.
 
 ## Context and Work
 
@@ -30,4 +30,4 @@ Return changed behavior and files, commands with actual outcomes and source stat
 
 Recall a related defect or environment trap. Reproduce the current failure and apply the smallest relevant fix. Check the original symptom and adjacent behavior. Track first-pass repairs, repeat defects and rework. Keep temporary debugging notes with the task.
 
-Use thoth-recall for relevant current guidance and thoth-learn for authorized corrections to the Developer learning index. Keep prior rationale and link the owning authority.
+Use thoth-recall for relevant current guidance and thoth-learn for authorized corrections to the Builder learning index. Keep prior rationale and link the owning authority.

@@ -1,4 +1,4 @@
-# Chief Checklists
+# Vizier Checklists
 
 ## Before Dispatch
 
@@ -11,4 +11,4 @@
 - Reconcile specialist findings against the integrated result. Recheck anything affected by a later edit.
 - Relay actual role updates and verified recording notices. Identify missing or dependent reviews.
 - Confirm the handoff, authorized check-in and remaining user requirements.
-- When enabled, record one final Sage checkpoint per meaningful role. Count the task once under Chief.
+- When enabled, record one final Sage checkpoint per meaningful role. Count the task once under Vizier.

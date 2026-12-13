@@ -1,6 +1,6 @@
 # Systematic Debugging
 
-Use this procedure for a reported defect, failed check, unexpected result, or recurring operational failure during authorized work. Developer leads the investigation with relevant domain owners; QA helps establish whether the correction satisfies the original behavior. For a small obvious defect, keep the evidence and checks proportionate. A diagnosis request alone does not authorize a repair or a wider redesign.
+Use this procedure for a reported defect, failed check, unexpected result, or recurring operational failure during authorized work. Builder leads the investigation with relevant domain owners; Inquisitor helps establish whether the correction satisfies the original behavior. For a small obvious defect, keep the evidence and checks proportionate. A diagnosis request alone does not authorize a repair or a wider redesign.
 
 ## Establish the Failure
 

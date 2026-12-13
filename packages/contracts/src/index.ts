@@ -13,9 +13,23 @@ export type CanonicalAgentRole =
   | "documentation" | "scribe" | "researcher" | "security" | "gatekeeper" | "sage";
 
 export type AgentRole = CanonicalAgentRole | "builder" | "historian" | "scrive";
-/** Translate user input only. Persisted IDs, namespaces and signed digests retain coordinator. */
-export const roleFromInput = (role:string):string => role.toLowerCase()==="chief"?"coordinator":role;
-export const roleSkillNames = (role:AgentRole):string[] => role==="coordinator"?["thoth-chief","thoth-coordinator"]:[`thoth-${role}`];
+/** Public names are aliases. Stored role IDs, hashes and native filenames stay stable. */
+export const ROLE_ALIASES = Object.freeze({
+  coordinator:"Vizier", developer:"Builder", qa:"Inquisitor", security:"Watchman", documentation:"Archivist",
+} satisfies Partial<Record<CanonicalAgentRole,string>>);
+export const ROLE_ALIAS_SKILLS = Object.freeze(Object.values(ROLE_ALIASES).map(label=>`thoth-${label.toLowerCase()}`));
+export function roleFromInput(role:string):string {
+  const name=role.toLowerCase();
+  if(name==="chief")return "coordinator";
+  for(const [id,label] of Object.entries(ROLE_ALIASES))if(label.toLowerCase()===name)return id;
+  return AGENT_ROLES.find(id=>id===name)??role;
+}
+export function roleSkillNames(role:AgentRole):string[] {
+  const canonical=canonicalAgentRole(role);
+  const names=canonical==="coordinator"?["thoth-chief","thoth-coordinator"]:[`thoth-${canonical}`];
+  if(Object.hasOwn(ROLE_ALIASES,canonical))names.unshift(`thoth-${ROLE_ALIASES[canonical as keyof typeof ROLE_ALIASES].toLowerCase()}`);
+  return names;
+}
 export const canonicalAgentRole = (role: AgentRole): CanonicalAgentRole => role === "builder" ? "developer" : (role === "historian" || role === "scrive") ? "scribe" : role;
 
 export const DOCUMENT_TOPICS: readonly DocumentTopic[] = Object.freeze(
