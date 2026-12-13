@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "version": "2026.1212.1",
-  "summary": "Preview setup before writing project files, protect local recovery copies, and focus specialist review on consequential decisions.",
-  "installerCommit": "16fbf536f591e0daec79f162d4aeacb150eca850",
-  "helperSourceCommit": "9872ef78d056db12c081c271e1c08461ec801d64"
+  "version": "2026.1212.2",
+  "summary": "Chief keeps existing coordination history. Sage reviews team outcomes and proposes reusable lessons through a private inbox.",
+  "installerCommit": "5b24202c222b6b77d19e3518bd57cd54dbf874af",
+  "helperSourceCommit": "b953da0475f5696dd6bbb53d084c46e161d183bc"
 }

@@ -1,6 +1,16 @@
 # Installer Verification
 
-## Current 2026.1212.1 Release
+## Current 2026.1212.2 Release
+
+Installer `5b24202c222b6b77d19e3518bd57cd54dbf874af` selects helper `b953da0475f5696dd6bbb53d084c46e161d183bc`. SHA-256 is `4b12bb99e0469848296cccbced03d5590041f78352b367b1a3f8d87e18eea658`. All 317 downloaded files matched the source archive. A clean Codex profile recognized 26 skill folders.
+
+Windows x64 guided onboarding verified fifteen topics, eleven role charters, a Scribe decision and unchanged repeat setup in empty and existing projects. The fixture supplied delegation observations. These checks do not establish autonomous delegation. The previous ten-role 2026.1212.1 installation adopted Sage through reviewed module selection and kept project authorities, retained learning and project-owned routing. Doctor reported healthy.
+
+This update reached the 100-artifact limit. Review the exact target before adding managed files. If project edits overlap an incoming charter change, preserve the local text and resolve the conflict before re-review. A separate Windows fixture exercised this refusal, manual resolution, interrupted update, recovery, no-change repeat and rollback.
+
+Chief uses the stored coordinator identity. Sage records reported outcomes in the user's private profile. No personal histories, project evidence or permission settings ship in this release. Review [Sage's scope and limits](../skills/thoth-sage/GUIDE.md) before contributing. Windows qualification does not establish native Mac or Linux installer support.
+
+## Previous 2026.1212.1 Release
 
 Installer commit `16fbf536f591e0daec79f162d4aeacb150eca850` selects helper source `9872ef78d056db12c081c271e1c08461ec801d64`. Its archive SHA-256 is `d4d9f363f20eb57b409bfba22aed5eb8c43396ea0ddb34a944a149f6bbe4e87c`. All 308 archive files matched the source commit. The installed helper matched the 83 checked skill, role and catalog files. A clean Codex home recognized all 24 skills.
 
