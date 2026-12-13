@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "version": "2026.1213.4",
-  "summary": "Meet the Order of Thoth. Five roles have new names with compatible commands and the same learning and performance history.",
-  "installerCommit": "5383944f6daa8782a3cebe4c33ab20d5488565c9",
-  "helperSourceCommit": "ba455b78e65bb35c1c2332dc0d759b8ade3eebc3"
+  "version": "2026.1213.5",
+  "summary": "Identify each Order of Thoth specialist by emoji and name in team updates and activity reports.",
+  "installerCommit": "56359545f81a31831c95e4f4cc67611a3345bf46",
+  "helperSourceCommit": "12f81686c5da5c0c27ff164c83a5290c6eb21dc2"
 }
