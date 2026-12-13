@@ -23,12 +23,13 @@ async function putOnce(file, record) {
 
 async function main() {
   if (action === '--help') return {usage:'Use the bootstrap-selected Node to run this installed skill script with one action and the absolute bootstrap JSON path from outside the project.',
-    prepare:'Initialize or diagnose the project. For new projects, return the external interview directory, current candidates and the interview JSON template.',
+    prepare:'Inspect without initializing. For new projects, return the external interview directory, candidates and interview template.',
+    initialize:'After installation authorization, supply the provisional preview digest to initialize controls, capture evidence and generate the concrete review. This writes to the checkout.',
     review:'Supply your completed external interview file as the third argument. summary describes project intent, optional intentSource points to an actual interview event or inspected project guide; without a locator the helper stores a curated, explicitly attributed summary, hostEvidence binds actual delegation capability to an observed source, documents maps every topic to reviewed existing paths or new Markdown content, and procedureReviews describes the actual compatibility review for each packaged default.',
     apply:'Supply the returned reviewDigest. Keep the original receipt for interruption recovery. The helper rechecks the project and installs the reviewed files before Doctor and managed memory initialization.',
     status:'Read actual installation and pending transaction identities.',resume:'Supply the original transaction ID. After recovery use prepare to verify the installation and initialize any pending memory.',rollback:'Supply the original transaction ID for an explicitly chosen rollback.'};
-  requireThat(['prepare','review','apply','status','resume','rollback'].includes(action) && configFile,
-    'Usage: setup-project.mjs prepare|review|apply|status|resume|rollback <trusted bootstrap JSON file> [interview file, review digest, or transaction ID]');
+  requireThat(['prepare','review','initialize','apply','status','resume','rollback'].includes(action) && configFile,
+    'Usage: setup-project.mjs prepare|review|initialize|apply|status|resume|rollback <trusted bootstrap JSON file> [interview file, digest, or transaction ID]');
   const c = await json(configFile);
   const unix = process.platform === 'darwin' || process.platform === 'linux';
   const nativeKey = unix ? 'pythonExecutable' : 'powershellExecutable';
@@ -197,9 +198,8 @@ async function main() {
   if (action === 'prepare') {
     const existing = await readArtifact(root,'.thoth/helper-pin.json');
     const marker = await readArtifact(root,'.thoth/render-manifest.json');
-    const existingState = existing || marker ? status() :
-      runHelper(['setup','init',...args,'--project-id',c.projectId,'--checkout-id',c.checkoutId,'--json']);
-    if (attached(existingState)) {
+    const existingState = existing || marker || await readArtifact(root,'.thoth/local/storage.json') ? status() : null;
+    if (existingState && attached(existingState)) {
       // A verified pre-upgrade memory checkpoint needs only readback on repeat.
       const ready=marker && await maybeJson(path.join(records,'memory-'+marker.sha256+'.json'));
       const intent=ready?.status==='ready' ? null : await committedIntent(existingState,marker);
@@ -209,9 +209,9 @@ async function main() {
     const scan = runHelper(['discover','--project',root,'--json']);
     const defaults = Object.fromEntries(DOCUMENT_TOPICS.map(topic=>[topic,{path:topic.toUpperCase().replace('-','_')+'.md',content:null}]));
     return {status:'interview',existingAuthorities:scan.authorities,commands:scan.commands,instructions:scan.instructions,coverage:scan.coverage,
-      interviewFileDirectory:records,template:{summary:'',intentSource:null,hostEvidence:{source:null,summary:''},documents:defaults,
+      interviewFileDirectory:records,template:{summary:'',intentSource:null,hostEvidence:{source:null,summary:'',availability:'unknown',compatibility:'unknown',configuration:'unknown'},documents:defaults,
       procedureReviews:Object.fromEntries(DEFAULT_PROCEDURES.map(p=>[p.capabilityId,'']))},
-      instructions:'Supply project intent and an actual observation of the current host delegation facility. Include genuine source locators when available. Without a locator, review saves each agent-authored summary as a curated input capture under .thoth, with unknown original identity and time. Omit secrets and raw transcripts. Map each topic to its current guide, or draft project-specific Markdown in content for a missing path. Leave content null to preserve existing files. Read the packaged defaults and give each an honest compatibility review based on the interview. Save this JSON outside the project and pass its path to review.'};
+      instructions:'Supply project intent and an actual observation of the current host delegation facility. Include genuine source locators when available. Set availability, compatibility and configuration only from actual observation. Without a locator, authorized initialization saves each agent-authored summary as a curated input capture under .thoth, with unknown original identity and time. Omit secrets and raw transcripts. Map each topic to its current guide, or draft project-specific Markdown in content for a missing path. Leave content null to preserve existing files. Read the packaged defaults and give each an honest compatibility review based on the interview. Save this JSON outside the project and pass its path to review.'};
   }
   if (action === 'apply') {
     requireThat(/^[a-f0-9]{64}$/.test(argument),'Supply the digest returned by review');
@@ -231,11 +231,36 @@ async function main() {
     requireThat(intent?.reviewDigest===argument,'This review did not produce the installed transaction.');
     return finish(after,intent.memorySource);
   }
-  requireThat(nonempty(argument) && !inside(root,await realpath(argument)),'Supply an external interview file');
-  const interview=await json(argument);
-  const state=status();
-  requireThat(!attached(state),'Project is already installed. Use prepare to verify it.');
+  const initializing=action==='initialize';
+  if(initializing) requireThat(/^[a-f0-9]{64}$/.test(argument),'Supply the provisional preview digest');
+  else requireThat(nonempty(argument) && !inside(root,await realpath(argument)),'Supply an external interview file');
+  const interview=initializing ? (await json(path.join(records,'provisional-'+argument+'.json'))).interview : await json(argument);
   requireThat(nonempty(interview.summary) && nonempty(interview.hostEvidence?.summary),'Interview summary and observed delegation evidence are required');
+  const observedHost=interview.hostEvidence;
+  requireThat(observedHost.availability==='available' && observedHost.compatibility==='compatible' &&
+    ['configured','not-required'].includes(observedHost.configuration),'Delegated setup requires observed available, compatible delegation and verified configuration. Resolve unknown or unavailable capabilities before continuing.');
+  const inventory=runHelper(['discover','--project',root,'--json']);
+  const documents=[];
+  for(const topic of DOCUMENT_TOPICS){
+    const doc=interview.documents?.[topic];
+    requireThat(doc && nonempty(doc.path) && doc.path.toLowerCase().endsWith('.md') && (topic!=='agents'||doc.path==='AGENTS.md'),'Invalid guide for '+topic);
+    const local=await readArtifact(root,doc.path);
+    requireThat(local ? doc.content===null : nonempty(doc.content),'Check draft or existing guide for '+topic);
+    documents.push({topic,path:doc.path,prior:local?.sha256??null,action:!local?'create':topic==='agents'?'merge':'preserve'});
+  }
+  for(const p of DEFAULT_PROCEDURES) requireThat(nonempty(interview.procedureReviews?.[p.capabilityId]),'Review packaged procedure '+p.capabilityId);
+  const provisional={root,storage,projectId:c.projectId,checkoutId:c.checkoutId,pin:c.pinDigest,inventory:digestDiscoveryInventory(inventory),documents,interview};
+  const previewDigest=sha(JSON.stringify(provisional));
+  if(!initializing){
+    const previewPath=path.join(records,'provisional-'+previewDigest+'.json');
+    await putOnce(previewPath,provisional);
+    return {status:'provisional',previewDigest,previewPath,documents,roles:AGENT_ROLES,exercise:'not-run',
+      next:'Review drafts and mappings. Only when authorized to write setup controls and curated summaries, run initialize with previewDigest. Inspect the resulting concrete review before apply.'};
+  }
+  requireThat(argument===previewDigest,'The project or interview changed. Repeat review before initialization.');
+  const state=await readArtifact(root,'.thoth/local/storage.json') ? status() :
+    runHelper(['setup','init',...args,'--project-id',c.projectId,'--checkout-id',c.checkoutId,'--json']);
+  requireThat(!attached(state),'Project is already installed. Use prepare to verify it.');
   const {validateInputCapture}=await load('contracts','input-capture');
   const at=new Date().toISOString();
   async function captureSummary(key,text) {
@@ -292,7 +317,7 @@ async function main() {
   }
   const roles=AGENT_ROLES.map(role=>({role,status:'selected',claimIds:['setup-intent'],reason:'Provide the '+role+' charter for applicable project tasks.'}));
   const bindings=AGENT_ROLES.map(role=>({role,capabilityId:role==='coordinator'?'host-delegation':'specialist-'+role,required:true,
-    provider:{id:'codex-'+role,kind:'host',name:'Codex delegated '+role,source,version:null,applicability:'applicable',compatibility:'compatible',availability:'available',configuration:'not-required',exercise:'not-run',evidenceIds:['host']},
+    provider:{id:'codex-'+role,kind:'host',name:'Codex delegated '+role,source,version:null,applicability:'applicable',compatibility:observedHost.compatibility,availability:observedHost.availability,configuration:observedHost.configuration,exercise:'not-run',evidenceIds:['host']},
     fallback:null,fallbackLimitations:null,reason:'The observed delegation facility can supply the selected responsibility using its charter.'}));
   const workflows=[{action:'project-coordination',owner:'thoth',providerId:'codex-coordinator',thothAutomaticTrigger:false,claimIds:['setup-intent'],reason:'Use Thoth coordination when requested and preserve existing project process.'}];
   const scan=runHelper(['discover','--project',root,'--json']);

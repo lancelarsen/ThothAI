@@ -45,6 +45,22 @@ Before ending as complete, verify every required outcome, including qualitative 
 
 ## Select the Work and Providers
 
+### Match the Work to the Responsibility
+
+Use the project's assignment and review rules first. Choose the lightest approach that satisfies them.
+
+- **Lightweight.** For a bounded fix or a question, have the owning role check the relevant source and run the smallest meaningful check.
+- **Standard.** For an ordinary feature or resumed task, identify the affected responsibilities. Reuse a current decision and its evidence across the team. Add a specialist when their judgment can change an outcome.
+- **Comprehensive.** For a consequential policy change, cross-cutting risk or required independent review, give a separate reviewer the acceptance criteria, current sources and specific failure to look for. Keep the implementer's checks and independent findings distinct.
+
+### Apply and Improve Specialist Knowledge
+
+Before editing, identify the decision that could change this work. Check the owning role's relevant lesson or the Scribe's shared decision. Reuse verified evidence within the same task while scope and inputs remain unchanged. Confirm current eligibility, source freshness and applicability. Consult history when a correction, conflict or rationale matters. A superseded rule can explain a past choice but cannot authorize today's change.
+
+Apply the lesson in the work and check the result. After a correction or a new verified observation, tell the appropriate owner what changed, what proved it and when to revisit it. Use the authorized learning workflow once per distinct lesson. Preserve human decisions and label unconfirmed inferences. Keep routine successes out of the lesson index.
+
+### Select Specialists
+
 Before any specialist dispatch, read [Visible Coordination](references/coordination.md#visible-coordination). Apply its lightweight visibility rules even to a small review; keep structured briefs and results for substantive work. Honor the installed delegation policy and actual host permissions.
 
 When a new or material UI design choice remains unresolved, return to [Eight UI Concepts](../thoth-plan/SKILL.md#explore-eight-ui-concepts) before dependent implementation; preserve the existing goal and continue independent work. Reuse an applicable approved design instead of generating again.

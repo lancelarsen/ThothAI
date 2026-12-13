@@ -76,6 +76,12 @@ export class NativeBridge {
       this.child.stdin.write(line,error=>{if(error)this.fail(error);});
     });
   }
+  /** Admission only. Never repair a missing control while staging or replaying work. */
+  async requireLocalProtection():Promise<void> {
+    const control=await this.request<{contentBase64:string}|null>("inspect",{path:".thoth/local/.gitignore"});
+    if(!control)throw new Error("Missing .thoth/local/.gitignore. After approval, repeat setup init with the existing project, storage and identifiers before starting new work.");
+    if(control.contentBase64!==Buffer.from("*\n").toString("base64"))throw new Error("Conflicting .thoth/local/.gitignore. Preserve it and review Git exclusions before starting new work.");
+  }
   async close():Promise<void> {
     if (this.shutdown) return this.shutdown;
     if (this.pending) throw new Error("Cannot close the bridge during a native operation.");

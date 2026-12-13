@@ -7,7 +7,7 @@ ThothAI brings project knowledge, skills, specialist responsibilities, and memor
 Open Codex and paste this into a chat:
 
 ```text
-$skill-installer Install all sibling skills under skills/ from https://github.com/lancelarsen/ThothAI using the same main revision. Keep their directory names. If a destination already exists, preserve it and tell me which copies still need attention.
+$skill-installer Read https://raw.githubusercontent.com/lancelarsen/ThothAI/main/release/update-channel.json and use its installerCommit as --ref for lancelarsen/ThothAI. Install every skills/thoth* directory together from that exact commit. Preserve existing copies. Stop if the manifest or its 40-character hexadecimal commit is missing or invalid.
 ```
 
 Install all twenty-four sibling skill directories from the same revision. The built-in installer accepts all paths in one invocation and needs Python and GitHub access. The [command list](../skills/thoth/references/commands.md) covers every skill and role.

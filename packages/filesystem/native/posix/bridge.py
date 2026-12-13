@@ -22,6 +22,8 @@ if os.name == "posix":
     import fcntl
 
 MAX_BYTES = 1024 * 1024
+LOCAL_IGNORE = ".thoth/local/.gitignore"
+CONTROL_FILES = (LOCAL_IGNORE, ".thoth/local/workspace.lock", ".thoth/local/storage.json")
 HEX = r"[a-f0-9]{64}"
 TOKEN = r"[a-z0-9][a-z0-9._-]{0,95}"
 
@@ -250,7 +252,8 @@ class Root:
         for guardian in self.guardians:
             guardian.verify()
         for path, fd in self.directories.items():
-            absolute = os.path.join(self.path, path)
+            # Joining the root's empty key adds a slash that realpath removes.
+            absolute = os.path.join(self.path, path) if path else self.path
             current = os.stat(absolute, follow_symlinks=False)
             require(stat.S_ISDIR(current.st_mode) and identity(current) == identity(os.fstat(fd))
                     and os.path.realpath(absolute) == absolute, "Held directory changed")
@@ -387,8 +390,7 @@ class Root:
         return result
 
     def move(self, source, destination, value):
-        require(source not in (".thoth/local/workspace.lock", ".thoth/local/storage.json")
-                and destination not in (".thoth/local/workspace.lock", ".thoth/local/storage.json"),
+        require(source.casefold() not in CONTROL_FILES and destination.casefold() not in CONTROL_FILES,
                 "Control files cannot be moved")
         expected(self.inspect(source), value)
         source_parent, source_leaf = self.parent(source)
@@ -402,6 +404,14 @@ class Root:
         expected(result, value)
         require(self.inspect(source) is None, "Source was repopulated during movement")
         return result
+
+    def protect_local_files(self):
+        # Refuse conflicting rules. A competing creator cannot be overwritten by create().
+        current = self.inspect(LOCAL_IGNORE)
+        if current is None:
+            current = self.create(LOCAL_IGNORE, b"*\n")
+        require(decode(current["contentBase64"]) == b"*\n",
+                "Conflicting .thoth/local/.gitignore. Preserve the file and review local Git exclusions before initialization.")
 
     def lock(self, path, create=False):
         parent, leaf = self.parent(path)
@@ -429,7 +439,7 @@ class Root:
             raise
 
     def remove_exact(self, path, value, quarantine=".thoth/local/removal-quarantine"):
-        require(path not in (".thoth/local/workspace.lock", ".thoth/local/storage.json"),
+        require(path.casefold() not in CONTROL_FILES,
                 "Control files cannot be removed")
         staged = quarantine + "/" + digest(encoded({"path": path, "expected": observation(value)}))
         current = self.inspect(path)
@@ -511,6 +521,8 @@ class Bridge:
                     (self.project.path, self.storage.path), "Project and storage must be separate")
             create = self.policy == "initialize"
             self.project.directory(".thoth/local", create)
+            if create:
+                self.project.protect_local_files()
             self.project.lock(".thoth/local/workspace.lock", create)
             self.route = self.project.inspect(".thoth/local/storage.json")
             require(create or self.route is not None, "Existing storage routing marker is missing")
@@ -614,8 +626,8 @@ class Bridge:
         path, target = request["path"], request["metadataTarget"]
         self.project.parts(path)
         self.project.parts(target)
-        require(path.startswith(".thoth/local/transactions/") and target not in
-                (".thoth/local/workspace.lock", ".thoth/local/storage.json"), "Staging escaped transaction storage")
+        require(path.startswith(".thoth/local/transactions/") and target.casefold() not in CONTROL_FILES,
+                "Staging escaped transaction storage")
         op = request["op"]
         if op == "indexReceiptStage":
             match(path, r"\.thoth/local/transactions/learning-index-" + TOKEN + r"/attempts/" + HEX + r"/replacement")

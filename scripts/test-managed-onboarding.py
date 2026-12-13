@@ -50,12 +50,18 @@ def exercise(project, env, assets, cache, existing):
         raw = check([config["nodeExecutable"], assets / "setup-project.mjs", action, config_path, *extra],
                     project, env, output=reports / (action + suffix + ".json"), expect_success=success, expected_exit=expected_exit)
         return json.loads(raw) if success or expected_exit is not None else None
+    def inventory():
+        return {str(f.relative_to(project)): digest(f) if f.is_file() else None for f in project.rglob("*")}
+
+    original = inventory()
     plan = wizard("prepare")
+    assert inventory() == original
     assert plan["status"] == "interview"
     interview = plan["template"]
     interview["summary"] = "Synthetic onboarding test for a garden journal, used by a home gardener."
     interview["intentSource"] = {"kind": "project-file", "path": "README.md"} if existing else None
     interview["hostEvidence"] = {
+        "availability": "available", "compatibility": "compatible", "configuration": "not-required",
         "source": None,
         "summary": "Test-supplied delegation capability for fixture review. No model turn is requested."}
     for topic, guide in interview["documents"].items():
@@ -68,7 +74,29 @@ def exercise(project, env, assets, cache, existing):
         interview["procedureReviews"][capability] = f"Fixture review selects packaged {capability} for the garden journal."
     answer = reports / "interview.json"
     answer.write_text(json.dumps(interview), encoding="utf-8")
-    reviewed = wizard("review", [answer])
+    for label, patch in [("missing", {}), ("unknown", {"availability": "unknown"}),
+                         ("unavailable", {"availability": "unavailable"}), ("incompatible", {"compatibility": "incompatible"}),
+                         ("unconfigured", {"configuration": "not-configured"})]:
+        candidate = dict(interview["hostEvidence"], **patch)
+        if label == "missing":
+            del candidate["availability"]
+        answer.write_text(json.dumps(dict(interview, hostEvidence=candidate)), encoding="utf-8")
+        wizard("review", [answer], "-" + label, False)
+        assert inventory() == original
+    answer.write_text(json.dumps(interview), encoding="utf-8")
+    preview = wizard("review", [answer])
+    assert preview["status"] == "provisional" and preview["exercise"] == "not-run"
+    assert inventory() == original
+    wizard("apply", [preview["previewDigest"]], "-provisional", False)
+    assert inventory() == original
+    if existing:
+        (project / "README.md").write_text(existing_readme + "Changed before initialization.", encoding="utf-8")
+        changed = inventory()
+        wizard("initialize", [preview["previewDigest"]], "-stale", False)
+        assert inventory() == changed
+        (project / "README.md").write_text(existing_readme, encoding="utf-8")
+        preview = wizard("review", [answer], "-current")
+    reviewed = wizard("initialize", [preview["previewDigest"]])
     assert reviewed["status"] == "reviewed" and len(reviewed["roles"]) == 10
     wizard("apply", ["0" * 64], "-unissued", False)
     assert not (project / ".thoth" / "render-manifest.json").exists()
@@ -78,7 +106,8 @@ def exercise(project, env, assets, cache, existing):
         wizard("apply", [reviewed["reviewDigest"]], "-stale", False)
         assert not (project / ".thoth" / "render-manifest.json").exists()
         assert (project / "README.md").read_text(encoding="utf-8") == existing_readme
-        reviewed = wizard("review", [answer], "-refreshed")
+        preview = wizard("review", [answer], "-refreshed")
+        reviewed = wizard("initialize", [preview["previewDigest"]], "-refreshed")
     installed = wizard("apply", [reviewed["reviewDigest"]])
     assert installed["status"] == "installed" and installed["memory"]["status"] == "ready"
     seed_hash = installed["memory"]["sha256"]

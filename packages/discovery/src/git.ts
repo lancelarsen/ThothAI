@@ -36,6 +36,23 @@ async function run(exe:string,root:string,args:string[]):Promise<Result> {
     child.once("close",code=>{clearTimeout(timer);resolve({code,out:Buffer.concat(chunks),err,failure});});
   });
 }
+/** Only fixed Git plumbing, never status/diff or project filters. No private paths leave this check. */
+export async function inspectLocalGitProtection(root:string):Promise<"not-repository"|"tracked"|"ignored"|"exposed"|"unavailable"> {
+  try {
+    const exe=await executable(root);
+    if(!exe||contained(root,exe))return "unavailable";
+    const top=await run(exe,root,["rev-parse","--show-toplevel"]);
+    if(top.failure)return "unavailable";
+    if(top.code!==0)return /^fatal: not a git repository \(or any of the parent directories\): \.git\s*$/.test(top.err)?"not-repository":"unavailable";
+    if(!contained(await realpath(top.out.toString("utf8").trim()),root))return "unavailable";
+    const index=await run(exe,root,["ls-files","--cached","-z","--",":(icase,literal).thoth/local"]);
+    if(index.failure||index.code!==0)return "unavailable";
+    if(index.out.length)return "tracked";
+    const ignored=await run(exe,root,["check-ignore","--no-index","--quiet","--",".thoth/local/storage.json"]);
+    if(ignored.failure||ignored.err)return "unavailable";
+    return ignored.code===0?"ignored":ignored.code===1?"exposed":"unavailable";
+  } catch {return "unavailable";}
+}
 export async function inspectGit(root:string,include:(path:string)=>boolean):Promise<DiscoveryGitV1> {
   const result=initial(),exe=await executable(root);
   if(!exe){result.reason="No Git executable outside the selected project was available on PATH.";return result;}

@@ -2,6 +2,8 @@ import { digestInstallationState, validateInstallationState, type InstallationAr
 import { canonicalJson, MAX_ARTIFACT_BYTES, validateReconciliationRequest, type FileContent } from "../../contracts/src/reconciliation.js";
 import { inspectRoutingBlock } from "../../reconcile/src/routing-block.js";
 import type { ObservedFile, TransactionWorkspace } from "../../transactions/src/index.js";
+import type { Workspace } from "../../transactions/src/workspace.js";
+import { inspectLocalGitProtection } from "../../discovery/src/git.js";
 import { detachedStatus } from '../../detach/src/state.js';
 
 export interface InstallationFinding {
@@ -36,7 +38,7 @@ export interface TrackedDiagnosticObservation { identity:string|null; sha256:str
 type ObservationConsumer=(path:string,observation:TrackedDiagnosticObservation)=>void;
 
 const limits=[
-  "Health covers only tracked ownership, exact managed bytes, scoped routing, and trusted pending-receipt observations.",
+  "Health covers tracked ownership, exact managed bytes, scoped routing, trusted pending receipts and physical checkout protection when available.",
   "Project-owned content and routing exterior remain unbaselined project work; presence does not establish semantic correctness.",
   "Repeated observations detect observed changes during diagnosis, not an atomic whole-project snapshot or later edits.",
   "Authority maps, provider metadata, helper/runtime identity, host configuration, skill invocation, native agents, and capture are not checked.",
@@ -93,9 +95,29 @@ function classify(artifact:InstallationArtifact,current:FileContent|null):Instal
     :finding("managed","drifted","managed-drifted","The managed file differs from its baseline or recorded absence; preserve it for review.",path,artifact.baseline?.sha256??null,current.sha256);
 }
 
+async function inspectLocalProtection(root:string,read:Workspace["inspectLocalIgnore"],report:InstallationDiagnostics):Promise<void> {
+  const path=".thoth/local/.gitignore";
+  report.limitations.push("Git inspection covers the current index and routing marker exclusion. It cannot establish historical exposure or prevent forced staging.");
+  const first=await read().then(observation).catch(()=>undefined);
+  const git=await inspectLocalGitProtection(root);
+  if(git==="tracked")report.findings.push(finding("installation","conflict","local-files-tracked","Git indexes files in private local storage. Review exposure and remove them from tracking with explicit approval. Ignore rules cannot protect tracked files.",".thoth/local"));
+  if(git==="exposed")report.findings.push(finding("installation","conflict","local-files-exposed","Git does not ignore the private routing marker. Avoid staging until protection is verified.",".thoth/local"));
+  if(git==="unavailable")report.findings.push(finding("installation","unknown","local-index-unavailable","Could not verify the Git index and exclusions with trusted Git. Review before staging.",".thoth/local"));
+  try {
+    const second=observation(await read());
+    if(!first||first.identity!==second.identity||!same(first.content,second.content))throw new Error();
+    if(!first.content)report.findings.push(finding("installation","missing","local-ignore-missing","Local Git protection is missing. After approval, repeat setup init with the existing project, storage and identifiers, then rerun Doctor.",path));
+    else if(first.content.contentBase64!==Buffer.from("*\n").toString("base64"))report.findings.push(finding("installation","conflict","local-ignore-conflict","The local ignore file differs from the expected rule. Preserve the file and review its contents before any repair.",path));
+    else if(git==="not-repository"||git==="ignored")report.findings.push(finding("installation","healthy","local-ignore-present",
+      git==="ignored"?"The local ignore rule matches. Git ignores the routing marker and indexes no files in private local storage.":"The local ignore rule matches. No Git worktree was detected.",path));
+  } catch {
+    report.findings.push(finding("installation","unknown","local-ignore-unavailable","The local ignore file could not be inspected consistently. No repair was attempted.",path));
+  }
+}
+
 /** Read-only checks through a caller-owned, already opened workspace. The caller
  * owns opening/closing and must distinguish those effects from this inspection. */
-async function collectDiagnostics(workspace:TransactionWorkspace,underLock:boolean,onObservation?:ObservationConsumer):Promise<InstallationDiagnostics> {
+async function collectDiagnostics(workspace:TransactionWorkspace & Partial<Pick<Workspace,"inspectLocalIgnore">>,underLock:boolean,onObservation?:ObservationConsumer):Promise<InstallationDiagnostics> {
   const report:InstallationDiagnostics={schemaVersion:1,scope:"tracked-installation-artifacts",status:"unknown",installationStatus:"unknown",installation:null,pendingTransactions:null,findings:[],capabilities:{hostExecution:"unknown",skillActivation:"unknown",nativeAgentActivation:"unknown",exercise:"not-run"},limitations:[...limits],changed:false};
   try{
     const locked=underLock?async<T>(operation:()=>Promise<T>):Promise<T>=>operation():workspace.withExclusiveLock.bind(workspace);
@@ -117,6 +139,7 @@ async function collectDiagnostics(workspace:TransactionWorkspace,underLock:boole
       const installed=checked.value;
       if(installed.canonicalProjectRoot!==root||installed.rootIdentity!==identity){report.findings.push(finding("installation","unknown","installation-root-mismatch","The installation record does not match the selected filesystem root."));return;}
       report.installation=summary(installed);
+      if(workspace.inspectLocalIgnore)await inspectLocalProtection(root,workspace.inspectLocalIgnore.bind(workspace),report);
       if(installed.installedVersion===null&&installed.artifacts.length){report.findings.push(finding("installation","unknown","installation-generation-unsupported","Tracked artifacts have no installed version; this state requires explicit diagnosis."));return;}
       report.installationStatus=installed.installedVersion===null?"initialized":"installed";
       const detached=await detachedStatus(workspace,installed);

@@ -89,6 +89,7 @@ export async function applyLearningRemoval(projectRoot:string,storageRoot:string
       await preflightRemoval(session,review);
       const catalog=await session.bridge.request<{keys:string[];retainedStages:string[];capacity:number}>("removalAnchorList");
       indexAssert(catalog.keys.length+catalog.retainedStages.length+review.copies.length*2+512<catalog.capacity,"Insufficient reserved private capacity for removal completion.");
+      await session.bridge.requireLocalProtection();
       await meta.issue("review",`review.${request.operationId}`,review);await options.checkpoint?.("review-issued",request.operationId);
     }
     return await executeRemoval(session,request,options.checkpoint);

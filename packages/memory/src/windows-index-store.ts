@@ -39,10 +39,18 @@ export async function openIndexStore(projectRoot:string,storageRoot:string,reque
       await checkpoint?.("anchor-staged",key);await bridge.request("indexAnchorCommit",{key,digest,path:staged.path});await checkpoint?.("anchor-published",key);indexAssert(await anchor(key)===digest,"Private anchor readback failed.");
     };
     const allowedTarget=new Set(["LEARNINGS.md",...STORED_AGENT_ROLES.map(role=>indexPath(role))]);
+    // Rebuilding from an issued manifest or a pending removal must still be recoverable.
+    let admitted=!!removalOperation&&guard.pending.includes(removalOperation);
+    const admitStaging=async()=>{
+      if(admitted)return;
+      if(!await anchor(`op.${request.operationId}`))await bridge.requireLocalProtection();
+      admitted=true;
+    };
     const safeData=(path:string)=>path.startsWith(`${base}/`)||STORED_AGENT_ROLES.concat("shared" as never).some(key=>path===`.thoth/memory/index-state/${key}/${request.operationId}.json`);
     let attempts=0;
     try{await resolveArtifactPath(root,`${slots}/attempts/probe`,{allowMissingLeaf:true});for await(const entry of await opendir(join(root,`${slots}/attempts`))){if(++attempts>128)throw new Error("Index staging retention limit exceeded.");retained.push(`${slots}/attempts/${entry.name}`);}}catch(error){if(!["missing-parent","ENOENT"].includes((error as {code?:string}).code??""))throw error;}
     const stage=async(bytes:Buffer,target:string)=>{
+      await admitStaging();
       indexAssert(attempts++<128,"Index staging attempt limit reached; explicit retained-copy review required.");if(target.includes("/"))await bridge.request("ensureDirectory",{path:target.slice(0,target.lastIndexOf("/"))});
       const directory=`${slots}/attempts/${randomUUID()}`,path=`${directory}/replacement`;const value=await bridge.request<IndexSnapshot>("stage",{path,contentBase64:bytes.toString("base64"),metadataTarget:target});checkObservation(observation(value));indexAssert(value.sha256===contentOf(bytes).sha256,"Index stage mismatch.");retained.push(directory);return {path,snapshot:value};
     };
@@ -52,6 +60,7 @@ export async function openIndexStore(projectRoot:string,storageRoot:string,reque
     };
     const persist=async(path:string,value:unknown)=>{
       indexAssert(safeData(path),"Index metadata destination is outside this operation.");const bytes=indexJson(value);indexAssert(bytes.length<=INDEX_BOUNDS.receiptBytes,"Index metadata exceeds native bound.");const previous=await read(path);
+      if(!previous||path===`${base}/request.json`)await admitStaging();
       if(previous){indexAssert(previous.equals(bytes),"Immutable index metadata conflict.");return;}
       const token=contentOf(Buffer.concat([Buffer.from(path+"\0"),bytes])).sha256,directory=`${slots}/attempts/${token}`,stagedPath=`${directory}/replacement`;
       if(!retained.includes(directory)){indexAssert(attempts++<INDEX_BOUNDS.attempts,"Index receipt attempt capacity reached; retained state requires explicit review.");retained.push(directory);}

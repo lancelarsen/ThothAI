@@ -30,10 +30,12 @@ export function openLearningPublisher(projectRoot:string,storageRoot:string,requ
 export function openLifecyclePublisher(projectRoot:string,storageRoot:string,request:LifecycleRequestV1,checkpoint?:LearningCheckpoint):Promise<LearningPublisher>{
   return openPublisher(projectRoot,storageRoot,request,new Set([lifecyclePath(request.target.role,request.eventId),lifecycleCapturePath(request.target.role,request.eventId),lifecycleReceiptPath(request.target.role,request.operationId)]),`.thoth/local/transactions/lifecycle/${request.target.role}/${request.operationId}`,checkpoint,guard=>{assertNoPendingRemoval(guard);if(guard.suppressedLifecycle(request.target.role,request.operationId,request.target)||request.sources.some(ref=>guard.suppressedPath(ref.path)||guard.suppressedContent(ref.sha256)))throw new Error("Lifecycle request references explicitly removed content.");});
 }
-async function openPublisher(projectRoot:string,storageRoot:string,request:{projectId:string;checkoutId:string;operationId:string},allowed:Set<string>,operationBase:string,checkpoint:LearningCheckpoint|undefined,admit:(guard:RemovalGuard)=>void):Promise<LearningPublisher>{
+async function openPublisher(projectRoot:string,storageRoot:string,request:LearningRequest|LifecycleRequestV1,allowed:Set<string>,operationBase:string,checkpoint:LearningCheckpoint|undefined,admit:(guard:RemovalGuard)=>void):Promise<LearningPublisher>{
   const session=await openRemovalSession(projectRoot,storageRoot,request),{root,bridge,guard}=session;
   try{
     admit(guard);
+    const receiptPath="target" in request?lifecycleReceiptPath(request.target.role,request.operationId):`.thoth/memory/operations/${request.operationId}.json`;
+    let continuingReceipt=false;
     const retainedStaging:LearningPublisher["retainedStaging"]={directories:[],otherOccupants:[],coverage:"complete",payloadInventory:"not-scanned"};
     // Enumeration is diagnostic and bounded. Native publication independently pins parents.
     try{
@@ -54,7 +56,12 @@ async function openPublisher(projectRoot:string,storageRoot:string,request:{proj
         admit(await session.refreshGuard());
         if(!allowed.has(path))throw new Error("Curated publisher refuses an unowned destination.");
         const existing=await read(path);
-        if(existing){if(!existing.equals(bytes))throw new Error(`Immutable destination conflict: ${path}`);return;}
+        if(existing){
+          if(!existing.equals(bytes))throw new Error(`Immutable destination conflict: ${path}`);
+          if(path===receiptPath)continuingReceipt=true;
+          return;
+        }
+        if(!continuingReceipt)await bridge.requireLocalProtection();
         if(retainedStaging.coverage!=="complete"||retainedStaging.directories.length+retainedStaging.otherOccupants.length>=30)throw new Error("Learning attempt limit reached; retained staging needs explicit review before new publication.");
         await bridge.request("ensureDirectory",{path:path.slice(0,path.lastIndexOf("/"))});
         const stagedPath=`${operationBase}/${randomUUID()}/replacement`;

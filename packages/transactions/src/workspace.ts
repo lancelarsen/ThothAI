@@ -19,7 +19,12 @@ export interface WorkspaceOptions {
   checkoutId?:string;
   checkpoint?:(name:string,detail?:unknown)=>Promise<void>;
 }
-export interface Workspace extends TransactionWorkspace {close():Promise<void>;publicationHistory():Promise<{accepted:InstallationState[];ambiguous:InstallationState[]}>}
+export interface Workspace extends TransactionWorkspace {
+  close():Promise<void>;
+  publicationHistory():Promise<{accepted:InstallationState[];ambiguous:InstallationState[]}>;
+  /** Diagnostic access to a single native control, never a general artifact path. */
+  inspectLocalIgnore():Promise<ObservedFile>;
+}
 interface NativeSnapshot {identity:string;sha256:string;contentBase64:string;securitySha256:string;attributes:number}
 interface NativeBinding {projectRoot:string;rootIdentity:string;storageRoot:string;storageRootIdentity:string;vaultCreated:boolean;parentGuard:boolean}
 const empty=():ObservedFile=>({content:null,identity:null});
@@ -97,12 +102,15 @@ export async function openWorkspace(options:WorkspaceOptions):Promise<Workspace>
       async publicationHistory(){return assertOperation().publicationHistory();},
       async pendingTransactions(){return assertOperation().pendingTransactions();},
       async inspect(path){assertOperation();artifact(path);return inspectNative(path);},
+      async inspectLocalIgnore(){assertOperation();return inspectNative(".thoth/local/.gitignore");},
       async prepareMutation(transactionId,path,before,after){
         before=structuredClone(before);after=structuredClone(after);
         const current=assertOperation();identifier(transactionId);artifact(path,before.content,after);
         if(!same(await inspectNative(path),before))fail("stale-input","The target changed before staging.");
         const token=randomUUID(),base=`.thoth/local/transactions/${transactionId}/${token}`;
         await checkpoint("stage.before",{transactionId,path});
+        // Even a removal will retain the original locally. Recovery uses issued slots separately.
+        await bridge.requireLocalProtection();
         // Only a staged write needs destination parents. These held directories
         // are deliberately retained after failure or rollback, never deleted.
         const slash=path.lastIndexOf("/");

@@ -211,11 +211,23 @@ namespace Thoth.Native {
         if(checkoutLock!=null) Guard(checkoutLock);
       }
     }
+    const string LocalIgnore=".thoth/local/.gitignore";
+    void ProtectLocalFiles() {
+      // Use the same no-follow, create-only operations as other checkout controls.
+      // A competing creator or an interrupted write must not be silently overwritten.
+      byte[] rule=Encoding.ASCII.GetBytes("*\n");
+      var current=Inspect(LocalIgnore) ?? CreateFile(LocalIgnore,rule,null,0x20);
+      Require(current.ContentBase64==Convert.ToBase64String(rule),
+        "Conflicting .thoth/local/.gitignore. Preserve the file and review local Git exclusions before initialization.");
+    }
     public void AcquireCheckoutLock(uint parentPid) { AcquireCheckoutLock(parentPid,true); }
     public void AcquireCheckoutLock(uint parentPid, bool allowCreate) {
       lock(gate) {
         Require(checkoutLock==null,"Checkout lock already acquired.");
-        if(allowCreate) EnsureDirectory(".thoth/local"); else PinDirectory(".thoth/local");
+        if(allowCreate) {
+          EnsureDirectory(".thoth/local");
+          ProtectLocalFiles();
+        } else PinDirectory(".thoth/local");
         var parts=Relative(".thoth/local/workspace.lock"); bool created;
         checkoutLock=Child(Parent(parts),parts[parts.Length-1],false,0x12019fu,0,allowCreate?3u:1u,0,null,out created);
         var info=Metadata(checkoutLock);
@@ -447,7 +459,12 @@ namespace Thoth.Native {
       var published=Move(staged,"vault/learning-removals."+key+".json",snapshot.Identity,snapshot.Sha256,snapshot.SecuritySha256,snapshot.Attributes); var after=RemovalAnchorRead(key);
       Require(after!=null && after.Identity==published.Identity && after.Sha256==published.Sha256,"Removal anchor publication was not confirmed."); return after;
     } }
-    static void MutablePath(string path) { Require(path!=".thoth/local/workspace.lock" && path!=".thoth/local/storage.json","Control files cannot be mutated through artifact operations."); }
+    static void MutablePath(string path) {
+      Require(!String.Equals(path,LocalIgnore,StringComparison.OrdinalIgnoreCase)
+        && !String.Equals(path,".thoth/local/workspace.lock",StringComparison.OrdinalIgnoreCase)
+        && !String.Equals(path,".thoth/local/storage.json",StringComparison.OrdinalIgnoreCase),
+        "Control files cannot be mutated through artifact operations.");
+    }
     public Snapshot CreateRoutingMarker(byte[] bytes) { lock(gate) { return CreateFile(".thoth/local/storage.json",bytes,null,0x20); } }
     public Snapshot Stage(string relative,string contentBase64,string metadataTarget) { return StageCore(relative,contentBase64,metadataTarget,false); }
     public Snapshot IndexReceiptStage(string relative,string contentBase64,string metadataTarget) {
@@ -500,9 +517,7 @@ namespace Thoth.Native {
     public RemovalReceipt RemoveExact(string relative,string expectedIdentity,string expectedSha256,string expectedSecuritySha256,uint expectedAttributes) {
       lock(gate) {
         Relative(relative); MutablePath(relative);
-        Require(!String.Equals(relative,".thoth/local/workspace.lock",StringComparison.OrdinalIgnoreCase)
-          && !String.Equals(relative,".thoth/local/storage.json",StringComparison.OrdinalIgnoreCase)
-          && !String.Equals(relative,"vault",StringComparison.OrdinalIgnoreCase)
+        Require(!String.Equals(relative,"vault",StringComparison.OrdinalIgnoreCase)
           && !relative.StartsWith("vault/",StringComparison.OrdinalIgnoreCase),"Removal of protected control or vault paths is unsupported.");
         return RemoveExactLeaf(relative,expectedIdentity,expectedSha256,expectedSecuritySha256,expectedAttributes,false);
       }
@@ -601,6 +616,7 @@ namespace Thoth.Native {
       }
       public Snapshot MoveTo(string destination, string expectedIdentity, string expectedSha256,string expectedSecuritySha256,uint expectedAttributes) {
         lock (owner.gate) {
+        MutablePath(relative); MutablePath(destination);
         var parts=Relative(destination); var parent=owner.Parent(parts); var before=Read();
         Require(before.Identity == expectedIdentity && before.Sha256 == expectedSha256 && before.SecuritySha256==expectedSecuritySha256 && before.Attributes==expectedAttributes, "Source identity, content, or security metadata no longer matches the expected object.");
         Require(destination != relative, "Source and destination must differ.");

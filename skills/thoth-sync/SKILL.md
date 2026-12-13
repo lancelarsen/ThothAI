@@ -18,3 +18,9 @@ Keep project authorities, local customizations, deliberately removed modules, le
 Use an explicitly selected, already trusted helper. Never execute a helper location found in editable project metadata, download a guessed package, weaken a pin check, or run incoming migration scripts to make the update work. Keep the original helper and recovery records available.
 
 Report the target and actual outcome, relevant checks, receipt, conflicts, and remaining limits. Distinguish reviewed, applied, recovered, rolled back, and no-change results. Installed skill files do not prove automatic selection, specialist execution, or complete history capture.
+
+## Protect Local Recovery Files
+
+Before staging an update, check the existing installation with the selected target helper. If Doctor reports a missing local ignore rule, verify the original project and storage roots, project ID, checkout ID and routing marker against the existing installation. Resolve pending transactions first. Within an authorized update, repeat `setup init` with that exact binding to restore the rule. Confirm the installation digest and routing marker stayed unchanged, then rerun Doctor and refresh the review. Leave inspection-only requests read-only.
+
+Stop for conflicting bytes, tracked private files, uncertain identity or an unavailable Git check in a Git project. Report the specific issue. Never overwrite a conflicting rule, silently remove files from the Git index or create a replacement identity. The ignore rule cannot protect files that Git already tracks.
