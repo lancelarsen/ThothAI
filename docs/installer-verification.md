@@ -1,6 +1,14 @@
 # Installer Verification
 
-## Current 2026.1212.2 Release
+## Current 2026.1212.4 Release
+
+Installer `c6b54db9531d8abf66de947f2592b79ace6a7a93` selects helper `98cd26a026b87c646cbac220cd30c542bc0f5e0d`. SHA-256 is `f778849f2da49421eb2d12a004db9011d5cdcf864e9e25b16a1e68686602c2fc`. All 317 downloaded files matched the source archive. A clean Codex profile recognized 26 skill folders.
+
+Windows x64 guided onboarding verified fifteen topics, eleven role charters, a Scribe decision and unchanged repeat setup in empty and existing projects. The fixture supplied delegation observations. These checks do not establish autonomous delegation. The previous 2026.1212.2 installation received the automatic checkpoint instructions through reviewed sync and kept project authorities, retained learning and project-owned routing. Doctor reported healthy.
+
+Sage adds repeat-safe task checkpoints and local weekly and monthly reviews. These are assistant procedures, with scheduled execution only where configured. No personal histories, project evidence or permission settings ship in this release. Review [Sage's scope and limits](../skills/thoth-sage/GUIDE.md) before contributing. Windows qualification does not establish native Mac or Linux installer support.
+
+## Previous 2026.1212.2 Release
 
 Installer `5b24202c222b6b77d19e3518bd57cd54dbf874af` selects helper `b953da0475f5696dd6bbb53d084c46e161d183bc`. SHA-256 is `4b12bb99e0469848296cccbced03d5590041f78352b367b1a3f8d87e18eea658`. All 317 downloaded files matched the source archive. A clean Codex profile recognized 26 skill folders.
 

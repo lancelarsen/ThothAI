@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "version": "2026.1212.2",
-  "summary": "Chief keeps existing coordination history. Sage reviews team outcomes and proposes reusable lessons through a private inbox.",
-  "installerCommit": "5b24202c222b6b77d19e3518bd57cd54dbf874af",
-  "helperSourceCommit": "b953da0475f5696dd6bbb53d084c46e161d183bc"
+  "version": "2026.1212.4",
+  "summary": "Run Sage during meaningful work and surface regressions, missed lessons and changes worth reviewing.",
+  "installerCommit": "c6b54db9531d8abf66de947f2592b79ace6a7a93",
+  "helperSourceCommit": "98cd26a026b87c646cbac220cd30c542bc0f5e0d"
 }
