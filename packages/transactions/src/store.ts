@@ -2,7 +2,7 @@ import { closeSync, fstatSync, lstatSync, openSync, readSync } from "node:fs";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { constants, DatabaseSync } from "node:sqlite";
 import { digestInstallationState, validateInstallationState, type InstallationState } from "../../contracts/src/installation.js";
-import { digestRecord, validateReconciliationRequest } from "../../contracts/src/reconciliation.js";
+import { digestRecord, MAX_PREVIEW_ARTIFACTS, validateReconciliationRequest } from "../../contracts/src/reconciliation.js";
 import { type MutationEdge, type MutationIntent, type TransactionRecord } from "./index.js";
 
 export const TRANSACTION_STORE_FILENAME = "state.sqlite3";
@@ -233,7 +233,7 @@ export class TransactionStore {
         return;
       }
       if (this.db.prepare("SELECT 1 AS found FROM transactions WHERE transaction_id=?").get(transactionId)) fail("immutable-intent", "Prepared transaction staging cannot be extended.");
-      if (Number(this.db.prepare("SELECT count(*) AS count FROM staged_mutations WHERE transaction_id=?").get(transactionId)?.count) >= 100) fail("record-limit", "A transaction cannot exceed 100 staged mutations.");
+      if (Number(this.db.prepare("SELECT count(*) AS count FROM staged_mutations WHERE transaction_id=?").get(transactionId)?.count) >= MAX_PREVIEW_ARTIFACTS) fail("record-limit", `A transaction cannot exceed ${MAX_PREVIEW_ARTIFACTS} staged mutations.`);
       if (Number(this.db.prepare("SELECT count(*) AS count FROM staged_mutations").get()?.count) >= MAX_STAGED_INTENTS) fail("record-limit", "Private retained and orphan staging limit exceeded; no recovery records were removed.");
       this.db.prepare("INSERT INTO staged_mutations VALUES (?,?,?,?,?)").run(intent.token,transactionId,intent.path,encoded(intent,MAX_MUTATION_BYTES),digestRecord(intent));
     });
@@ -256,7 +256,7 @@ export class TransactionStore {
     if (!record || !exact(record,["schemaVersion","recordType","core","coreDigest","progress","direction","phase","conflict",...(record.schemaVersion===3?['forwardPublished']:[])]) || ![2,3].includes(record.schemaVersion) || record.recordType !== "update-transaction" || !["forward","rollback"].includes(record.direction) || !["prepared","running","conflict","complete"].includes(record.phase) || !(record.conflict === null || typeof record.conflict === "string" && record.conflict.length <= 8192)) return fail("invalid-journal", "Journal envelope is invalid or unsupported.");
     if(record.schemaVersion===3&&(typeof record.forwardPublished!=='boolean'||record.phase==='prepared'&&record.forwardPublished||record.phase==='complete'&&record.direction==='forward'&&!record.forwardPublished))return fail('invalid-journal','Invalid publication provenance.');
     const core = record.core;
-    if (!core || !exact(core,["transactionId","planDigest","plan","readSet","before","after","rollback","mutations"]) || typeof core.transactionId !== "string" || !identifier.test(core.transactionId) || record.coreDigest !== digestRecord(core) || !Array.isArray(core.mutations) || core.mutations.length > 100 || !Array.isArray(core.readSet) || core.readSet.length > 100) return fail("invalid-journal", "Prepared journal core is invalid or inconsistent.");
+    if (!core || !exact(core,["transactionId","planDigest","plan","readSet","before","after","rollback","mutations"]) || typeof core.transactionId !== "string" || !identifier.test(core.transactionId) || record.coreDigest !== digestRecord(core) || !Array.isArray(core.mutations) || core.mutations.length > MAX_PREVIEW_ARTIFACTS || !Array.isArray(core.readSet) || core.readSet.length > MAX_PREVIEW_ARTIFACTS) return fail("invalid-journal", "Prepared journal core is invalid or inconsistent.");
     const before = this.state(core.before), after = this.state(core.after), rollback = this.state(core.rollback);
     if (after.revision !== before.revision+1 || rollback.revision !== before.revision+2 || after.lastTransactionId !== core.transactionId || rollback.lastTransactionId !== core.transactionId || !same({...rollback,revision:before.revision,lastTransactionId:before.lastTransactionId},before)) fail("invalid-journal", "Prepared installation generations are inconsistent.");
     const plan = core.plan;

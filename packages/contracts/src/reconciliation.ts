@@ -3,7 +3,7 @@ import { validateProjectRelativePath, type ValidationIssue, type ValidationResul
 
 export const MAX_ARTIFACT_BYTES = 1024 * 1024;
 export const MAX_PREVIEW_INPUT_BYTES = 8 * MAX_ARTIFACT_BYTES;
-export const MAX_PREVIEW_ARTIFACTS = 100;
+export const MAX_PREVIEW_ARTIFACTS = 150;
 
 export interface FileContent {
   sha256: string;
@@ -162,7 +162,7 @@ export function validateReconciliationRequest(value: unknown): ValidationResult<
     total += bytes.length;
   }
   if (!Array.isArray(value.artifacts) || value.artifacts.length < 1 || value.artifacts.length > MAX_PREVIEW_ARTIFACTS) {
-    issue("/artifacts", "Supply 1 to 100 artifacts.");
+    issue("/artifacts", `Supply 1 to ${MAX_PREVIEW_ARTIFACTS} artifacts.`);
   } else {
     if ([2,3,4].includes(value.schemaVersion as number) && Object.keys(value.artifacts).length !== value.artifacts.length) issue("/artifacts", "Expected a dense artifact array without additional fields.");
     const paths: string[] = [];

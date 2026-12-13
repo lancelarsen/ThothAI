@@ -124,7 +124,15 @@ def exercise(project, env, assets, cache, existing):
     assert len(manifest["authorities"]) == 15
     for guide in manifest["authorities"]:
         assert (project / guide["path"]).is_file(), guide["path"]
-    assert len(list((project / ".thoth" / "agents").glob("*/ROLE.md"))) == 11
+    roles = list((project / ".thoth" / "agents").glob("*/ROLE.md"))
+    assert len(roles) == 11
+    for charter in roles:
+        for companion in ("GUIDANCE.md", "CHECKLISTS.md", "SKILLS.md"):
+            assert charter.with_name(companion).stat().st_size > 0
+        local = project / ".thoth/local/agents" / charter.parent.name
+        assert (local / "LESSONS").is_dir()
+        for view in ("MEMORY.md", "LEARNINGS.md", "PERFORMANCE.md"):
+            assert (local / view).is_file()
     record_id = installed["memory"]["recordId"]
     lesson = project / ".thoth" / "memory" / "lessons" / "scribe" / (record_id + ".md")
     assert digest(lesson) == seed_hash

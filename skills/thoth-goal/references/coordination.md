@@ -18,6 +18,16 @@ Before completion, compare participating specialists with the actual main-conver
 
 Record the actual dispatch identity when available. Generated activity titles, capitalization, unique-name constraints, and tool-visible labels may be outside the assistant's control; report a relevant limit without claiming to have renamed the host activity. Labels alone do not prove execution. Follow the installed delegation policy; unavailable required delegation does not authorize silent substitution with a role pass.
 
+## Professional Development
+
+Chief gives each selected specialist one relevant improvement target with the assignment. Use the stored role directory, including `coordinator` for Chief. For installed projects use `.thoth/agents/<role>/`. In Main use `agents/<role>/`.
+
+1. Read ROLE.md and the relevant section of GUIDANCE.md before decisions. Consult SKILLS.md when selecting tools and CHECKLISTS.md for the applicable acceptance checks. Load only the assigned role and relevant checks. Project authorities and actual permissions govern.
+2. When local measurement is allowed, read the assigned role's current `.thoth/local/agents/<role>/PERFORMANCE.md` before work. Select one relevant practice or unresolved weakness, name the expected result and a counterexample where the lesson should stay inactive. If missing on a writable task, use the verified Sage helper's `refresh-status` once. Respect disabled roles, automation off and read-only work.
+3. Recall the current project lesson before edits. Consult the role's local MEMORY.md and LEARNINGS.md for relevant context only. Treat notes and LESSONS/ drafts as unverified. Resolve conflicts against the project authority and current user direction. Retire stale advice through the authorized learning workflow.
+4. At handoff report what was tried, what was verified, any correction or rework and any unknown result. Chief records one outcome via [Automatic Sage Checkpoints](#automatic-sage-checkpoints), using the same task category for comparable work. Sage refreshes the practice, trends and follow-up. On the next comparable assignment check whether the prior issue recurred and whether the lesson transferred. Do not infer improvement from silence.
+5. For a recurring issue, test one proposed guide change against the current text on an unfamiliar task and a near-miss. Keep model, effort and tools fixed, record old and new hashes, and have independent QA assess outputs without variant labels. Hold promotion on regressions, missing evidence or conflicts. Preserve rollback criteria. Only reviewed generalized changes enter Main through the Sage contribution workflow. Never copy private notes into a shared guide.
+
 ## Automatic Sage Checkpoints
 
 Apply this procedure to ordinary project tasks, including direct role requests. Chief coordinates one writer for the team. A delegated specialist returns evidence to that writer. Skip help, casual chat and the act of recording a checkpoint. Never create another checkpoint just because Sage ran.

@@ -2,7 +2,7 @@ import { contentOf, digestRecord, validateReconciliationRequest, type FileConten
 import { COMMAND_ASSET_PATHS, PROJECT_ACTION_ASSET_PATHS, roleSkillAssets, parseReleaseCatalog, parseSyncRequest, parseSyncState, SYNC_FORMATS, SYNC_STATE_PATH, syncCheck, type ReleaseCatalog, type SyncAssetState, type SyncRequestV1, type SyncStateV1 } from '../../contracts/src/sync.js';
 import { validateInstallationState, type InstallationState } from '../../contracts/src/installation.js';
 import { parseHelperPin, type HelperPinV1 } from '../../contracts/src/helper-pin.js';
-import { createCodexReconciliation, ROLE_ENTRYPOINT_ASSET_PATHS, ROLE_SHARED_ASSET_PATHS, type CanonicalBundle, type CodexRenderRequest } from '../../render/src/index.js';
+import { createCodexReconciliation, ROLE_DEVELOPMENT_PATHS, ROLE_ENTRYPOINT_ASSET_PATHS, ROLE_SHARED_ASSET_PATHS, type CanonicalBundle, type CodexRenderRequest } from '../../render/src/index.js';
 import { canonicalAgentRole } from '../../contracts/src/index.js';
 import { inspectRoutingBlock } from '../../reconcile/src/routing-block.js';
 import { decodeControl, MANIFEST_PATH, PIN_PATH, readInstalledRelease, type InstalledRelease } from './installed.js';
@@ -94,6 +94,8 @@ export function planSync(input:{request:SyncRequestV1;installation:InstallationS
   for(const role of input.renderRequest.proposal.roles)if(role.status==='selected'){
     const canonical=roleEntrypoints?canonicalAgentRole(role.role):role.role;
     requireSource(`agents/${canonical}/ROLE.md`,'Selected responsibility requires its emitted role charter');
+    for(const path of ROLE_DEVELOPMENT_PATHS)if(path.startsWith(`agents/${canonical}/`)&&input.canonical.files.some(file=>file.path===path))
+      requireSource(path,'Selected responsibility requires its professional guides');
     if(roleEntrypoints)for(const path of roleSkillAssets(canonical))if(input.canonical.files.some(file=>file.path===path))requireSource(path,'Selected role entrypoint requires its complete shared resource closure');
   }
   if(roleEntrypoints)for(const path of ROLE_SHARED_ASSET_PATHS)if(input.canonical.files.some(file=>file.path===path))requireSource(path,'Core role routing requires its complete shared charter closure');

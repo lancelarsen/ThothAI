@@ -31,6 +31,118 @@ class Sage(unittest.TestCase):
         if ok:
             return json.loads(result.stdout)
 
+    def test_main_profiles(self):
+        root=self.root/'main'
+        local=root/'.thoth/local'
+        local.mkdir(parents=True)
+        (local/'.gitignore').write_bytes(b'*\n')
+        roles='coordinator architect designer developer documentation gatekeeper qa researcher scribe security sage'.split()
+        for role in roles:
+            charter=root/'agents'/role/'ROLE.md'
+            charter.parent.mkdir(parents=True)
+            charter.write_text('Follow project policy.')
+        self.call('register-main','main')
+        self.assertEqual(self.call('refresh-status','main')['performanceProfiles'],11)
+        agents=local/'agents'
+        self.assertEqual(sorted(p.name for p in agents.iterdir()),sorted(roles))
+        for role in roles:
+            self.assertTrue((agents/role/'LESSONS').is_dir())
+            self.assertIn(f'.thoth/agents/{role}/LEARNINGS.md',(agents/role/'LEARNINGS.md').read_text())
+            self.assertIn(f'.thoth/memory/lessons/{role}/',(agents/role/'LEARNINGS.md').read_text())
+        report=agents/'coordinator/PERFORMANCE.md'
+        self.assertIn('nearby passing control',(agents/'qa/PERFORMANCE.md').read_text())
+        self.assertIn('backward compatibility',(agents/'architect/PERFORMANCE.md').read_text())
+        self.assertEqual(len({(agents/role/'PERFORMANCE.md').read_text().split('## Coaching and Reassessment\n\n')[1].splitlines()[0] for role in roles}),11)
+        self.assertIn('# Chief Performance',report.read_text())
+        before=report.read_bytes()
+        self.call('automation off','main')
+        self.call(self.record.replace('designer','chief')+' --id a','main')
+        self.assertEqual(self.call('refresh-status','main')['status'],'skipped')
+        self.assertEqual(report.read_bytes(),before)
+        self.call('automation on','main')
+        self.assertIn('known models total 1.',report.read_text())
+        report.write_text('Owner edits')
+        self.assertEqual(self.call('refresh-status','main')['status'],'skipped')
+        self.assertEqual(report.read_text(),'Owner edits')
+
+    def test_git_protected_profiles(self):
+        root=self.root/'main'
+        local=root/'.thoth/local'
+        local.mkdir(parents=True)
+        (local/'.gitignore').write_bytes(b'*\n')
+        charter=root/'agents/qa/ROLE.md'
+        charter.parent.mkdir(parents=True)
+        charter.write_text('Verify results.')
+        env={k:v for k,v in self.env.items() if not k.upper().startswith('GIT_')}
+        def git(*args):
+            return subprocess.run(['git','-c','core.fsmonitor=false',*args],cwd=root,env=env,
+                                  capture_output=True,check=True).stdout
+        git('init','--quiet')
+        self.call('register-main','main')
+        report=local/'agents/qa/PERFORMANCE.md'
+        self.assertTrue(report.is_file())
+        self.assertFalse(git('ls-files','--others','--exclude-standard','--','.thoth/local'))
+        git('add','-f','--',str(report.relative_to(root)))
+        before=report.read_bytes()
+        self.call(self.record.replace('designer','qa')+' --id blocked','main')
+        self.assertEqual(self.call('refresh-status','main')['status'],'skipped')
+        self.assertEqual(before,report.read_bytes())
+
+    def test_managed_performance(self):
+        meta=self.root/'game/.thoth'
+        local=meta/'local'
+        local.mkdir(parents=True)
+        (local/'.gitignore').write_bytes(b'*\n')
+        (meta/'helper-pin.json').write_text(json.dumps(dict(schemaVersion=1,recordType='helper-pin',
+            package=dict(name='thoth-workspace',version='2026.1213.1'))))
+        (meta/'render-manifest.json').write_text(json.dumps(dict(recordType='codex-render-manifest',
+            learning=dict(roles=[dict(role='designer')]))))
+        for role in ('qa','designer'):
+            folder=meta/'agents'/role
+            folder.mkdir(parents=True)
+            (folder/'ROLE.md').write_text('Always check the active policy before approval.')
+        for name in ('GUIDANCE.md','CHECKLISTS.md','SKILLS.md'):
+            (folder/name).write_text('Never check the active policy before approval.')
+        (folder/'LEARNINGS.md').write_text('Original authority')
+        self.assertEqual(self.call('refresh-status')['performanceProfiles'],1)
+        profile=local/'agents/designer'
+        report=profile/'PERFORMANCE.md'
+        self.assertFalse((local/'agents/qa').exists())
+        self.assertIn('No comparable outcomes',report.read_text())
+        self.assertIn('3 possible conflicts',report.read_text())
+        for name in ('MEMORY.md','LEARNINGS.md','LESSONS/one.md'):
+            (profile/name).write_text('Private note')
+        for i in range(10):
+            self.call(CHECKPOINT+f' --trigger task --id t{i} --correct {int(i<5)}')
+        text=report.read_text()
+        self.assertIn('Correctness mean went from 1 to 0 (worse)',text)
+        self.assertIn('at task 15',text)
+        self.assertIn('Reproduce the failed case',text)
+        self.assertNotIn('model-a',text)
+        self.assertNotIn('local-evidence',text)
+        self.call(CHECKPOINT+' --trigger task --id private --scope personal --correct 1')
+        self.assertEqual(text,report.read_text())
+        self.call(CHECKPOINT+' --trigger correction --id miss --missed 1')
+        self.call(CHECKPOINT+' --trigger task --correct 1 --id no-check')
+        self.call(CHECKPOINT.replace('model-a','unknown')+' --trigger task --correct 1 --missed 0 --id unknown')
+        self.call(CHECKPOINT.replace('map','other')+' --trigger task --correct 1 --missed 0 --id unrelated')
+        self.call(CHECKPOINT+' --trigger task --correct 1 --missed 0 --id verified')
+        text=report.read_text()
+        self.assertIn('Turn the missed requirement',text)
+        self.assertIn('without a known model (1)',text)
+        self.assertIn('1 matching task reported',text)
+        self.assertIn('before crediting learning',text)
+        self.assertIn('at task 15',text)
+        self.assertEqual((folder/'LEARNINGS.md').read_text(),'Original authority')
+        for name in ('MEMORY.md','LEARNINGS.md','LESSONS/one.md'):
+            self.assertEqual((profile/name).read_text(),'Private note')
+        result=self.call('sweep --period weekly')
+        self.assertEqual(result['health']['designer']['possible_conflicts'],3)
+        report.unlink()
+        os.link(folder/'LEARNINGS.md',report)
+        self.assertEqual(self.call('refresh-status')['status'],'skipped')
+        self.assertEqual((folder/'LEARNINGS.md').read_text(),'Original authority')
+
     def test_local_status(self):
         local=self.root/'game/.thoth/local'
         local.mkdir(parents=True)

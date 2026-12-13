@@ -22,7 +22,8 @@ export const ROLE_SKILL_ASSET_PATHS = AGENT_ROLES.flatMap(roleSkillAssets);
 export const ROLE_SHARED_ASSET_PATHS = ['skills/thoth/references/role-routing.md',...AGENT_ROLES.map(role=>`skills/thoth/references/roles/${role}.md`)];
 export const ROLE_ENTRYPOINT_ASSET_PATHS = [...ROLE_SKILL_ASSET_PATHS,...ROLE_SHARED_ASSET_PATHS];
 const PRE_COMMAND_ASSET_PATHS = [...PRE_ROLE_CANONICAL_ASSET_PATHS,...ROLE_ENTRYPOINT_ASSET_PATHS];
-export const CANONICAL_ASSET_PATHS = [...PRE_COMMAND_ASSET_PATHS,...COMMAND_ASSET_PATHS,...PROJECT_ACTION_ASSET_PATHS];
+export const ROLE_DEVELOPMENT_PATHS = AGENT_ROLES.flatMap(role=>["GUIDANCE","CHECKLISTS","SKILLS"].map(name=>`agents/${role}/${name}.md`));
+export const CANONICAL_ASSET_PATHS = [...ROLE_DEVELOPMENT_PATHS,...PRE_COMMAND_ASSET_PATHS,...COMMAND_ASSET_PATHS,...PROJECT_ACTION_ASSET_PATHS];
 export interface CanonicalBundle {packageName:string;version:string;files:{path:string;content:FileContent}[];digest:string}
 export interface RenderHost {
   surface:"desktop"|"cli"|"ide";version:string;
@@ -89,8 +90,10 @@ function bundle(input:unknown):CanonicalBundle {
   check(commandAssets===0||commandAssets===COMMAND_ASSET_PATHS.length,"Command list asset closure is incomplete.");
   const actionAssets=PROJECT_ACTION_ASSET_PATHS.filter(path=>seen.has(path)).length;
   check(actionAssets===0||actionAssets===PROJECT_ACTION_ASSET_PATHS.length&&commandAssets===COMMAND_ASSET_PATHS.length,"Project action picker assets are incomplete.");
+  const development=ROLE_DEVELOPMENT_PATHS.filter(path=>seen.has(path)).length;
+  check(development===0||development===ROLE_DEVELOPMENT_PATHS.length&&sage&&entrypoints.every(path=>seen.has(path)),"Role development guide set is incomplete.");
   const core=LEGACY_CANONICAL_ASSET_PATHS.length-(sage?0:1);
-  check([core,core+2,core+4,core+4+entrypoints.length].includes(seen.size-commandAssets-actionAssets),"Canonical asset set is incomplete.");
+  check([core,core+2,core+4,core+4+entrypoints.length].includes(seen.size-commandAssets-actionAssets-development),"Canonical asset set is incomplete.");
   check(OPTIONAL_WRITING_ASSET_PATHS.every(path=>seen.has(path))||OPTIONAL_WRITING_ASSET_PATHS.every(path=>!seen.has(path)),"Optional writing asset closure is incomplete.");
   check(DEFAULT_COMPANION_PATHS.every(path=>seen.has(path))||DEFAULT_COMPANION_PATHS.every(path=>!seen.has(path)),"Default companion asset closure is incomplete.");
   check(ROLE_ENTRYPOINT_ASSET_PATHS.every(path=>!seen.has(path))||ROLE_ENTRYPOINT_ASSET_PATHS.every(path=>seen.has(path)===entrypoints.includes(path)),"Role entrypoint closure is incomplete.");
@@ -194,8 +197,11 @@ export function renderCodexAssets(input:unknown,canonical:unknown,helperPin?:unk
     if(!byPath.has(`agents/${role}/ROLE.md`)){issues.push(`Selected role is unavailable in this bundle: ${role}`);continue;}
     const path=`.thoth/agents/${role}/ROLE.md`;
     add(path,"managed","agent",byPath.get(`agents/${role}/ROLE.md`)!,`agents/${role}/ROLE.md`);
+    for(const source of ROLE_DEVELOPMENT_PATHS)if(source.startsWith(`agents/${role}/`)&&byPath.has(source)){
+      add(`.thoth/${source}`,"managed","agent",byPath.get(source)!,source);
+    }
     if(h.nativeRoles){
-      const instructions=`Act as ${labels[role]}. Read ${path} and .thoth/render-manifest.json for this project's authority and provider mappings. Follow the assigned task scope and actual host permissions. Prefix authored updates with [${labels[role]}]. Do not spawn other agents unless the task permits it. Report unavailable capabilities and actual evidence.`;
+      const instructions=`Act as ${labels[role]}. Read ${path}, relevant adjacent guidance and .thoth/render-manifest.json for this project's authority and provider mappings. Follow the assigned task scope and actual host permissions. Prefix authored updates with [${labels[role]}]. Do not spawn other agents unless the task permits it. Report unavailable capabilities and actual evidence.`;
       add(`.codex/agents/${nativeName(role)}.toml`,"managed","agent",contentOf(Buffer.from(`name = ${JSON.stringify(nativeName(role))}\ndescription = ${JSON.stringify(`Thoth ${labels[role]} responsibility; dispatch only for relevant bounded work.`)}\ndeveloper_instructions = ${JSON.stringify(instructions)}\n`)),`agents/${role}/ROLE.md`);
     }
   }
@@ -235,7 +241,7 @@ export function renderCodexAssets(input:unknown,canonical:unknown,helperPin?:unk
   }),"Configured procedures do not prove task tools are available or behavior was exercised. Follow current project rules and report missing prerequisites."]:[];
   const delegatedRoutes=delegated?[
     "","Delegated specialist coordination is required for relevant specialist work. The Chief may coordinate and the Developer may perform primary implementation directly; do not create unnecessary child agents.",
-    "For each specialist assignment, read the selected .thoth/agents/<role>/ROLE.md and applicable project authorities, then supply their relevant instructions, bounded task, owned paths, and expected evidence to a separate child agent using the host's actual delegation facility. Custom .codex/agents wrappers are not required.",
+    "For each specialist assignment, follow the professional development procedure in .agents/skills/thoth-goal/references/coordination.md. Read the selected .thoth/agents/<role>/ROLE.md and applicable project authorities, then supply their relevant instructions, bounded task, owned paths, and expected evidence to a separate child agent using the host's actual delegation facility. Custom .codex/agents wrappers are not required.",
     "Report actual child identities, specialist updates, and observed results. A role label or a sequential role pass is not evidence of separate-agent work. If delegation is unavailable or unverified for a required assignment, report the gap and stop dependent work; do not silently substitute a role pass.",
     "The configured delegation policy and supplied host-delegation assessment do not prove that any specialist was dispatched or exercised. Verify the current host capability at use and preserve actual execution evidence.",
   ]:[];

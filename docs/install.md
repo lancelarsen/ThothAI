@@ -130,6 +130,10 @@ When a project selects Sage and permits local measurements, Chief uses [automati
 
 Use the [Sage guide](../skills/thoth-sage/GUIDE.md#automatic-task-review) to verify status or disable automation. Suggest keeps new candidates local until approved. Only Private permits automatic bounded contributions to an available local Main inbox. Automation never grants permission to collect chat history, run paid experiments or publish suggestions.
 
+## Specialist Development
+
+Each selected role receives ROLE.md, GUIDANCE.md, CHECKLISTS.md and SKILLS.md in `.thoth/agents/<role>/`. After setup with Sage automation enabled, open `.thoth/local/agents/<role>/PERFORMANCE.md` for coaching and follow-up. Chief uses the directory `coordinator`. Local MEMORY.md, LEARNINGS.md and LESSONS/ stay with the checkout. Preserve these ignored notes when moving machines. See [professional development](../skills/thoth-sage/GUIDE.md#professional-development).
+
 ## Local Project Status
 
 Open `.thoth/local/status.json` for the installed project version, weekly and monthly review dates, task outcomes since the latest review and pending local suggestions. The update time and success flag describe the last shared default-channel attempt, including failures. Times are UTC. A null value means no verified value is available. Tasks count Chief completions. Specialist outcomes are counted separately. Both exclude manual records and personal observations.

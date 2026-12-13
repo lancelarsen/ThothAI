@@ -133,7 +133,7 @@ test("installation rejects sparse or extended artifact arrays and excessive arti
   assert.equal(validateInstallationState(sparse).valid, false);
   const extended = state(); Object.assign(extended.artifacts, {forged:true});
   assert.equal(validateInstallationState(extended).valid, false);
-  const excessive = state(); excessive.artifacts = Array.from({length:101}, (_, i) => ({path:`file-${i}`, ownership:"managed", baseline:null}));
+  const excessive = state(); excessive.artifacts = Array.from({length:151}, (_, i) => ({path:`file-${i}`, ownership:"managed", baseline:null}));
   assert.equal(validateInstallationState(excessive).valid, false);
 });
 

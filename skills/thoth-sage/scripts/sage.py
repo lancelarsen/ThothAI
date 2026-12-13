@@ -199,20 +199,29 @@ def attention(db,project,mode,main,alerts):
     return dict(pending=pending,inbox=inbox)
 
 
+def instruction_health(source):
+    current=Path.cwd()
+    for part in Path(source).parts:
+        current=current/part
+        plain(current)
+    names=[source]
+    for name in ('GUIDANCE.md','CHECKLISTS.md','SKILLS.md'):
+        companion=current.with_name(name)
+        try:
+            plain(companion)
+        except FileNotFoundError:
+            continue
+        names.append(companion.relative_to(Path.cwd()).as_posix())
+    return health(names)
+
+
 def charter_health(db,project,alerts):
     results={}
     for role in ROLES:
         folder='coordinator' if role=='chief' else role
         for source in (f'.thoth/agents/{folder}/ROLE.md',f'agents/{folder}/ROLE.md'):
             try:
-                # Inspect components before resolving or reading any redirected target.
-                current=Path.cwd()
-                for part in Path(source).parts:
-                    current=current/part
-                    info=current.lstat()
-                    check(not stat.S_ISLNK(info.st_mode) and not getattr(info,'st_file_attributes',0)
-                          & stat.FILE_ATTRIBUTE_REPARSE_POINT,'Redirected charter')
-                result=health([source])
+                result=instruction_health(source)
             except FileNotFoundError:
                 continue
             except (OSError,ValueError,RuntimeError):
@@ -221,9 +230,10 @@ def charter_health(db,project,alerts):
                 break
             previous=db.execute('SELECT data FROM snapshots WHERE project=? AND role=? ORDER BY rowid DESC LIMIT 1',
                                 (project,role)).fetchone()
-            old=json.loads(previous[0]).get(source) if previous else None
-            count=result['words'][source]
-            if old!=count:
+            prior=json.loads(previous[0]) if previous else {}
+            old=sum(prior.values()) if source in prior else None
+            count=sum(result['words'].values())
+            if prior!=result['words']:
                 db.execute('INSERT INTO snapshots VALUES(?,?,?,?)',(project,role,now(),encode(result['words'])))
             results[role]=dict(status='checked',path=source,words=count,previous_words=old,
                                possible_conflicts=len(result['possible_conflicts']),repeated=len(result['repeated']))
@@ -466,9 +476,9 @@ def plain(path):
     return info
 
 
-def small(path):
+def small(path,limit=65536):
     info=plain(path)
-    check(stat.S_ISREG(info.st_mode) and info.st_nlink==1 and info.st_size<=65536,'Unsafe file')
+    check(stat.S_ISREG(info.st_mode) and info.st_nlink==1 and info.st_size<=limit,'Unsafe file')
     return path.read_bytes()
 
 
@@ -483,9 +493,176 @@ def update_check():
         return None,None
 
 
+def write_view(target,content,before):
+    import tempfile
+    if before==content:
+        return
+    with tempfile.NamedTemporaryFile(dir=target.parent,delete=False) as stream:
+        temp=Path(stream.name)
+        try:
+            stream.write(content)
+            stream.close()
+            if before is None:
+                os.link(temp,target)
+            else:
+                check(small(target)==before,'Changed')
+                os.replace(temp,target)
+        finally:
+            temp.unlink(missing_ok=True)
+
+
+PRACTICE={
+    'chief':'Before handoff, match each acceptance criterion to an owner and a verification result.',
+    'architect':'Verify backward compatibility by running an older caller or stored record against the proposed contract.',
+    'designer':'Compare the next screen with its closest production reference at desktop and narrow widths.',
+    'developer':'Reproduce the defect before editing, then rerun the same check after the change.',
+    'documentation':'Follow one documented procedure from a clean start and verify its links and expected result.',
+    'gatekeeper':'Trace one release decision to its required evidence and verify the recovery path.',
+    'qa':'Pair a failing case with a nearby passing control and run both after the fix.',
+    'researcher':'Check the most consequential claim against a primary source and record its limits.',
+    'scribe':'Trace one recalled lesson to its source and check that its scope still applies.',
+    'security':'Verify that an unauthorized operation leaves protected data unchanged.',
+    'sage':'Recompute one comparison from its source observations and check for missing measurements.',
+}
+
+
+def follow_up(rows):
+    issues={'failure','correction','missed','repeat'}
+    for i in range(len(rows)-1,-1,-1):
+        issue=rows[i]
+        flags=issues.intersection(signals(issue))
+        if not flags:
+            continue
+        if issue['model'].lower()=='unknown':
+            return 'The latest issue lacks a known model. A matched follow-up is unavailable.'
+        clean=0
+        for task in rows[i+1:]:
+            if (task['model'],task['task'])!=(issue['model'],issue['task']) or not measured(task):
+                continue
+            if task.get('correct')!=1 or task.get('first_pass')==0 or task.get('redo'):
+                continue
+            if any(task.get(k)!=0 for k in flags.intersection({'missed','repeat'})):
+                continue
+            clean+=1
+        noun='task' if clean==1 else 'tasks'
+        return (f'After the latest issue, {clean} matching {noun} reported a correct outcome with no reported setbacks. '
+                'Check whether the correction was actually applied before crediting learning.')
+
+
+def performance(role,title,rows,info):
+    tasks=[r for r in rows if measured(r)]
+    lines=[f'# {title} Performance','',
+           'Sage regenerates this report. Keep working notes in [Memory](MEMORY.md).','',
+           f'Measured tasks with known models total {len(tasks)}. Personal observations are excluded.',
+           '', '## Instruction Health','']
+    conflicts=len(info['possible_conflicts'])
+    repeated=len(info['repeated'])
+    names=', '.join(Path(name).name for name in info['words'])
+    lines.append(f"Scanned {names}. Found {sum(info['words'].values())} words, {conflicts} possible conflicts and {repeated} repeated lines.")
+    if conflicts or repeated:
+        lines.append('Check the flagged lines with the charter owner before changing instructions.')
+    lines.extend(['','## Coaching and Reassessment','',PRACTICE[role],''])
+    unknown=sum(row['model'].lower()=='unknown' for row in rows)
+    if unknown:
+        lines.extend([f'Observations without a known model ({unknown}) inform coaching only.',''])
+    follow=follow_up(rows)
+    if follow:
+        lines.extend([follow,''])
+    recent=collections.Counter(flag for row in rows[-10:] for flag in signals(row))
+    focus={
+        'missed':'Turn the missed requirement into an acceptance check before starting the next task.',
+        'repeat':'Recall the previous correction and reproduce its regression check before handoff.',
+        'failure':'Reproduce the failed case and verify the fix against the original requirement.',
+        'correction':'Confirm the corrected expectation against the source before the next handoff.',
+    }
+    for flag,advice in focus.items():
+        if recent[flag]:
+            lines.append(f"- {flag.title()} signals ({recent[flag]} in the latest {min(len(rows),10)} observations). {advice}")
+    if not any(recent[k] for k in focus):
+        lines.append('Record first-pass success and correctness on the next comparable task.')
+    lines.extend(['','## Comparable Outcomes','',
+                  'Each group covers one model and task type. Compare the two latest complete sets of five outcomes. Only fully measured metrics qualify.',''])
+    groups=collections.defaultdict(list)
+    for row in tasks:
+        groups[row['model'],row['task']].append(row)
+    if not groups:
+        lines.append('No comparable outcomes yet. Reassess after ten measured tasks in one group.')
+    labels=dict(first_pass='First-pass success',correct='Correctness',repeat='Repeated mistakes',
+                missed='Missed requirements',redo='Rework count',seconds='Seconds',tokens='Tokens')
+    for key,group in sorted(groups.items(),key=lambda item:item[1][-1]['recorded'],reverse=True)[:20]:
+        completed=len(group)//5*5
+        result=report(group[:completed] if completed>=10 else group,5)[0]
+        lines.extend([f'### Group {digest(key)[:10]}','',f'Measured tasks in this group total {len(group)}.',''])
+        if not result['comparable']:
+            lines.append('Insufficient evidence. Reassess once ten tasks share a measured outcome.')
+        else:
+            for metric,change in result['delta'].items():
+                previous=result['previous'][metric]['mean']
+                current=result['current'][metric]['mean']
+                direction='unchanged' if not change else 'worse' if metric in result['investigate'] else 'better'
+                lines.append(f"- {labels[metric]} mean went from {previous:g} to {current:g} ({direction}).")
+            if result['investigate']:
+                lines.append('Review the weaker metrics with QA. Test one change while holding the task and model constant.')
+            lines.extend(['',f'Reassess against the current five at task {completed+5} in this group.'])
+        lines.append('')
+    if len(groups)>20:
+        lines.append('Showing the 20 most recent groups. Use the Sage report for other groups.')
+    body=('\n'.join(lines).rstrip()+'\n').encode()
+    return b'<!-- thoth-sage-v1 '+hashlib.sha256(body).hexdigest().encode()+b' -->\n'+body
+
+
+def profiles(root,main):
+    selected={}
+    if not main:
+        try:
+            manifest=json.loads(small(root/'.thoth/render-manifest.json',4*1024*1024))
+        except FileNotFoundError:
+            return selected
+        check(manifest['recordType']=='codex-render-manifest','Unexpected manifest')
+        enabled={item['role'] for item in manifest['learning']['roles']}
+    for role in ROLES:
+        folder='coordinator' if role=='chief' else role
+        if not main and folder not in enabled:
+            continue
+        source=Path('agents' if main else '.thoth/agents')/folder/'ROLE.md'
+        try:
+            selected[role]=(folder,source.as_posix(),instruction_health(source.as_posix()))
+        except FileNotFoundError:
+            continue
+    return selected
+
+
+def write_profiles(local,selected,rows):
+    agents=local/'agents'
+    for role,(folder,source,info) in selected.items():
+        title='QA' if role=='qa' else role.title()
+        directory=agents/folder
+        for path in (agents,directory,directory/'LESSONS'):
+            path.mkdir(mode=0o700,exist_ok=True)
+            check(stat.S_ISDIR(plain(path).st_mode),'Unsafe directory')
+        notes={
+            'MEMORY.md':f'# {title} Memory\n\nFollow the project charter at `{source}`. Keep local working context here.\n',
+            'LEARNINGS.md':f'# {title} Learnings\n\nUse `LESSONS/` for local drafts only. The project learning workflow maintains the authoritative index at `.thoth/agents/{folder}/LEARNINGS.md` and details in `.thoth/memory/lessons/{folder}/` when enabled.\n',
+        }
+        for name,text in notes.items():
+            path=directory/name
+            try:
+                existing=plain(path)
+                check(stat.S_ISREG(existing.st_mode) and existing.st_nlink==1,'Unsafe note')
+            except FileNotFoundError:
+                write_view(path,text.encode(),None)
+        target=directory/'PERFORMANCE.md'
+        try:
+            before=small(target)
+            header,_,body=before.partition(b'\n')
+            check(header==b'<!-- thoth-sage-v1 '+hashlib.sha256(body).hexdigest().encode()+b' -->','Edited report')
+        except FileNotFoundError:
+            before=None
+        write_view(target,performance(role,title,[r for r in rows if r['role']==role],info),before)
+
+
 def refresh(db,project,root):
     import subprocess
-    import tempfile
     try:
         with db:
             db.execute('BEGIN IMMEDIATE')
@@ -502,14 +679,20 @@ def refresh(db,project,root):
                 version=pin['package']['version']
                 check(re.fullmatch(r'\d{1,6}\.\d{1,6}\.\d{1,6}(?:-dev\.\d{1,6})?',version),'Invalid version')
             target=local/'status.json'
+            selected=profiles(root,main)
             if any((directory/'.git').exists() for directory in (root,*root.parents)):
                 env={k:v for k,v in os.environ.items() if not k.upper().startswith('GIT_')}
                 name='git.exe' if os.name=='nt' else 'git'
                 git=next(candidate.resolve() for item in os.get_exec_path(env) if Path(item).is_absolute()
                          and (candidate:=Path(item)/name).is_file() and not candidate.resolve().is_relative_to(root))
-                result=subprocess.run([git,'-c','core.fsmonitor=false','check-ignore','-q','--','.thoth/local/status.json'],cwd=root,env=env,
-                    stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=5)
-                check(result.returncode==0,'Unprotected')
+                paths=['.thoth/local/status.json']
+                for folder,_,_ in selected.values():
+                    paths.extend(f'.thoth/local/agents/{folder}/{name}' for name in
+                                 ('MEMORY.md','LEARNINGS.md','PERFORMANCE.md','LESSONS/.probe'))
+                payload=b''.join(path.encode()+b'\0' for path in paths)
+                result=subprocess.run([git,'-c','core.fsmonitor=false','check-ignore','-z','--stdin'],cwd=root,env=env,
+                    input=payload,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=5)
+                check(result.returncode==0 and result.stdout==payload,'Unprotected')
             try:
                 before=small(target)
             except FileNotFoundError:
@@ -536,20 +719,10 @@ def refresh(db,project,root):
                 pendingLearningProposals=pending,contributionMode=mode)
             check(before is None or set(old)==set(data),"Unexpected fields")
             content=(json.dumps(data,indent=2)+'\n').encode()
-            if before!=content:
-                with tempfile.NamedTemporaryFile(dir=local,delete=False) as stream:
-                    temp=Path(stream.name)
-                    try:
-                        stream.write(content)
-                        stream.close()
-                        if before is None:
-                            os.link(temp,target)
-                        else:
-                            check(small(target)==before,'Changed')
-                            os.replace(temp,target)
-                    finally:
-                        temp.unlink(missing_ok=True)
-        return {'status':'refreshed'}
+            write_view(target,content,before)
+            if selected:
+                write_profiles(local,selected,[r for r in observations(db,project) if r['scope']!='personal'])
+        return {'status':'refreshed','performanceProfiles':len(selected)}
     except Exception:
         # The successful journal transaction is independent of this optional local view.
         return {'status':'skipped'}

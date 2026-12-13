@@ -88,6 +88,14 @@ Use `decide ID STATE --evidence REFERENCE` to record inbox to review, review to 
 
 Chief assigns the approved change to the domain owner. Prefer a regression test or helper fix for deterministic mistakes. Consolidate shared rules, keep uncommon details in references and remove obsolete advice only after comparison. Follow the project's reviewed release and update policy. Test clean installation and reviewed upgrades against preserved local decisions. Verify the published channel and compare subsequent work. Assess Sage by improvements that survive these checks and by recommendations it should have declined.
 
+## Professional Development
+
+Sage refreshes each selected role's private profile alongside local status. In `.thoth/local/agents/<stored-role>/`, PERFORMANCE.md is a generated coaching report. MEMORY.md stores working context. LEARNINGS.md points to the project learning index and LESSONS/ holds local drafts. Sage initializes these working files once and preserves your edits. Do not edit a generated report. A modified report can prevent its refresh. Check the reported profile count before relying on it.
+
+The [development procedure](../thoth-goal/references/coordination.md#professional-development) connects coaching to the next assignment. Each report separates instruction checks from measured task results. Compare matched role, model and task groups in sets of five. Missing evidence stays unknown. Review differences in release, task difficulty, effort and tools before drawing conclusions. A trend alone cannot prove that a guide caused an improvement.
+
+The shared guides live next to ROLE.md. Use the existing project learning workflow to record validated lessons. Keep local drafts, raw observations and performance reports out of updates and contributions. Disabled automation pauses report maintenance. A scheduled sweep from Main refreshes other projects' evidence in the journal. Their files refresh on their next writable use.
+
 ## Local Project Status
 
 Open `.thoth/local/status.json` for the installed project version, weekly and monthly review dates, task outcomes since the latest review and pending local suggestions. The update time and success flag describe the last shared default-channel attempt, including failures. Times are UTC. A null value means no verified value is available. Tasks count Chief completions. Specialist outcomes are counted separately. Both exclude manual records and personal observations.

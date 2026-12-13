@@ -2,7 +2,7 @@ import { validateInstallationState, type InstallationState } from "../../contrac
 import { parseHelperPin, type HelperPinV1 } from "../../contracts/src/helper-pin.js";
 import { assertDefaultInputBounds, DEFAULT_CAPABILITY_IDS, DEFAULT_PROCEDURES, parsePortableDefaultBaselineConfiguration, type DefaultCapabilityId, type PortableDefaultSelection } from "../../contracts/src/default-baseline.js";
 import { parsePortableBaselineSelection, type WritingResource } from "../../contracts/src/baseline.js";
-import { canonicalJson, digestRecord, type FileContent } from "../../contracts/src/reconciliation.js";
+import { canonicalJson, digestRecord, MAX_PREVIEW_ARTIFACTS, type FileContent } from "../../contracts/src/reconciliation.js";
 import { validateProjectRelativePath } from "../../contracts/src/index.js";
 import { parseDelegatedCoordinationPolicy } from "../../contracts/src/setup-workflow.js";
 
@@ -69,7 +69,7 @@ export function readInstalledCapabilityConfiguration(input: InstallationState): 
     check(pin.package.version === installation.installedVersion);
     check(digestRecord(m.package) === digestRecord({ name: pin.package.name, version: pin.package.version, bundleDigest: pin.canonicalBundleDigest }));
     check(digestRecord(m.helperBinding) === digestRecord({ status: "proposed", path: ".thoth/helper-pin.json", pinDigest: pin.digest }));
-    for (const key of ["authorities", "roles", "bindings", "workflows", "artifacts"]) check(Array.isArray(m[key]) && m[key].length <= 100);
+    for (const key of ["authorities", "roles", "bindings", "workflows", "artifacts"]) check(Array.isArray(m[key]) && m[key].length <= (key === "artifacts" ? MAX_PREVIEW_ARTIFACTS : 100));
     const paths = new Set<string>();
     for (const artifact of m.artifacts as unknown[]) {
       exact(artifact, ["path", "ownership", "kind", "source", "sha256"]);

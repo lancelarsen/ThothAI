@@ -1,5 +1,5 @@
 import { AGENT_ROLES, STORED_AGENT_ROLES, roleSkillNames, validateProjectRelativePath, type AgentRole } from "./index.js";
-import { canonicalJson, digestRecord } from "./reconciliation.js";
+import { canonicalJson, digestRecord, MAX_PREVIEW_ARTIFACTS } from "./reconciliation.js";
 import { parseSetupWorkflow, type SetupWorkflowRequest } from "./setup-workflow.js";
 import { assertDefaultInputBounds } from "./default-baseline.js";
 
@@ -73,7 +73,7 @@ export function catalogAsset(source:string|null,control?:string):{moduleId:strin
     const parts=source.split("/");syncCheck(SYNC_SKILLS.includes(parts[1]!)&&parts.length>=3&&/\.(md|txt)$/.test(source),"Unknown skill resource.");
     return {moduleId:parts[1]==="thoth-humanize"?"writing":"core",asset:{id:source,source,destination:`.agents/${source}`,ownership:"managed",merge:"text"}};
   }
-  const role=STORED_AGENT_ROLES.find(role=>source===`agents/${role}/ROLE.md`);
+  const role=STORED_AGENT_ROLES.find(role=>["ROLE","GUIDANCE","CHECKLISTS","SKILLS"].some(name=>source===`agents/${role}/${name}.md`));
   syncCheck(role,"Unknown role resource.");
   return {moduleId:`role.${role}`,asset:{id:source,source,destination:`.thoth/${source}`,ownership:"managed",merge:"text"}};
 }
@@ -99,7 +99,7 @@ export function parseReleaseCatalog(input:unknown):ReleaseCatalog {
       const known=catalogAsset(asset.source,typeof asset.id==="string"?asset.id.replace(/^control\./,""):undefined);
       syncCheck(known.moduleId===mod.id&&digestRecord(known.asset)===digestRecord(asset)&&!assets.has(known.asset.id),"Unknown, duplicate or altered release mapping.");assets.add(known.asset.id);
       const path=known.asset.destination.toLowerCase();syncCheck(!paths.has(path)&&![...paths].some(other=>path.startsWith(other+"/")||other.startsWith(path+"/")),"Release destinations overlap.");paths.add(path);
-      syncCheck(++count<=99,"Release catalog exceeds the artifact bound.");
+      syncCheck(++count<MAX_PREVIEW_ARTIFACTS,"Release catalog exceeds the artifact bound.");
     }
   }
   syncCheck(modules.has("core")&&["control.helper-pin","control.render-manifest","control.routing"].every(id=>assets.has(id)),"Required core controls are missing.");
@@ -114,7 +114,7 @@ export function parseSyncRequest(input:unknown):SyncRequestV1 {
   syncCheck(workflow.taskId===value.taskId&&workflow.setup.assessment.projectId===value.projectId,"Sync workflow identity differs.");
   syncObject(value.changes,["modules","assets"],"sync choices");
   for(const kind of ["modules","assets"]){
-    const list=value.changes[kind];syncCheck(Array.isArray(list)&&list.length<=100,"Invalid sync choice count.");const seen=new Set<string>();
+    const list=value.changes[kind];syncCheck(Array.isArray(list)&&list.length<MAX_PREVIEW_ARTIFACTS,"Invalid sync choice count.");const seen=new Set<string>();
     for(const choice of list){syncObject(choice,["id","state"],"sync choice");syncCheck(typeof choice.id==="string"&&choice.id.length<=256&&!seen.has(choice.id),"Invalid or duplicate sync choice.");seen.add(choice.id);
       syncCheck(kind==="modules"?moduleId(choice.id)&&["enabled","disabled"].includes(String(choice.state)):["selected","project-removed"].includes(String(choice.state)),"Unsupported sync choice.");
       syncCheck(typeof choice.state==="string","Sync choice state must be a string.");
@@ -134,7 +134,7 @@ export function parseSyncState(input:unknown):SyncStateV1 {
   for(const release of value.acceptedReleases){syncObject(release,['version','catalogDigest','helperPinDigest'],'accepted release');syncCheck(syncId(release.version)&&!versions.has(release.version)&&(release.catalogDigest===null||syncSha(release.catalogDigest))&&syncSha(release.helperPinDigest),'Invalid accepted release history.');versions.add(release.version);}
   const currentRelease=value.release;
   syncCheck(value.acceptedReleases.some(release=>release.version===currentRelease.version&&release.catalogDigest===currentRelease.catalogDigest&&release.helperPinDigest===currentRelease.targetHelperPinDigest),'Current release is absent from accepted history.');
-  syncCheck(Array.isArray(value.modules)&&value.modules.length<=2+STORED_AGENT_ROLES.length&&Array.isArray(value.assets)&&value.assets.length<=99,"Invalid installed release membership.");
+  syncCheck(Array.isArray(value.modules)&&value.modules.length<=2+STORED_AGENT_ROLES.length&&Array.isArray(value.assets)&&value.assets.length<MAX_PREVIEW_ARTIFACTS,"Invalid installed release membership.");
   const modules=new Map<string,string>();
   for(const mod of value.modules){syncObject(mod,["id","version","state"],"installed module");syncCheck(moduleId(mod.id)&&!modules.has(mod.id)&&syncId(mod.version)&&typeof mod.state==="string"&&["enabled","disabled"].includes(mod.state),"Invalid installed module.");modules.set(mod.id,mod.state);}
   syncCheck(modules.get("core")==="enabled","Installed core must remain enabled.");

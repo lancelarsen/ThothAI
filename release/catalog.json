@@ -346,16 +346,37 @@
       "dependencies": [],
       "id": "core",
       "required": true,
-      "version": "2026.1213.1"
+      "version": "2026.1213.2"
     },
     {
       "assets": [
+        {
+          "destination": ".thoth/agents/architect/CHECKLISTS.md",
+          "id": "agents/architect/CHECKLISTS.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "agents/architect/CHECKLISTS.md"
+        },
+        {
+          "destination": ".thoth/agents/architect/GUIDANCE.md",
+          "id": "agents/architect/GUIDANCE.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "agents/architect/GUIDANCE.md"
+        },
         {
           "destination": ".thoth/agents/architect/ROLE.md",
           "id": "agents/architect/ROLE.md",
           "merge": "text",
           "ownership": "managed",
           "source": "agents/architect/ROLE.md"
+        },
+        {
+          "destination": ".thoth/agents/architect/SKILLS.md",
+          "id": "agents/architect/SKILLS.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "agents/architect/SKILLS.md"
         },
         {
           "destination": ".agents/skills/thoth-architect/agents/openai.yaml",
@@ -377,16 +398,37 @@
       ],
       "id": "role.architect",
       "required": false,
-      "version": "2026.1213.1"
+      "version": "2026.1213.2"
     },
     {
       "assets": [
+        {
+          "destination": ".thoth/agents/coordinator/CHECKLISTS.md",
+          "id": "agents/coordinator/CHECKLISTS.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "agents/coordinator/CHECKLISTS.md"
+        },
+        {
+          "destination": ".thoth/agents/coordinator/GUIDANCE.md",
+          "id": "agents/coordinator/GUIDANCE.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "agents/coordinator/GUIDANCE.md"
+        },
         {
           "destination": ".thoth/agents/coordinator/ROLE.md",
           "id": "agents/coordinator/ROLE.md",
           "merge": "text",
           "ownership": "managed",
           "source": "agents/coordinator/ROLE.md"
+        },
+        {
+          "destination": ".thoth/agents/coordinator/SKILLS.md",
+          "id": "agents/coordinator/SKILLS.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "agents/coordinator/SKILLS.md"
         },
         {
           "destination": ".agents/skills/thoth-chief/agents/openai.yaml",
@@ -422,16 +464,37 @@
       ],
       "id": "role.coordinator",
       "required": false,
-      "version": "2026.1213.1"
+      "version": "2026.1213.2"
     },
     {
       "assets": [
+        {
+          "destination": ".thoth/agents/designer/CHECKLISTS.md",
+          "id": "agents/designer/CHECKLISTS.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "agents/designer/CHECKLISTS.md"
+        },
+        {
+          "destination": ".thoth/agents/designer/GUIDANCE.md",
+          "id": "agents/designer/GUIDANCE.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "agents/designer/GUIDANCE.md"
+        },
         {
           "destination": ".thoth/agents/designer/ROLE.md",
           "id": "agents/designer/ROLE.md",
           "merge": "text",
           "ownership": "managed",
           "source": "agents/designer/ROLE.md"
+        },
+        {
+          "destination": ".thoth/agents/designer/SKILLS.md",
+          "id": "agents/designer/SKILLS.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "agents/designer/SKILLS.md"
         },
         {
           "destination": ".agents/skills/thoth-designer/agents/openai.yaml",
@@ -453,16 +516,37 @@
       ],
       "id": "role.designer",
       "required": false,
-      "version": "2026.1213.1"
+      "version": "2026.1213.2"
     },
     {
       "assets": [
+        {
+          "destination": ".thoth/agents/developer/CHECKLISTS.md",
+          "id": "agents/developer/CHECKLISTS.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "agents/developer/CHECKLISTS.md"
+        },
+        {
+          "destination": ".thoth/agents/developer/GUIDANCE.md",
+          "id": "agents/developer/GUIDANCE.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "agents/developer/GUIDANCE.md"
+        },
         {
           "destination": ".thoth/agents/developer/ROLE.md",
           "id": "agents/developer/ROLE.md",
           "merge": "text",
           "ownership": "managed",
           "source": "agents/developer/ROLE.md"
+        },
+        {
+          "destination": ".thoth/agents/developer/SKILLS.md",
+          "id": "agents/developer/SKILLS.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "agents/developer/SKILLS.md"
         },
         {
           "destination": ".agents/skills/thoth-developer/agents/openai.yaml",
@@ -484,16 +568,37 @@
       ],
       "id": "role.developer",
       "required": false,
-      "version": "2026.1213.1"
+      "version": "2026.1213.2"
     },
     {
       "assets": [
+        {
+          "destination": ".thoth/agents/documentation/CHECKLISTS.md",
+          "id": "agents/documentation/CHECKLISTS.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "agents/documentation/CHECKLISTS.md"
+        },
+        {
+          "destination": ".thoth/agents/documentation/GUIDANCE.md",
+          "id": "agents/documentation/GUIDANCE.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "agents/documentation/GUIDANCE.md"
+        },
         {
           "destination": ".thoth/agents/documentation/ROLE.md",
           "id": "agents/documentation/ROLE.md",
           "merge": "text",
           "ownership": "managed",
           "source": "agents/documentation/ROLE.md"
+        },
+        {
+          "destination": ".thoth/agents/documentation/SKILLS.md",
+          "id": "agents/documentation/SKILLS.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "agents/documentation/SKILLS.md"
         },
         {
           "destination": ".agents/skills/thoth-documentation/agents/openai.yaml",
@@ -515,16 +620,37 @@
       ],
       "id": "role.documentation",
       "required": false,
-      "version": "2026.1213.1"
+      "version": "2026.1213.2"
     },
     {
       "assets": [
+        {
+          "destination": ".thoth/agents/gatekeeper/CHECKLISTS.md",
+          "id": "agents/gatekeeper/CHECKLISTS.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "agents/gatekeeper/CHECKLISTS.md"
+        },
+        {
+          "destination": ".thoth/agents/gatekeeper/GUIDANCE.md",
+          "id": "agents/gatekeeper/GUIDANCE.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "agents/gatekeeper/GUIDANCE.md"
+        },
         {
           "destination": ".thoth/agents/gatekeeper/ROLE.md",
           "id": "agents/gatekeeper/ROLE.md",
           "merge": "text",
           "ownership": "managed",
           "source": "agents/gatekeeper/ROLE.md"
+        },
+        {
+          "destination": ".thoth/agents/gatekeeper/SKILLS.md",
+          "id": "agents/gatekeeper/SKILLS.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "agents/gatekeeper/SKILLS.md"
         },
         {
           "destination": ".agents/skills/thoth-gatekeeper/agents/openai.yaml",
@@ -546,16 +672,37 @@
       ],
       "id": "role.gatekeeper",
       "required": false,
-      "version": "2026.1213.1"
+      "version": "2026.1213.2"
     },
     {
       "assets": [
+        {
+          "destination": ".thoth/agents/qa/CHECKLISTS.md",
+          "id": "agents/qa/CHECKLISTS.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "agents/qa/CHECKLISTS.md"
+        },
+        {
+          "destination": ".thoth/agents/qa/GUIDANCE.md",
+          "id": "agents/qa/GUIDANCE.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "agents/qa/GUIDANCE.md"
+        },
         {
           "destination": ".thoth/agents/qa/ROLE.md",
           "id": "agents/qa/ROLE.md",
           "merge": "text",
           "ownership": "managed",
           "source": "agents/qa/ROLE.md"
+        },
+        {
+          "destination": ".thoth/agents/qa/SKILLS.md",
+          "id": "agents/qa/SKILLS.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "agents/qa/SKILLS.md"
         },
         {
           "destination": ".agents/skills/thoth-qa/agents/openai.yaml",
@@ -577,16 +724,37 @@
       ],
       "id": "role.qa",
       "required": false,
-      "version": "2026.1213.1"
+      "version": "2026.1213.2"
     },
     {
       "assets": [
+        {
+          "destination": ".thoth/agents/researcher/CHECKLISTS.md",
+          "id": "agents/researcher/CHECKLISTS.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "agents/researcher/CHECKLISTS.md"
+        },
+        {
+          "destination": ".thoth/agents/researcher/GUIDANCE.md",
+          "id": "agents/researcher/GUIDANCE.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "agents/researcher/GUIDANCE.md"
+        },
         {
           "destination": ".thoth/agents/researcher/ROLE.md",
           "id": "agents/researcher/ROLE.md",
           "merge": "text",
           "ownership": "managed",
           "source": "agents/researcher/ROLE.md"
+        },
+        {
+          "destination": ".thoth/agents/researcher/SKILLS.md",
+          "id": "agents/researcher/SKILLS.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "agents/researcher/SKILLS.md"
         },
         {
           "destination": ".agents/skills/thoth-researcher/agents/openai.yaml",
@@ -608,16 +776,37 @@
       ],
       "id": "role.researcher",
       "required": false,
-      "version": "2026.1213.1"
+      "version": "2026.1213.2"
     },
     {
       "assets": [
+        {
+          "destination": ".thoth/agents/sage/CHECKLISTS.md",
+          "id": "agents/sage/CHECKLISTS.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "agents/sage/CHECKLISTS.md"
+        },
+        {
+          "destination": ".thoth/agents/sage/GUIDANCE.md",
+          "id": "agents/sage/GUIDANCE.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "agents/sage/GUIDANCE.md"
+        },
         {
           "destination": ".thoth/agents/sage/ROLE.md",
           "id": "agents/sage/ROLE.md",
           "merge": "text",
           "ownership": "managed",
           "source": "agents/sage/ROLE.md"
+        },
+        {
+          "destination": ".thoth/agents/sage/SKILLS.md",
+          "id": "agents/sage/SKILLS.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "agents/sage/SKILLS.md"
         },
         {
           "destination": ".agents/skills/thoth-sage/agents/openai.yaml",
@@ -653,16 +842,37 @@
       ],
       "id": "role.sage",
       "required": false,
-      "version": "2026.1213.1"
+      "version": "2026.1213.2"
     },
     {
       "assets": [
+        {
+          "destination": ".thoth/agents/scribe/CHECKLISTS.md",
+          "id": "agents/scribe/CHECKLISTS.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "agents/scribe/CHECKLISTS.md"
+        },
+        {
+          "destination": ".thoth/agents/scribe/GUIDANCE.md",
+          "id": "agents/scribe/GUIDANCE.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "agents/scribe/GUIDANCE.md"
+        },
         {
           "destination": ".thoth/agents/scribe/ROLE.md",
           "id": "agents/scribe/ROLE.md",
           "merge": "text",
           "ownership": "managed",
           "source": "agents/scribe/ROLE.md"
+        },
+        {
+          "destination": ".thoth/agents/scribe/SKILLS.md",
+          "id": "agents/scribe/SKILLS.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "agents/scribe/SKILLS.md"
         },
         {
           "destination": ".agents/skills/thoth-scribe/agents/openai.yaml",
@@ -684,16 +894,37 @@
       ],
       "id": "role.scribe",
       "required": false,
-      "version": "2026.1213.1"
+      "version": "2026.1213.2"
     },
     {
       "assets": [
+        {
+          "destination": ".thoth/agents/security/CHECKLISTS.md",
+          "id": "agents/security/CHECKLISTS.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "agents/security/CHECKLISTS.md"
+        },
+        {
+          "destination": ".thoth/agents/security/GUIDANCE.md",
+          "id": "agents/security/GUIDANCE.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "agents/security/GUIDANCE.md"
+        },
         {
           "destination": ".thoth/agents/security/ROLE.md",
           "id": "agents/security/ROLE.md",
           "merge": "text",
           "ownership": "managed",
           "source": "agents/security/ROLE.md"
+        },
+        {
+          "destination": ".thoth/agents/security/SKILLS.md",
+          "id": "agents/security/SKILLS.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "agents/security/SKILLS.md"
         },
         {
           "destination": ".agents/skills/thoth-security/agents/openai.yaml",
@@ -715,7 +946,7 @@
       ],
       "id": "role.security",
       "required": false,
-      "version": "2026.1213.1"
+      "version": "2026.1213.2"
     },
     {
       "assets": [
@@ -739,14 +970,14 @@
       ],
       "id": "writing",
       "required": false,
-      "version": "2026.1213.1"
+      "version": "2026.1213.2"
     }
   ],
   "recordType": "thoth-release-catalog",
   "release": {
-    "canonicalBundleDigest": "6e7f7f23c0959058fa84d9becfb7d78bf9c2f280406b8019aa2854cc52ead1bc",
+    "canonicalBundleDigest": "740028374fd894fb244d0fd2b33da95d0d3c793384d369c949600fe27ce7b3c5",
     "packageName": "thoth-workspace",
-    "version": "2026.1213.1"
+    "version": "2026.1213.2"
   },
   "schemaVersion": 3
 }

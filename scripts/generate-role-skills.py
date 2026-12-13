@@ -24,6 +24,8 @@ def outputs():
         charter = (ROOT / "agents" / role / "ROLE.md").read_text(encoding="utf-8")
         label = charter.splitlines()[0].removeprefix("# ")
         yield f"skills/thoth/references/roles/{role}.md", charter
+        for guide in ("GUIDANCE", "CHECKLISTS", "SKILLS"):
+            yield f"skills/thoth/references/roles/{role}/{guide}.md", (ROOT / "agents" / role / f"{guide}.md").read_text(encoding="utf-8")
         for name in (["thoth-chief", "thoth-coordinator"] if role == "coordinator" else [f"thoth-{role}"]):
             yield from entrypoint(name, role, label, description)
 

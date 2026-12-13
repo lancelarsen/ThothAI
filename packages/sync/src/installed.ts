@@ -1,4 +1,4 @@
-import { digestRecord, type FileContent } from '../../contracts/src/reconciliation.js';
+import { digestRecord, MAX_PREVIEW_ARTIFACTS, type FileContent } from '../../contracts/src/reconciliation.js';
 import { parseHelperPin, type HelperPinV1 } from '../../contracts/src/helper-pin.js';
 import type { InstallationState } from '../../contracts/src/installation.js';
 import { parsePortableDefaultBaselineConfiguration } from '../../contracts/src/default-baseline.js';
@@ -30,7 +30,7 @@ export function readInstalledRelease(installation:InstallationState):InstalledRe
   syncCheck(digestRecord(m.helperBinding)===digestRecord({status:'proposed',path:PIN_PATH,pinDigest:pin.digest}),'Private manifest helper binding differs.');
   syncObject(m.routing,['path','incomingSha256','projectSeedSha256'],'private routing');
   syncCheck(typeof m.routing.path==='string'&&syncSha(m.routing.incomingSha256)&&(m.routing.projectSeedSha256===null||syncSha(m.routing.projectSeedSha256)),'Unsupported private routing identity.');
-  syncCheck(Array.isArray(m.artifacts)&&m.artifacts.length<=99&&Array.isArray(m.roles)&&Array.isArray(m.bindings)&&Array.isArray(m.authorities)&&Array.isArray(m.workflows),'Unsupported private manifest membership.');
+  syncCheck(Array.isArray(m.artifacts)&&m.artifacts.length<MAX_PREVIEW_ARTIFACTS&&Array.isArray(m.roles)&&Array.isArray(m.bindings)&&Array.isArray(m.authorities)&&Array.isArray(m.workflows),'Unsupported private manifest membership.');
   const assets:SyncAssetState[]=[],paths=new Set<string>();
   for(const file of m.artifacts){
     syncObject(file,['path','ownership','kind','source','sha256'],'private manifest artifact');
