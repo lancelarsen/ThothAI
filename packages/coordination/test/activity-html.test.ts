@@ -16,7 +16,8 @@ function fixture(): ActivityReport {
 test("activity HTML preserves specialist text, attribution, unknown time, and all runs", () => {
   const html = renderActivityHtml(fixture());
   assert.ok(html.includes("I found an interrupted-write failure.\nI retained the reproduction."));
-  assert.ok(html.includes("[QA]"));
+  assert.ok(html.includes("[Inquisitor]"));
+  assert.ok(html.includes("[Builder]"));
   assert.ok(html.includes("Independent Agent"));
   assert.ok(html.includes("Role Pass"));
   assert.ok(html.includes("Time Unknown"));
@@ -67,4 +68,17 @@ test("empty activity stays explicit without inventing successful completion", ()
   assert.ok(html.includes("No Runs Captured"));
   assert.ok(html.includes("does not establish complete capture"));
   assert.equal(html.includes("All Checks Passed"), false);
+});
+
+test("Order labels preserve source statements and stored role identifiers", () => {
+  for (const [role, title] of Object.entries({coordinator:"Vizier", chief:"Vizier", qa:"Inquisitor", developer:"Builder", security:"Watchman", documentation:"Archivist"})) {
+    const report = fixture();
+    report.entries[0]!.role = role;
+    report.entries[0]!.text = "[QA] Original statement.";
+    const before = structuredClone(report);
+    const html = renderActivityHtml(report);
+    assert.ok(html.includes(`[${title}]`));
+    assert.ok(html.includes("[QA] Original statement."));
+    assert.deepEqual(report, before);
+  }
 });

@@ -1,4 +1,4 @@
-import { STORED_AGENT_ROLES, validateProjectRelativePath, type AgentRole } from "./index.js";
+import { ROLE_ALIASES, STORED_AGENT_ROLES, validateProjectRelativePath, type AgentRole } from "./index.js";
 import { canonicalJson, contentOf, digestRecord } from "./reconciliation.js";
 import { learningPath } from "./learning.js";
 
@@ -47,8 +47,19 @@ function locate(text:string):{start:number;end:number}|null{
 export function indexSection(bytes:Buffer|null):Buffer|null{if(!bytes)return null;const text=decode(bytes),span=locate(text);return span?Buffer.from(text.slice(span.start,span.end)):null;}
 const label=(value:string):string=>value.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll("|","&#124;").replaceAll("\n"," ");
 const link=(path:string):string=>path.split("/").map(part=>part===".."?part:encodeURIComponent(part).replaceAll("(","%28").replaceAll(")","%29")).join("/");
-const roleLabel=(role:string):string=>role==="qa"?"QA":role[0]!.toUpperCase()+role.slice(1);
+// Preserve the exact original label projection for existing authenticated receipts.
+const priorLabel=(role:AgentRole):string=>role==="qa"?"QA":role[0]!.toUpperCase()+role.slice(1);
+const currentLabel=(role:AgentRole):string=>Object.hasOwn(ROLE_ALIASES,role)?ROLE_ALIASES[role as keyof typeof ROLE_ALIASES]:priorLabel(role);
 export function renderIndexSection(inventory:IndexInventory,key:IndexKey,newline:"\n"|"\r\n"="\n"):Buffer{
+  return renderProjection(inventory,key,newline,currentLabel);
+}
+export function matchesIndexSection(inventory:IndexInventory,key:IndexKey,base64:string):boolean{
+  // A whole section must match one generation and newline convention. Never relabel user text.
+  for(const label of [currentLabel,priorLabel])for(const nl of ["\n","\r\n"] as const)
+    if(renderProjection(inventory,key,nl,label).toString("base64")===base64)return true;
+  return false;
+}
+function renderProjection(inventory:IndexInventory,key:IndexKey,newline:"\n"|"\r\n",roleLabel:typeof priorLabel):Buffer{
   requireIndexInventory(inventory);indexAssert(isIndexKey(key),"Unknown index key.");const members=inventory.members.filter(member=>key==="shared"?member.kind==="decision":member.role===key);
   const lines=[INDEX_START,"## Recorded Learning Navigation","",`Projection: ${inventoryDigest(inventory)}`,"","Navigation only. Use recall for current evidence and applicability; these links do not adopt policy.",""];
   if(key==="shared"){const roles=[...new Set(inventory.members.map(member=>member.role))].sort();lines.push(...roles.map(role=>`- [${roleLabel(role)} Learning](${link(indexPath(role))})`),"");}
@@ -58,14 +69,25 @@ export function renderIndexSection(inventory:IndexInventory,key:IndexKey,newline
 }
 export interface IndexProposal {status:"proposed"|"unchanged"|"locally-removed"|"conflict";after:Buffer|null;section:Buffer|null;reason:string}
 export function proposeIndex(current:Buffer|null,baseline:IndexBaseline|null,inventory:IndexInventory,key:IndexKey):IndexProposal{
+  return projectIndex(current,baseline,inventory,key,currentLabel);
+}
+/** Only replay an exact previously staged proposal, including any header created with the index. */
+export function reconstructIndexProposal(current:Buffer|null,baseline:IndexBaseline|null,inventory:IndexInventory,key:IndexKey,sha256:string):IndexProposal{
+  for(const label of [currentLabel,priorLabel]){
+    const proposal=projectIndex(current,baseline,inventory,key,label);
+    if(proposal.status==="proposed"&&contentOf(proposal.after!).sha256===sha256)return proposal;
+  }
+  throw new Error("Intent is not the exact permitted section/exterior proposal.");
+}
+function projectIndex(current:Buffer|null,baseline:IndexBaseline|null,inventory:IndexInventory,key:IndexKey,roleLabel:typeof priorLabel):IndexProposal{
   try{
     const text=current?decode(current):"",span=locate(text),observed=span?Buffer.from(text.slice(span.start,span.end)):null;
     if(baseline?.state==="removed"&&baseline.sectionBase64===""){indexAssert(!observed,"A previously removed section reappeared; review ownership explicitly.");return {status:"locally-removed",after:current,section:null,reason:"A previously owned section was removed; preserve its absence."};}
     if(baseline){const previous=Buffer.from(baseline.sectionBase64,"base64");indexAssert(previous.toString("base64")===baseline.sectionBase64&&indexSection(previous)?.equals(previous),"Invalid section baseline.");if(!observed)return {status:"locally-removed",after:current,section:null,reason:"A previously owned section was removed; preserve its absence."};if(baseline.state==="removed")throw new Error("A previously removed section reappeared; review ownership explicitly.");indexAssert(observed.equals(previous),"Generated section was locally edited.");}
     else indexAssert(!observed,"Existing marker section has no registered ownership baseline.");
-    const newline=text.includes("\r\n")?"\r\n":"\n",section=renderIndexSection(inventory,key,newline);
+    const newline=text.includes("\r\n")?"\r\n":"\n",section=renderProjection(inventory,key,newline,roleLabel);
     if(observed?.equals(section))return {status:"unchanged",after:current,section,reason:"Exact owned section already matches."};
-    const prefix=current?text:`# ${key==="shared"?"Shared":key==="qa"?"QA":key[0]!.toUpperCase()+key.slice(1)} Learning${newline}`;
+    const prefix=current?text:`# ${key==="shared"?"Shared":roleLabel(key)} Learning${newline}`;
     const after=span?Buffer.from(text.slice(0,span.start)+section.toString()+text.slice(span.end)):Buffer.from(prefix+(prefix.length===0||prefix==="\ufeff"?"":prefix.endsWith("\n")?newline:newline+newline)+section.toString()+newline);
     indexAssert(after.length<=INDEX_BOUNDS.targetBytes,"Rendered index exceeds its byte bound.");return {status:"proposed",after,section,reason:"Only the generated navigation section changes."};
   }catch(error){return {status:"conflict",after:current,section:null,reason:(error as Error).message};}

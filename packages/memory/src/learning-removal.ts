@@ -2,7 +2,7 @@ import { canonicalJson,contentOf,digestRecord } from "../../contracts/src/reconc
 import { STORED_AGENT_ROLES } from "../../contracts/src/index.js";
 import { decodeLearningRecord } from "../../contracts/src/learning.js";
 import { decodeLifecycleEvent,decodeLifecycleReceipt } from "../../contracts/src/learning-lifecycle.js";
-import { exactKeys,indexAssert,indexJson,indexPath,indexSection,parseIndexJson,renderIndexSection,type IndexRequest,type IndexKey } from "../../contracts/src/learning-index.js";
+import { exactKeys,indexAssert,indexJson,indexPath,indexSection,parseIndexJson,matchesIndexSection,renderIndexSection,type IndexRequest,type IndexKey } from "../../contracts/src/learning-index.js";
 import { REMOVAL_BOUNDS,isRemovalId,removalBase,removalHash,removalJson,removalToken,requireRemovalRequest,type RemovalCheckpoint,type RemovalCopy,type RemovalFence,type RemovalItem,type RemovalObservation,type RemovalOwnershipSnapshot,type RemovalReview } from "../../contracts/src/learning-removal.js";
 import { openRemovalSession,type RemovalSession } from "./removal-session.js";
 import { assertNoPendingRemoval,loadRemovalGuard,removalAnchor } from "./removal-guard.js";
@@ -117,7 +117,7 @@ async function prepareCheckpoint(session:RemovalSession,review:AnyRemovalReview,
       const actual=await store.snapshot(indexPath(key)),section=indexSection(actual?Buffer.from(actual.contentBase64,"base64"):null);
       indexAssert(head.value.baseline.state==="removed"?section===null:section?.toString("base64")===head.value.baseline.sectionBase64,"Live generated section changed before the removal checkpoint.");
       const value={...head.value,previousSha256:null,inventory:clean.inventory,final:observation(actual),baseline:head.value.baseline.state==="removed"?{state:"removed" as const,sectionBase64:""}:head.value.baseline};
-      if(value.baseline.state==="installed")indexAssert(["\n","\r\n"].some(nl=>renderIndexSection(clean.inventory,key,nl as "\n"|"\r\n").toString("base64")===value.baseline.sectionBase64),"An owned role still contains an obsolete projection.");
+      if(value.baseline.state==="installed")indexAssert(matchesIndexSection(clean.inventory,key,value.baseline.sectionBase64),"An owned role still contains an obsolete projection.");
       snapshot.heads.push({sha256:removalHash(value),value});
     }
     snapshot.heads.sort((a,b)=>a.value.key.localeCompare(b.value.key,"en"));

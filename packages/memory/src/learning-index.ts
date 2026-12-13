@@ -1,7 +1,7 @@
 import { STORED_AGENT_ROLES } from "../../contracts/src/index.js";
 import { join } from "node:path";
 import { contentOf,digestRecord,canonicalJson } from "../../contracts/src/reconciliation.js";
-import { INDEX_BOUNDS,exactKeys,indexAssert,indexJson,indexPath,indexSection,inventoryDigest,isIndexKey,parseIndexJson,proposeIndex,renderIndexSection,requireIndexInventory,requireIndexRequest,type IndexBaseline,type IndexInventory,type IndexKey,type IndexRequest } from "../../contracts/src/learning-index.js";
+import { INDEX_BOUNDS,exactKeys,indexAssert,indexJson,indexPath,indexSection,inventoryDigest,isIndexKey,parseIndexJson,proposeIndex,matchesIndexSection,reconstructIndexProposal,requireIndexInventory,requireIndexRequest,type IndexBaseline,type IndexInventory,type IndexKey,type IndexRequest } from "../../contracts/src/learning-index.js";
 import { inventoryLearningIndexes } from "./index-inventory.js";
 import { checkObservation,observation,openIndexStore,type IndexCheckpoint,type IndexObservation,type IndexStore } from "./windows-index-store.js";
 import { removalToken } from "../../contracts/src/learning-removal.js";
@@ -49,7 +49,7 @@ export async function indexOwnership(store:IndexStore,projectId:string,checkoutI
     const split=key.lastIndexOf("."),role=key.slice(split+1),op=key.slice(9,split);indexAssert(isIndexKey(role),"Unknown privately issued baseline key.");
     const value=await store.readAnchored(basenamePath(role,op),key);exactKeys(value,["schemaVersion","recordType","request","key","previousSha256","inventory","baseline","final"]);
     const request=requireIndexRequest(value.request),inventory=requireIndexInventory(value.inventory);indexAssert(request.operationId===op&&request.projectId===projectId&&request.checkoutId===checkoutId&&value.key===role&&value.schemaVersion===1&&value.recordType==="learning-index-baseline","Baseline ownership identity mismatch.");
-    exactKeys(value.baseline,["sectionBase64","state"]);indexAssert(typeof value.baseline.sectionBase64==="string"&&(value.baseline.state==="installed"||value.baseline.state==="removed"),"Invalid ownership section.");const section=Buffer.from(value.baseline.sectionBase64,"base64");indexAssert(section.toString("base64")===value.baseline.sectionBase64&&["\n","\r\n"].some(nl=>renderIndexSection(inventory,role,nl as "\n"|"\r\n").equals(section)),"Baseline section is not the exact derived navigation.");checkObservation(value.final);
+    exactKeys(value.baseline,["sectionBase64","state"]);indexAssert(typeof value.baseline.sectionBase64==="string"&&(value.baseline.state==="installed"||value.baseline.state==="removed"),"Invalid ownership section.");indexAssert(matchesIndexSection(inventory,role,value.baseline.sectionBase64),"Baseline section is not the exact derived navigation.");checkObservation(value.final);
     indexAssert(value.previousSha256===null||typeof value.previousSha256==="string"&&/^[a-f0-9]{64}$/.test(value.previousSha256),"Invalid predecessor ownership digest.");
     const head={value:value as unknown as Ownership,sha256:hash(value)};all.set(head.sha256,head);const list=byKey.get(role)??[];list.push(head);byKey.set(role,list);
   }
@@ -138,7 +138,7 @@ export async function rebuildLearningIndexes(projectRoot:string,storageRoot:stri
       const atAfter=same(observation(targetSnapshot),intent.after)&&same(observation(original),intent.before)&&replacement===null;
       indexAssert(atBefore||atGap||atAfter,"Unknown index target or recovery-slot occupant; all objects were preserved.");
       const originalBytes=intent.before?Buffer.from((atBefore?targetSnapshot:original)!.contentBase64,"base64"):null;
-      const reconstructed=proposeIndex(originalBytes,previous?.value.baseline??null,manifest.inventory,key);indexAssert(reconstructed.status==="proposed"&&contentOf(reconstructed.after!).sha256===intent.after.sha256,"Intent is not the exact permitted section/exterior proposal.");
+      const reconstructed=reconstructIndexProposal(originalBytes,previous?.value.baseline??null,manifest.inventory,key,intent.after.sha256);
       if(!baselineFits({state:"installed",sectionBase64:reconstructed.section!.toString("base64")},manifest.inventory,intent.after)){
         indexAssert(atBefore,"Oversized baseline found in an already moved operation; retained state requires explicit review.");await finish("conflict","Installed ownership receipt exceeds the 1 MiB bound; target preserved.");continue;
       }

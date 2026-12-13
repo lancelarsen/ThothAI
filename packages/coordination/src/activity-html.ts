@@ -1,3 +1,4 @@
+import {ROLE_ALIASES, roleFromInput} from "../../contracts/src/index.js";
 import type {ActivityReport, ActivitySource} from "../../contracts/src/activity.js";
 
 /** Source records are inert text. Navigation targets are generated locally, never source URLs. */
@@ -5,7 +6,8 @@ function escape(value: string): string {
   return value.replace(/[&<>"']/gu, character => ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"})[character]!);
 }
 function label(value: string): string {
-  if (value.toLowerCase() === "qa") return "QA";
+  const id = roleFromInput(value);
+  if (Object.hasOwn(ROLE_ALIASES, id)) return ROLE_ALIASES[id as keyof typeof ROLE_ALIASES];
   return value.split(/[-_]/u).map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
 }
 function list(items: readonly string[], className = ""): string {
