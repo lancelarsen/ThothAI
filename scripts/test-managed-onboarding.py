@@ -150,6 +150,9 @@ def exercise(project, env, assets, cache, existing):
     else:
         assert installed.get("documents", {}).get("status") == "not-checked", "Unexpected document coverage"
     assert (project / ".thoth/agents/sage/ROLE.md").is_file()
+    assert "#automatic-sage-checkpoints" in (project / "AGENTS.md").read_text(encoding="utf-8")
+    assert "## Automatic Sage Checkpoints" in (project / ".agents/skills/thoth-goal/references/coordination.md").read_text(encoding="utf-8")
+    assert digest(project / ".agents/skills/thoth-sage/scripts/sage.py") == digest(assets.parents[1] / "thoth-sage/scripts/sage.py")
     print(f"{project.name}: 15 authority topics, eleven charters, saved and recalled Scribe record, preserved repeat.", flush=True)
 
 

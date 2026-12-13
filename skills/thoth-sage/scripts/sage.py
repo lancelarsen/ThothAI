@@ -8,11 +8,15 @@ import os
 from pathlib import Path
 import re
 import sqlite3
+import stat
 import sys
 
 ROLES = 'chief architect designer developer documentation gatekeeper qa researcher scribe security sage'.split()
 MODES = ('isolated', 'suggest', 'private', 'manual')
 LEVELS = ('unrecorded', 'recorded', 'recalled', 'applied', 'validated', 'adapted')
+TRIGGERS = ('task', 'correction', 'approval', 'failure', 'repeat', 'instructions', 'milestone', 'model', 'release')
+METRICS = ('first_pass', 'repeat', 'correct', 'redo', 'tokens', 'seconds', 'missed')
+PERIODS = ('weekly', 'monthly')
 FIELDS = {
     'role': ROLES,
     'context': 'ui maps forms api migration testing documentation security deployment coordination research memory tooling'.split(),
@@ -69,14 +73,19 @@ def journal():
     CREATE TABLE IF NOT EXISTS votes(id TEXT, project TEXT, event TEXT, PRIMARY KEY(id,project));
     CREATE TABLE IF NOT EXISTS decisions(id TEXT, at TEXT, state TEXT, evidence TEXT);
     CREATE TABLE IF NOT EXISTS snapshots(project TEXT, role TEXT, at TEXT, data TEXT);
+    CREATE TABLE IF NOT EXISTS automation(project TEXT PRIMARY KEY, state TEXT);
+    CREATE TABLE IF NOT EXISTS sweeps(project TEXT, period TEXT, at TEXT, PRIMARY KEY(project,period));
+    CREATE TABLE IF NOT EXISTS notices(project TEXT, key TEXT, PRIMARY KEY(project,key));
+    CREATE TABLE IF NOT EXISTS pending(project TEXT, key TEXT, event TEXT, data TEXT, PRIMARY KEY(project,key));
+    CREATE INDEX IF NOT EXISTS recent_sage_events ON events(at,project);
     """)
     return db
 
 
 def summarize(rows):
     out = {'samples': len(rows)}
-    for k in ('first_pass', 'repeat', 'correct', 'redo', 'tokens', 'seconds'):
-        values = [r[k] for r in rows if r[k] is not None]
+    for k in METRICS:
+        values = [r[k] for r in rows if r.get(k) is not None]
         out[k] = {'n': len(values), 'sum': sum(values) if values else None, 'mean': round(sum(values)/len(values), 3) if values else None}
     out['levels'] = dict(collections.Counter(r['level'] for r in rows if r['level']))
     return out
@@ -85,20 +94,22 @@ def summarize(rows):
 def report(rows, window):
     groups = collections.defaultdict(list)
     for row in rows:
-        groups[row['role'], row['model'], row['task']].append(row)
+        if row.get('trigger','task')=='task':
+            groups[row['role'], row['model'], row['task']].append(row)
     result = []
     for (role, model, task), group in groups.items():
         before, after = summarize(group[-2*window:-window]), summarize(group[-window:])
-        flags, metrics = [], []
-        for key in ('first_pass', 'correct', 'repeat', 'redo', 'seconds', 'tokens'):
+        flags, metrics, delta = [], [], {}
+        for key in ('first_pass', 'correct', 'repeat', 'redo', 'seconds', 'tokens', 'missed'):
             a, b = before[key], after[key]
-            if min(a['n'], b['n']) != window:
+            if model.lower()=='unknown' or min(a['n'], b['n']) != window:
                 continue
             metrics.append(key)
+            delta[key]=round(b['mean']-a['mean'],3)
             if (b['mean']-a['mean'])*(1 if key in ('first_pass','correct') else -1) < 0:
                 flags.append(key)
         result.append(dict(role=role, model=model, task=task, previous=before, current=after,
-                           investigate=flags, comparable=bool(metrics), comparable_metrics=metrics))
+                           investigate=flags, comparable=bool(metrics), comparable_metrics=metrics, delta=delta))
     return result
 
 
@@ -128,11 +139,191 @@ def health(paths):
     return dict(words=sizes, possible_conflicts=conflicts, repeated=duplicate)
 
 
+def observations(db, project):
+    return [dict(json.loads(data), recorded=at) for data,at in db.execute(
+        'SELECT data,at FROM events WHERE project=? ORDER BY rowid',(project,))]
+
+
+def measured(row):
+    return (row.get('trigger','task')=='task' and row['model'].lower()!='unknown'
+            and any(row.get(k) is not None for k in ('first_pass','correct','redo','repeat','missed')))
+
+
+def notify(db, project, alerts, kind, identity, **detail):
+    # A repeat sweep can still report an open concern without sending a second notification.
+    if db.execute('INSERT OR IGNORE INTO notices VALUES(?,?)',(project,digest([kind,identity]))).rowcount:
+        alerts.append(dict(kind=kind,**detail))
+
+
+def submit(db, project, event, item):
+    key=validate(item)
+    db.execute('INSERT OR IGNORE INTO proposals VALUES(?,?)',(key,encode(item)))
+    db.execute('INSERT OR IGNORE INTO votes VALUES(?,?,?)',(key,project,event))
+    db.execute('DELETE FROM pending WHERE project=? AND key=?',(project,key))
+    return key
+
+
+def route(db,project,mode,entry):
+    fields={k:entry[k] for k in FIELDS if k!='role' and entry[k] is not None}
+    if mode=='isolated' or entry['scope']!='universal' or entry['level'] not in ('validated','adapted'):
+        return {'state':'local'}
+    if not fields:
+        return {'state':'classification-needed'}
+    item=dict(fields,role=entry['role'])
+    key=validate(item)
+    if mode=='manual':
+        return {'state':'manual','digest':key}
+    if db.execute('SELECT 1 FROM votes WHERE id=? AND project=?',(key,project)).fetchone():
+        return {'state':'already-submitted','digest':key}
+    main=db.execute("""SELECT a.project FROM authority a
+        LEFT JOIN settings s ON a.project=s.project LEFT JOIN automation x ON a.project=x.project
+        WHERE COALESCE(s.mode,'suggest')!='isolated' AND COALESCE(x.state,'on')='on'""").fetchone()
+    if mode=='private' and main:
+        return {'state':'submitted','digest':submit(db,project,entry['id'],item)}
+    db.execute('INSERT OR IGNORE INTO pending VALUES(?,?,?,?)',(project,key,entry['id'],encode(item)))
+    return {'state':'pending' if mode=='suggest' else 'main-unavailable','digest':key,'candidate':item}
+
+
+def attention(db,project,mode,main,alerts):
+    pending=[]
+    if mode in ('suggest','private'):
+        for key,event,item in db.execute('SELECT key,event,data FROM pending WHERE project=? ORDER BY rowid',(project,)):
+            pending.append(dict(digest=key,event=event,candidate=json.loads(item)))
+            notify(db,project,alerts,'pending',key,digest=key)
+    inbox=[]
+    if main and mode!='isolated':
+        for (key,) in db.execute("""SELECT id FROM proposals p WHERE COALESCE((
+            SELECT state FROM decisions d WHERE d.id=p.id ORDER BY rowid DESC LIMIT 1),'inbox')='inbox'"""):
+            inbox.append(key)
+            notify(db,project,alerts,'main-inbox',key,digest=key)
+    return dict(pending=pending,inbox=inbox)
+
+
+def charter_health(db,project,alerts):
+    results={}
+    for role in ROLES:
+        folder='coordinator' if role=='chief' else role
+        for source in (f'.thoth/agents/{folder}/ROLE.md',f'agents/{folder}/ROLE.md'):
+            try:
+                # Inspect components before resolving or reading any redirected target.
+                current=Path.cwd()
+                for part in Path(source).parts:
+                    current=current/part
+                    info=current.lstat()
+                    check(not stat.S_ISLNK(info.st_mode) and not getattr(info,'st_file_attributes',0)
+                          & stat.FILE_ATTRIBUTE_REPARSE_POINT,'Redirected charter')
+                result=health([source])
+            except FileNotFoundError:
+                continue
+            except (OSError,ValueError,RuntimeError):
+                results[role]={'status':'unavailable','path':source}
+                notify(db,project,alerts,'charter-unavailable',source,role=role)
+                break
+            previous=db.execute('SELECT data FROM snapshots WHERE project=? AND role=? ORDER BY rowid DESC LIMIT 1',
+                                (project,role)).fetchone()
+            old=json.loads(previous[0]).get(source) if previous else None
+            count=result['words'][source]
+            if old!=count:
+                db.execute('INSERT INTO snapshots VALUES(?,?,?,?)',(project,role,now(),encode(result['words'])))
+            results[role]=dict(status='checked',path=source,words=count,previous_words=old,
+                               possible_conflicts=len(result['possible_conflicts']),repeated=len(result['repeated']))
+            if result['possible_conflicts'] or result['repeated']:
+                notify(db,project,alerts,'review-instructions',[source,result],role=role)
+            break
+        else:
+            results[role]={'status':'not-found'}
+    return results
+
+
+def due(db,project,period,at):
+    prior=db.execute('SELECT at FROM sweeps WHERE project=? AND period=?',(project,period)).fetchone()
+    if not prior:
+        return True
+    if period=='monthly':
+        return at[:7]!=prior[0][:7]
+    return datetime.datetime.fromisoformat(at)-datetime.datetime.fromisoformat(prior[0])>=datetime.timedelta(days=7)
+
+
+def sweep(db,project,periods,rows,alerts,active=False):
+    at=now()
+    for period in periods:
+        db.execute('INSERT OR REPLACE INTO sweeps VALUES(?,?,?)',(project,period,at))
+    groups=report([row for row in rows if measured(row)],5)
+    regressions=[]
+    for group in groups:
+        if group['investigate']:
+            issue={k:group[k] for k in ('role','model','task','investigate','delta')}
+            regressions.append(issue)
+            notify(db,project,alerts,'regression',issue,**issue)
+    health_report=charter_health(db,project,alerts)
+    recent=collections.Counter()
+    benchmarks=set()
+    cutoff=datetime.datetime.fromisoformat(at)-datetime.timedelta(days=30)
+    for row in rows:
+        if datetime.datetime.fromisoformat(row['recorded'])<cutoff:
+            continue
+        flags=signals(row)
+        recent.update(flags)
+        if 'model' in flags or 'release' in flags:
+            benchmarks.add((row['model'],row.get('release')))
+    actions=[]
+    if regressions or any(recent[k] for k in ('failure','repeat','missed','correction')):
+        actions.append('Ask QA to check flagged outcomes against their evidence and test a correction.')
+    if any(v.get('possible_conflicts') or v.get('repeated') or v['status']=='unavailable' for v in health_report.values()):
+        actions.append('Review the affected charters with their owners before editing instructions.')
+    if benchmarks or 'monthly' in periods:
+        actions.append('Check whether model or release changes need a fresh matched benchmark.')
+    result=dict(periods=periods,observations=len(rows),recent_30_days=dict(recent),groups=groups,
+                regressions=regressions,health=health_report,actions=actions,
+                benchmark_needs=[dict(model=model,release=release) for model,release in sorted(benchmarks,key=encode)],
+                benchmark_run=False)
+    if active:
+        # Only journal counts for explicit Private participants. Never traverse other checkouts.
+        projects,events=db.execute("""SELECT count(DISTINCT e.project),count(*) FROM events e
+            JOIN settings s ON s.project=e.project LEFT JOIN automation x ON e.project=x.project
+            WHERE e.project!=? AND e.at>=? AND s.mode='private' AND COALESCE(x.state,'on')='on'
+            AND json_extract(e.data,'$.active_eligible')=1""",
+            (project,cutoff.isoformat())).fetchone()
+        result['active_projects']={'days':30,'projects':projects,'checkpoints':events}
+    return result
+
+
+def changes(entry,rows):
+    # Compare each known identifier with its last known value, skipping missing labels.
+    fields={k for k in ('model','release') if (entry.get(k) or 'unknown').lower()!='unknown'}
+    changed=[]
+    for row in reversed(rows):
+        if not fields:
+            break
+        if (row['role'],row['task'])!=(entry['role'],entry['task']) or row.get('trigger','task') not in ('task','model','release'):
+            continue
+        for field in fields.copy():
+            if (row.get(field) or 'unknown').lower()!='unknown':
+                fields.remove(field)
+                if row[field]!=entry[field]:
+                    changed.append(field)
+    return sorted(changed)
+
+
+def signals(entry):
+    flags={entry.get('trigger','task')}
+    flags.update(entry.get('changes',[]))
+    if entry.get('repeat'):
+        flags.add('repeat')
+    if entry.get('missed'):
+        flags.add('missed')
+    if entry.get('correct')==0:
+        flags.add('failure')
+    return sorted(flags)
+
+
 def action(db, project, args):
     def one(sql, *params):
         row = db.execute(sql, params).fetchone()
         return row[0] if row else None
     mode = one('SELECT mode FROM settings WHERE project=?',project) or 'suggest'
+    automation=one('SELECT state FROM automation WHERE project=?',project) or 'on'
+    main=one('SELECT project FROM authority')==project
     op = args.command
     if op == 'configure':
         db.execute('INSERT OR REPLACE INTO settings VALUES (?,?)',(project,args.mode))
@@ -140,8 +331,18 @@ def action(db, project, args):
     if op == 'register-main':
         db.execute('INSERT INTO authority VALUES(1,?)',(project,))
         return {'main':True}
+    if op=='automation':
+        db.execute('INSERT OR REPLACE INTO automation VALUES(?,?)',(project,args.state))
+        return {'automation':args.state,'mode':mode}
     if op == 'status':
-        return {'mode':mode,'main':one('SELECT project FROM authority')==project}
+        return {'mode':mode,'main':main,'automation':automation}
+    if op in ('checkpoint','sweep'):
+        check(automation=='on','Automatic Sage is disabled for this project')
+    if op=='sweep':
+        check(not args.active_projects or (main and mode!='isolated'),'Active project counts require non-isolated Main')
+        alerts=[]
+        result=sweep(db,project,[args.period],observations(db,project),alerts,args.active_projects)
+        return dict(result,alerts=alerts,attention=attention(db,project,mode,main,alerts))
     if op == 'health':
         info = health(args.paths)
         previous = one('SELECT data FROM snapshots WHERE project=? AND role=? ORDER BY rowid DESC LIMIT 1',project,args.role)
@@ -149,19 +350,57 @@ def action(db, project, args):
         if args.save:
             db.execute('INSERT INTO snapshots VALUES(?,?,?,?)',(project,args.role,now(),encode(info['words'])))
         return info
-    if op == 'record':
+    if op in ('record','checkpoint'):
         entry = vars(args).copy()
         entry.pop('command')
-        check(any(entry[k] is not None for k in ('first_pass','correct','redo','repeat','level')), 'Missing outcome')
+        if op=='record':
+            check(any(entry[k] is not None for k in ('first_pass','correct','redo','repeat','level')), 'Missing outcome')
         check(all(x is None or 0<=x<=1e12 for x in (args.tokens,args.redo,args.seconds)), 'Invalid measurement')
         if args.first_pass == 1:
             check(args.correct!=0 and not args.redo,'First-pass success contradicts failure or rework')
         if args.level and args.level!='unrecorded':
             check(args.lesson and (args.level not in ('validated','adapted') or args.correct==1), 'Need lesson and successful validation')
-        db.execute('INSERT INTO events VALUES(?,?,?,?)',(project,args.id,now(),encode(entry)))
-        return {'recorded':args.id,'attribution':'reported'}
+        at=now()
+        if op=='checkpoint':
+            prior=one('SELECT data FROM events WHERE project=? AND id=?',project,args.id)
+            if prior:
+                original=json.loads(prior)
+                for field in ('changes','active_eligible'):
+                    original.pop(field,None)
+                check(original==entry,'Checkpoint ID already binds different evidence')
+                return {'recorded':args.id,'replayed':True,'alerts':[],'sweeps':[],'signals':[]}
+            supplied=[k for k in FIELDS if k!='role' and entry[k] is not None]
+            check(not supplied or len(supplied)==len(FIELDS)-1,'Supply the full bounded classification or omit it')
+            entry['active_eligible']=mode=='private' and args.scope!='personal'
+            periods=[p for p in PERIODS if due(db,project,p,at)]
+            rows=observations(db,project) if args.trigger=='task' or periods else []
+            if args.trigger=='task':
+                entry['changes']=changes(entry,rows)
+        db.execute('INSERT INTO events VALUES(?,?,?,?)',(project,args.id,at,encode(entry)))
+        if op=='record':
+            return {'recorded':args.id,'attribution':'reported'}
+        alerts=[]
+        flags=signals(entry)
+        for kind in flags:
+            if kind in ('repeat','missed','failure','correction','model','release'):
+                notify(db,project,alerts,kind,args.id,role=args.role)
+        routing=route(db,project,mode,entry)
+        rows.append(dict(entry,recorded=at))
+        group=[r for r in rows if measured(r) and (r['role'],r['model'],r['task'])==(args.role,args.model,args.task)]
+        comparison=None
+        if measured(entry) and len(group)%10==0:
+            comparison=report(group,5)[0]
+            flags.append('comparison')
+            if comparison['investigate']:
+                issue={k:comparison[k] for k in ('role','model','task','investigate','delta')}
+                notify(db,project,alerts,'regression',issue,**issue)
+        summary=sweep(db,project,periods,rows,alerts) if periods else None
+        instructions=charter_health(db,project,alerts) if args.trigger=='instructions' and not periods else None
+        return dict(recorded=args.id,attribution='reported',replayed=False,signals=flags,comparison=comparison,
+                    routing=routing,sweeps=periods,summary=summary,health=instructions,
+                    attention=attention(db,project,mode,main,alerts),alerts=alerts)
     if op in ('report','benchmark','history'):
-        rows = [dict(json.loads(data), recorded=at) for data,at in db.execute('SELECT data,at FROM events WHERE project=? ORDER BY rowid',(project,))]
+        rows = observations(db,project)
         rows = [r for r in rows if (not args.role or r['role']==args.role) and (not args.lesson or r['lesson']==args.lesson)]
         if op=='history':
             return rows
@@ -183,9 +422,7 @@ def action(db, project, args):
             return item
         check(mode=='private' or (mode=='suggest' and args.approve==key),'Contribution needs permission')
         check(not args.approve or args.approve==key,'Changed proposal')
-        db.execute('INSERT OR IGNORE INTO proposals VALUES(?,?)',(key,encode(item)))
-        db.execute('INSERT OR IGNORE INTO votes VALUES(?,?,?)',(key,project,args.event))
-        return {'submitted':key}
+        return {'submitted':submit(db,project,args.event,item)}
     check(one('SELECT project FROM authority')==project, 'Use the registered main checkout')
     if op=='import':
         check(mode!='isolated','Isolated project')
@@ -223,17 +460,29 @@ def main():
     for op in ('status','register-main','review'):
         sub.add_parser(op)
     sub.add_parser('configure').add_argument('mode',choices=MODES)
-    p=sub.add_parser('record')
-    for field in ('id','model','task','evidence'):
-        p.add_argument('--'+field,required=True,type=bounded)
-    p.add_argument('--role',choices=ROLES,required=True)
-    p.add_argument('--scope',choices=['task','project','personal','universal'],default='project')
-    p.add_argument('--level',choices=LEVELS)
-    p.add_argument('--lesson',type=bounded)
-    for field in ('first-pass','correct','repeat'):
-        p.add_argument('--'+field,type=int,choices=(0,1))
-    for field in ('redo','tokens','seconds'):
-        p.add_argument('--'+field,type=float if field=='seconds' else int)
+    sub.add_parser('automation').add_argument('state',choices=('on','off'))
+    p=sub.add_parser('sweep',allow_abbrev=False)
+    p.add_argument('--period',required=True,choices=PERIODS)
+    p.add_argument('--active-projects',action='store_true')
+    for op in ('record','checkpoint'):
+        p=sub.add_parser(op,allow_abbrev=False)
+        for field in ('id','model','task','evidence'):
+            p.add_argument('--'+field,required=True,type=bounded)
+        p.add_argument('--role',choices=ROLES,required=True)
+        p.add_argument('--scope',choices=['task','project','personal','universal'],default='project')
+        p.add_argument('--level',choices=LEVELS)
+        p.add_argument('--lesson',type=bounded)
+        for field in ('first-pass','correct','repeat'):
+            p.add_argument('--'+field,type=int,choices=(0,1))
+        for field in ('redo','tokens','seconds'):
+            p.add_argument('--'+field,type=float if field=='seconds' else int)
+        if op=='checkpoint':
+            p.add_argument('--trigger',required=True,choices=TRIGGERS)
+            p.add_argument('--release',type=bounded)
+            p.add_argument('--missed',type=int,choices=(0,1))
+            for key,choices in FIELDS.items():
+                if key!='role':
+                    p.add_argument('--'+key,choices=choices)
     for op in ('report','history','benchmark'):
         p=sub.add_parser(op)
         p.add_argument('--role',choices=ROLES)

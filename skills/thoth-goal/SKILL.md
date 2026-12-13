@@ -85,6 +85,10 @@ Before completing each logical change, record a concrete document-impact review 
 
 For a defect, failed check, or unexpected result, use [Systematic Debugging](references/systematic-debugging.md) to reproduce the relevant conditions, test an explanation, and verify the correction. Continue independent work while retaining the exact blocker and evidence needed to resume dependent work.
 
+## Evaluate Task Outcomes
+
+For a Sage-enabled project, follow [Automatic Sage Checkpoints](references/coordination.md#automatic-sage-checkpoints) during work and at close. Include ordinary tasks even when no new lesson is warranted. Reuse earlier checkpoints, respect disabled automation and keep routine results quiet.
+
 ## Record and Check In the Logical Change
 
 At a meaningful checkpoint, assess whether the work established a new reusable project decision, constraint, or explanation. Compare it with current authorities and relevant existing learning so a routine fix does not produce a duplicate lesson. When new learning is supported and scoped writes are authorized, follow [Thoth Learn](../thoth-learn/SKILL.md) through the bound helper, then verify the saved record and report its index outcome separately. A task handoff preserves continuation state; it does not substitute for saving an identified reusable lesson. Do not require another remember command for this authorized checkpoint. If nothing new is justified, record no lesson; if persistence is unavailable, report the proposed learning as unsaved and name the missing prerequisite.

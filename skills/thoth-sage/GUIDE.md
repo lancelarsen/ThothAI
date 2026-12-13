@@ -6,13 +6,50 @@ Sage coaches all eleven specialists, including Sage. Use a local role pass for r
 
 For a repeated correction, trace the first missed step. Was the guidance missing, hard to find, obsolete, misunderstood, contradicted or applied without verifying the result? Check handoffs and tool availability before attributing a mistake. For a milestone, compare similar tasks and inspect missed opportunities as well as successful recall. Skip a separate session for routine successes. Record only authorized measurements with verifiable sources.
 
-Run the trusted installed `scripts/sage.py` next to this guide with Python 3.11+ in isolated mode from the exact project root. Use an absolute path to a verified copy. The examples abbreviate that path as `sage.py`. Use `--help` for accepted fields. If unavailable, report a manual review and any unsaved evidence. A skill name in chat routes an assistant procedure. No background job runs.
+Run the trusted installed `scripts/sage.py` next to this guide with Python 3.11+ in isolated mode from the exact project root. Use an absolute path to a verified copy. Only in the Thoth source project, the owner can designate its verified source copy. The examples abbreviate that path as `sage.py`. Use `--help` for accepted fields. If unavailable, report a manual review and any unsaved evidence. A skill name in chat routes an assistant procedure. No background job runs.
 
 The first CLI call creates a private SQLite file under the current user's home at `.thoth-sage/journal.sqlite`. Use a trusted, access-controlled profile outside repositories and synchronized folders. The local account is the trust boundary. Project separation uses a hash of the resolved checkout path and filesystem identity. Moving a checkout creates a new scope. Restoring an old filesystem identity can expose previous records. Do not reuse project directories for other projects. No conversation capture or network access is required. Never include secrets, personal details, raw history or confidential content in measurements. Use opaque local evidence references. Historical entries are retained until the user explicitly requests removal. Respect existing retention restrictions and opt-outs. Never reconstruct removed content.
 
+## Automatic Task Review
+
+Use [Automatic Sage Checkpoints](../thoth-goal/references/coordination.md#automatic-sage-checkpoints) for ordinary tasks without waiting for a separate request. First verify that this project selected Sage and permits journal writes. Even `status` can initialize private storage. Never run an editable project script based on its name alone. Confirm the trusted installed helper supports these commands. Stop automatic recording if the project opted out, automation is off, or the scope or helper cannot be verified. Preserve older selections. A manual assessment remains possible within the user's request.
+
+Automation defaults to on for selected projects. Check `status` for automation, contribution mode and Main identity. Use `automation off` or `automation on` only at the owner's direction and verify the change with `status`. Neither command changes sharing permission. Explicit reports remain separate from automatic work.
+
+Use one stable, opaque ID per role and event. Use the actual model identifier or `unknown`. Keep task categories consistent. Omit measurements you cannot verify. For example, a correction during one task and the final outcome of that same task are two different events.
+
+```text
+python -I sage.py checkpoint --id t42-qa-fix1 --role qa --model unknown --task migration --evidence check-17 --trigger correction
+python -I sage.py checkpoint --id t42-qa-close --role qa --model unknown --task migration --evidence check-18 --trigger task --correct 1 --first-pass 0 --redo 1
+```
+
+| Trigger | When to Run | What to Check |
+|---|---|---|
+| `task` | Once at close for each meaningful role | Final result, first pass, rework and actual cost, even after failure |
+| `correction` or `approval` | A user or reviewer corrects or explicitly accepts a decision | What changed or was accepted and its exact scope. Approval of work never grants sharing permission. |
+| `failure` or `repeat` | A material check fails or a known error recurs | Expected result, affected owner, missed guidance and evidence of recurrence |
+| `instructions` | Governing guidance changes | Conflicts, stale rules, duplication, new exceptions and control costs |
+| `milestone` | A distinct delivery or handoff completes | Cross-role omissions, coordination costs and unresolved risks |
+| `model` or `release` | The effective model or Thoth version changes | Verified identities, comparable baseline and regression evidence. Supply `--release VERSION` for a known release. |
+
+Use `--missed 1` for a verified missed learning opportunity and `--missed 0` for a checked opportunity that was handled. Omit it when inapplicable or unknown. Record the evidence that justified any lesson level. Retry an uncertain write with the identical ID and payload. A replay is not another observation. Investigate a conflicting ID instead of silently assigning a new one. Never add a manual `record` for the same final outcome.
+
+### Follow Up When Due
+
+Check `recorded` against the event ID. Inspect `signals`, `comparison`, due `sweeps`, `summary`, `routing`, `alerts` and outstanding `attention` when present. In registered Main, run `review` for new inbox items and check the current state before acting. A flag prompts investigation. Use QA to verify a claimed regression or improvement. Keep normal success, replay and unchanged warnings quiet. Surface a new actionable issue once with its owner, supporting evidence and proposed next step. Retain unresolved items for follow-up.
+
+- **Every ten comparable outcomes.** Compare the preceding five completed observations with the latest five for the same role, model and task category. Each compared metric requires both complete windows. Exclude unknown models, intermediate events and tasks without comparable measurements. Check the underlying sample before drawing conclusions.
+- **Weekly.** At the next eligible checkpoint, review recent work, repeat mistakes, missed lessons, missing checks and open feedback. Confirm the prior change helped its intended owner.
+- **Monthly.** Examine all applicable role charters, routing rules and instruction sources with `health` and semantic review. Compare with earlier snapshots where authorized. Report gaps in source coverage. A due sweep alone cannot establish a completed instruction review.
+- **Model or Thoth release change.** Compare matching tasks with the previous version, preserving actual settings, evidence and failed trials. Use the fresh-session method below when an experiment is authorized. A journal trend alone cannot prove a version caused the change.
+
+The first checkpoint runs both sweeps. Later checkpoints check for seven elapsed days and a new UTC calendar month. Use `sweep --period weekly` or `sweep --period monthly` for an authorized explicit review. There is no timer. Only in the registered Main checkout, review the private inbox when reviewing activity or preparing a release. Use `--active-projects` with a sweep for authorized aggregate counts from other active Private projects with automation enabled. This covers nonpersonal checkpoint activity over the last 30 days. Do not scan unrelated checkouts, open private project records or infer participation from missing data.
+
+For a validated or adapted universal lesson, include `--scope universal` and all five classification flags from the contribution example below only after checking the full generalization. Suggest keeps a candidate local for exact approval. Private can forward the bounded candidate to registered Main under its existing grant. Manual and Isolated keep automatic observations local. If no trusted destination is available, report the actual pending or failed state without widening permission.
+
 ## Evaluate Outcomes
 
-For `$thoth-sage report`, `health` or `benchmark`, confirm permission to use the local journal. Use role names in lowercase including `chief` for new observations. Keep existing coordinator records unchanged. Save authoritative lessons with Thoth Learn. The journal holds observations about those lessons, never a second policy copy.
+For `$thoth-sage report`, `health` or `benchmark`, check the existing authorization to use the local journal. Use role names in lowercase including `chief` for new observations. Keep existing coordinator records unchanged. Save authoritative lessons with Thoth Learn. The journal holds observations about those lessons, never a second policy copy.
 
 ```text
 python -I sage.py status
@@ -33,7 +70,7 @@ For a model change run fresh sessions with identical authorized synthetic tasks 
 
 ## Collect and Contribute
 
-Choose a contribution mode with the project owner. Check `status` first. Run `configure isolated`, `configure suggest`, `configure private` or `configure manual` only after authorization. Check status again. Isolated blocks contribution and collection. Suggest is the default and requires approval of the exact candidate. Private permits submission to the local inbox when running the contribution procedure. Manual allows an approved export to standard output only. Changing a mode controls future submissions and does not revoke earlier contributions.
+Choose a contribution mode with the project owner. Check `status` first. Run `configure isolated`, `configure suggest`, `configure private` or `configure manual` only after authorization. Check status again. Isolated blocks contribution and candidate collection. Local measurement follows the separate automation setting and project permissions. Suggest is the default and requires approval of the exact candidate. Private permits submission to the local inbox when running the contribution procedure. Manual allows an approved export to standard output only. Changing a mode controls future submissions and does not revoke earlier contributions.
 
 Keep task details within their task, project rules in their mapped authority and personal preferences in authorized private guidance. Only a validated or adapted, genuinely reusable lesson may be marked `--scope universal`. Local Sage generalizes it to a bounded combination of context, problem, change, destination and exception. Review the complete combination for sensitivity even when no project name appears. Unsupported ideas stay local. Never encode free text through field selections.
 

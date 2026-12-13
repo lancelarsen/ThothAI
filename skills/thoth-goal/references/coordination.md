@@ -18,6 +18,15 @@ Before completion, compare participating specialists with the actual main-conver
 
 Record the actual dispatch identity when available. Generated activity titles, capitalization, unique-name constraints, and tool-visible labels may be outside the assistant's control; report a relevant limit without claiming to have renamed the host activity. Labels alone do not prove execution. Follow the installed delegation policy; unavailable required delegation does not authorize silent substitution with a role pass.
 
+## Automatic Sage Checkpoints
+
+Apply this procedure to ordinary project tasks, including direct role requests. Chief coordinates one writer for the team. A delegated specialist returns evidence to that writer. Skip help, casual chat and the act of recording a checkpoint. Never create another checkpoint just because Sage ran.
+
+1. Confirm Sage is selected for this project and local measurements are permitted. Respect explicit opt-outs, disabled roles, older installations without Sage and read-only work. Use the verified installed `thoth-sage/GUIDE.md` and its trusted helper from the exact project root. In Thoth itself, use the verified source designated by the owner. Check `status` once, then reuse it unless settings change. With automation off, skip automatic work. An unavailable or untrusted helper leaves a coverage gap. Never install, enable, register or change sharing settings to satisfy this step.
+2. During work, run `checkpoint` for a meaningful correction, approval, failure, repeated mistake, instruction change, milestone, model change or Thoth release. Keep the original event separate from its eventual resolution. Check changed guidance against current authorities and return actionable feedback to the affected owner.
+3. At task close, including an unsuccessful outcome, run `checkpoint --trigger task` once per role that made a substantive decision, delivered work or verified an outcome. Include Chief or Sage when they contributed materially. Use one stable event ID per role and event. Include retries and rework in final measurements. Do not repeat a final observation for nested workflows, dispatches, handoffs or retries. Record unknowns honestly.
+4. Follow the Sage Guide for ten comparable outcomes, weekly active-project review, monthly instruction health and Main Sage inbox review. Keep routine measurements quiet. Surface actionable findings, required choices and material coverage gaps. Preserve required specialist updates and verified learning notices. A checkpoint creates no new policy, publication authority or background service.
+
 ## Specialist Learning
 
 Ask what previous decision could affect this assignment. Check the owning role's current source once. Share a short reference with affected teammates, including scope, exceptions and the check that would disprove the lesson. Recheck if the input, version or decision changes. For example, Designer can cite the approved focus behavior, Developer can implement it and QA can test keyboard navigation against that same decision.

@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -9,6 +10,8 @@ import unittest
 
 SCRIPT=Path(__file__).resolve().parents[1]/'skills/thoth-sage/scripts/sage.py'
 PROPOSAL='--event a --context maps --problem inconsistent-design --change reuse-reference --destination charter --exception accessibility'
+CHECKPOINT='checkpoint --role designer --model model-a --task map --evidence local-evidence'
+CANDIDATE=CHECKPOINT+' --trigger approval --level validated --lesson private-key --correct 1 --scope universal '+PROPOSAL.split(' ',2)[2]
 
 
 class Sage(unittest.TestCase):
@@ -105,6 +108,134 @@ class Sage(unittest.TestCase):
         self.assertEqual(len(result['possible_conflicts']),1)
         self.assertEqual(len(result['repeated']),1)
         self.assertEqual(result['previous_words'][f.name],7)
+
+    def test_checkpoint_privacy_and_replay(self):
+        self.call('register-main','main')
+        first=self.call(CANDIDATE+' --id a')
+        self.assertEqual(first['routing']['state'],'pending')
+        self.assertEqual(first['sweeps'],['weekly','monthly'])
+        self.assertEqual(len(first['attention']['pending']),1)
+        self.assertTrue(self.call(CANDIDATE+' --id a')['replayed'])
+        self.call(CANDIDATE.replace('private-key','altered')+' --id a',ok=False)
+        self.assertEqual(len(self.call('history')),1)
+        self.assertEqual(self.call('review','main'),[])
+        week=self.call('sweep --period weekly')
+        self.assertEqual(week['alerts'],[])
+        self.assertEqual(len(week['attention']['pending']),1)
+        self.call('contribute '+PROPOSAL+' --approve '+first['routing']['digest'])
+        self.assertEqual(self.call('sweep --period weekly')['attention']['pending'],[])
+        main=self.call('sweep --period weekly','main')
+        self.assertEqual([a['kind'] for a in main['alerts']],['main-inbox'])
+        self.assertEqual(len(main['attention']['inbox']),1)
+        self.assertEqual(self.call('sweep --period monthly','main')['alerts'],[])
+        self.assertNotIn('private-key',json.dumps(main))
+        self.assertNotIn('local-evidence',json.dumps(main))
+        self.call('configure private','other')
+        self.assertEqual(self.call(CANDIDATE+' --id p','other')['routing']['state'],'submitted')
+        self.assertEqual(self.call(CANDIDATE+' --id p2','other')['routing']['state'],'already-submitted')
+        self.assertEqual(self.call('review','main')[0]['projects'],2)
+        self.assertEqual(self.call(CANDIDATE.replace('universal','personal')+' --id person','other')['routing']['state'],'local')
+        self.assertEqual(self.call(CANDIDATE.replace('validated','applied')+' --id untested','other')['routing']['state'],'local')
+        self.call(CHECKPOINT+' --trigger task --context ui --id incomplete',ok=False)
+
+    def test_automation_modes_and_active_counts(self):
+        self.call('register-main','main')
+        for mode,state in [('isolated','local'),('manual','manual')]:
+            self.call('configure '+mode)
+            self.assertEqual(self.call(CANDIDATE+' --id '+mode)['routing']['state'],state)
+        self.assertEqual(self.call('review','main'),[])
+        self.call('configure isolated','main')
+        self.call('configure private','other')
+        self.call('configure private')
+        self.assertTrue(self.call(CANDIDATE+' --id isolated')['replayed'])
+        self.assertEqual(self.call(CANDIDATE+' --id p','other')['routing']['state'],'main-unavailable')
+        self.call('sweep --period weekly --active-projects','main',False)
+        self.call('sweep --period weekly --active-projects','other',False)
+        self.call('configure suggest','main')
+        self.call(CHECKPOINT+' --trigger task --scope personal --id me','other')
+        counts='sweep --period weekly --active-projects'
+        result=self.call(counts,'main')
+        self.assertEqual(result['active_projects'],{'days':30,'projects':1,'checkpoints':1})
+        self.assertNotIn('model-a',json.dumps(result))
+        self.assertEqual(result['attention']['inbox'],[])
+        self.call('automation off','other')
+        self.assertEqual(self.call('status','other'),{'main':False,'mode':'private','automation':'off'})
+        self.call(CANDIDATE+' --id ignored','other',False)
+        self.call('sweep --period monthly','other',False)
+        self.assertEqual(self.call(counts,'main')['active_projects']['projects'],0)
+        self.call(self.record+' --id manual','other')
+        self.assertEqual(len(self.call('history','other')),3)
+        self.call('automation on','other')
+        self.call('configure isolated','other')
+        self.assertEqual(self.call(counts,'main')['active_projects']['projects'],0)
+
+    def test_automatic_changes(self):
+        task=CHECKPOINT+' --trigger task --correct 1'
+        for command in (task+' --release v1 --id first',
+                        task.replace('model-a','unknown')+' --release unknown --id gap',
+                        task.replace('map','other')+' --release v2 --id other'):
+            self.assertEqual(self.call(command)['signals'],['task'])
+        changed=task.replace('model-a','model-b')+' --release v2'
+        result=self.call(changed+' --id change')
+        self.assertEqual(result['signals'],['model','release','task'])
+        self.assertEqual({a['kind'] for a in result['alerts']},{'model','release'})
+        self.assertTrue(self.call(changed+' --id change')['replayed'])
+        self.assertEqual(self.call(changed+' --id same')['signals'],['task'])
+        review=self.call('sweep --period weekly')
+        self.assertEqual(review['benchmark_needs'],[dict(model='model-b',release='v2')])
+        self.assertEqual(review['alerts'],[])
+
+    def test_comparable_tasks_and_alerts(self):
+        correction=self.call(CHECKPOINT+' --trigger correction --id c --correct 0 --repeat 1 --missed 1')
+        self.assertEqual(set(correction['signals']),{'correction','failure','missed','repeat'})
+        self.assertEqual(self.call(CHECKPOINT+' --trigger correction --id c --correct 0 --repeat 1 --missed 1')['alerts'],[])
+        for field in ('--model','--role','--task'):
+            x=CHECKPOINT.split()
+            x[x.index(field)+1]={'--model':'unknown','--role':'qa','--task':'other'}[field]
+            self.assertIsNone(self.call(' '.join(x)+' --trigger task --correct 0 --id '+field[2:])['comparison'])
+        self.call(CHECKPOINT+' --trigger task --id missing')
+        for i in range(10):
+            r=self.call(CHECKPOINT+f' --trigger task --id t{i} --correct {int(i<5)} --tokens {100+i}')
+            self.assertEqual(r['sweeps'],[])
+            if i<9:
+                self.assertIsNone(r['comparison'])
+        self.assertEqual(r['comparison']['delta'],{'correct':-1.0,'tokens':5.0})
+        self.assertIn('comparison',r['signals'])
+        self.assertIn('regression',[a['kind'] for a in r['alerts']])
+        self.call(CHECKPOINT+' --trigger model --id new-model')
+        self.call(CHECKPOINT+' --trigger release --release v2 --id rel')
+        result=self.call('sweep --period monthly')
+        self.assertEqual(len(result['regressions']),1)
+        self.assertEqual(result['alerts'],[])
+        self.assertFalse(result['benchmark_run'])
+        self.assertIn(dict(model='model-a',release='v2'),result['benchmark_needs'])
+        self.assertEqual(result['recent_30_days']['correction'],1)
+        self.assertTrue(result['actions'])
+
+    def test_due_reviews_and_charter_boundaries(self):
+        charter=self.root/'game'/'.thoth/agents/coordinator/ROLE.md'
+        charter.parent.mkdir(parents=True)
+        charter.write_text('Always check the active policy before approval.\nNever check the active policy before approval.')
+        unsafe=self.root/'game'/'agents/qa/ROLE.md'
+        unsafe.parent.mkdir(parents=True)
+        other=self.root/'other'/'rules.md'
+        other.write_text('outside charter')
+        os.link(other,unsafe)
+        result=self.call(CHECKPOINT+' --trigger instructions --id change')
+        self.assertEqual(result['summary']['health']['chief']['possible_conflicts'],1)
+        self.assertEqual(result['summary']['health']['qa']['status'],'unavailable')
+        self.assertNotIn('outside charter',json.dumps(result))
+        self.assertEqual(self.call('sweep --period monthly')['alerts'],[])
+        db=sqlite3.connect(self.root/'home/.thoth-sage/journal.sqlite')
+        try:
+            with db:
+                db.execute("UPDATE sweeps SET at='2000-01-01T00:00:00+00:00' WHERE period='weekly'")
+        finally:
+            db.close()
+        week=self.call(CHECKPOINT+' --trigger milestone --id check')
+        self.assertEqual(week['sweeps'],['weekly'])
+        self.assertEqual(week['alerts'],[])
+        self.assertEqual(self.call(CHECKPOINT+' --trigger milestone --id check2')['sweeps'],[])
 
 
 if __name__=='__main__':

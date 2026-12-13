@@ -122,3 +122,10 @@ Only relevant follow-ups are asked: for example, offline use and local data for 
 ## Specialist Learning
 
 Chief is the new display name for Coordinator. Existing records keep their identity. New guided installations include Sage. Older projects can select it in a reviewed sync. [Sage](../skills/thoth-sage/GUIDE.md) works with explicitly recorded outcomes. Choose Isolated, Suggest, Private or Manual during setup. Suggest keeps proposals local until approved. Private authorizes local inbox contributions only. No setting grants public release permission.
+
+
+## Automatic Sage Reviews
+
+When a project selects Sage and permits local measurements, Chief uses [automatic checkpoints](../skills/thoth-goal/references/coordination.md#automatic-sage-checkpoints) during ordinary work. Sage checks trends after ten comparable measured outcomes, handles due weekly and monthly reviews on the next checkpoint and flags changes for investigation. A scheduled host can also request these reviews. The installer does not create background tasks. A host that skips the instructions can miss an observation.
+
+Use the [Sage guide](../skills/thoth-sage/GUIDE.md#automatic-task-review) to verify status or disable automation. Suggest keeps new candidates local until approved. Only Private permits automatic bounded contributions to an available local Main inbox. Automation never grants permission to collect chat history, run paid experiments or publish suggestions.

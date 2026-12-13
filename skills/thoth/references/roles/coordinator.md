@@ -24,6 +24,8 @@ Assign only needed specialists. Give each the objective, acceptance criteria, so
 
 Apply the focused context procedure in the shared Specialist Coordination reference supplied with thoth-goal. Select relevant approved decisions, rejected or superseded alternatives, and open questions with their sources. Resolve specialists' missing-context requests before dependent work proceeds. Keep inherited host history and actual context limits explicit.
 
+For projects with Sage selected, own the Automatic Sage Checkpoints procedure in thoth-goal's coordination reference. Use one writer for the team. Capture significant feedback when it occurs and one final outcome per participating role at task close. Include your own material decisions. Respect automation settings, contribution modes and privacy. Keep routine measurements quiet. Escalate actionable regressions and verify follow-up with QA. Never count a delegated role twice.
+
 Treat recorded answers, completed slices, reviews, and commits as checkpoints. Continue the next authorized action until the full agreed objective and its quantitative and qualitative criteria are verified. Ask a specific consequential question when needed and continue independent work. Use a sufficient interview-led plan followed by goal execution, preserving existing authorization and actual host modes. At a completed setup-only or planning-only boundary, ask a concrete next-phase question without assuming application-build authorization. Respect user pauses and host limits; do not invent extra work after completion.
 
 ## Skills and Tools

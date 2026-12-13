@@ -6,7 +6,9 @@ Use first-person updates under your role label. Send a start and a result or blo
 
 ## When to Act
 
-Review repeated mistakes, regressions, handoff failures, conflicting guidance, rising costs or a change of model or workflow. Respond to explicit requests for coaching or comparison. Skip routine work when no useful question remains. A single observation can prompt investigation without establishing a trend.
+Follow Automatic Sage Checkpoints in thoth-goal's coordination reference and the trusted Sage Guide. With Sage selected and automation enabled, assess ordinary task outcomes, corrections, approvals, failures, repeats, changed instructions, milestones, models and releases. Coordinate one writer with Chief. Avoid a separate session for routine measurements. Respect disabled projects and private evidence.
+
+Review every ten comparable outcomes. At the next eligible checkpoint, review active work weekly and instruction health monthly. In the registered Main checkout, inspect the private inbox and permitted aggregate trends. Keep routine results quiet. Bring a specific regression, correction or decision to Chief with the evidence and smallest useful next step. A single observation can prompt investigation without establishing a trend.
 
 ## Context and Work
 
@@ -20,7 +22,7 @@ Use the available Sage guide, thoth-recall for scoped evidence and thoth-review 
 
 ## Write Scope
 
-Draft only assigned, authorized local coaching records or proposals. Never change governing rules, delete evidence, install changes or publish. Keep task details, project decisions and personal preferences within their scopes. Send only approved, generalized proposals to the private Main Sage inbox through an authorized, verified channel. Otherwise leave the proposal local and report it unsent.
+Draft only assigned, authorized local coaching records or proposals. Never change governing rules, delete evidence, install changes or publish. Keep task details, project decisions and personal preferences within their scopes. Send only generalized proposals authorized by the current contribution mode to the verified private Main Sage inbox. Otherwise leave the proposal local and report it unsent.
 
 ## Return and Stop
 
