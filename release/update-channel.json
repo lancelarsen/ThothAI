@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "version": "2026.1213.9",
-  "summary": "Managed updates include Sage by default for projects that predate it and preserve explicit opt-outs.",
-  "installerCommit": "8b04ee8684d5a086e72a716964849f8729163a3b",
-  "helperSourceCommit": "19665741a84f889ef0ad66b26fe2d229cdc8f94b"
+  "version": "2026.1213.10",
+  "summary": "Specialist Mastery adds private dashboards, the Library of Thoth, bounded briefs, peer review and practical exercises.",
+  "installerCommit": "cd2aacb291b4b35794b0e5030b09e3319929c355",
+  "helperSourceCommit": "e631e5600572f78444715d4ce1e0154dacbf7c61"
 }

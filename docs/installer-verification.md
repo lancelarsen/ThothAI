@@ -1,6 +1,14 @@
 # Installer Verification
 
-## Current 2026.1213.9 Release
+## Current 2026.1213.10 Release
+
+Installer `cd2aacb291b4b35794b0e5030b09e3319929c355` selects helper `e631e5600572f78444715d4ce1e0154dacbf7c61`. SHA-256 is `1a753fa597187e28f4dcec2da295067a45c92af31278b0398937263d2e29b7f2`. All 393 downloaded files matched the source archive. A clean Codex profile recognized 31 skill folders.
+
+Windows x64 guided onboarding verified fifteen topics, eleven role charters, a Scribe decision and unchanged repeat setup in empty and existing projects. The fixture supplied delegation observations. These checks do not establish autonomous delegation. A 2026.1213.8 installation received Specialist Mastery through reviewed sync and kept project authorities, retained learning and project-owned routing. Doctor reported healthy.
+
+Both fresh installations verified all current and compatible role commands against the eleven update prefixes. The upgrade retained the Scribe lesson and existing identity paths. The upgraded helper retained the eleven-role catalog. Private notes, a draft and an earlier performance observation survived. Both fresh installs verified eleven individual plans, portfolios and paired exercises. Both setups checked the private dashboard and bounded specialist preflight. Separate helper processes verified approved synthetic preferences across two projects, replacement, role filtering, isolation and revocation. The eleven clean high-risk briefs measured 1,033 to 1,077 JSON bytes each. Native activity banners remain host-controlled. No personal histories, project evidence or permission settings ship in this release. Review [Sage's scope and limits](../skills/thoth-sage/GUIDE.md) before contributing. Windows qualification does not establish native Mac or Linux installer support.
+
+## Previous 2026.1213.9 Release
 
 Installer `8b04ee8684d5a086e72a716964849f8729163a3b` selects helper `19665741a84f889ef0ad66b26fe2d229cdc8f94b`. The source archive matched all 393 files. Its SHA-256 is `ac4b333d4c3eafc4af5515d91799727b1173b21d736ff4dabc5dce79b31a152b`. A clean Codex profile recognized all 31 skills.
 
