@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "version": "2026.1213.7",
-  "summary": "Sage manages individual plans, portfolios, lesson reviews, cross-role practice and the Academy of Thoth.",
-  "installerCommit": "007ef42a3e5212b4ae80f1926d77c4e3b2ee03c0",
-  "helperSourceCommit": "c373aace550fe51c95c8d6c953d92445186a0fa1"
+  "version": "2026.1213.8",
+  "summary": "Sage reviews short goals and corrections immediately and limits automatic Academy token use.",
+  "installerCommit": "5dabbab0d9ff331debba01e5fd7cdf1c3bf434e9",
+  "helperSourceCommit": "d797e93bda6df60705f8b7f52511b2866893d0dd"
 }

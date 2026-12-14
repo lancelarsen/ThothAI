@@ -1,6 +1,14 @@
 # Installer Verification
 
-## Current 2026.1213.7 Release
+## Current 2026.1213.8 Release
+
+Installer `5dabbab0d9ff331debba01e5fd7cdf1c3bf434e9` selects helper `d797e93bda6df60705f8b7f52511b2866893d0dd`. SHA-256 is `a25322a032a650973580c25d6e204d6328182e790b136db383e8551b8f51c2fc`. All 393 downloaded files matched the source archive. A clean Codex profile recognized 31 skill folders.
+
+Windows x64 guided onboarding verified fifteen topics, eleven role charters, a Scribe decision and unchanged repeat setup in empty and existing projects. The fixture supplied delegation observations. These checks do not establish autonomous delegation. The previous 2026.1213.7 installation received Continuous Professional Development through reviewed sync and kept project authorities, retained learning and project-owned routing. Doctor reported healthy.
+
+Both fresh installations verified all current and compatible role commands against the eleven update prefixes. The upgrade retained the Scribe lesson and existing identity paths. The upgraded helper retained the eleven-role catalog. Private notes, a draft and an earlier performance observation survived. Both fresh installs verified eleven individual plans, portfolios and paired exercises. Both setups exercised the short-goal correction, task, retrospective and replay workflow without calling a provider. Native activity banners remain host-controlled. No personal histories, project evidence or permission settings ship in this release. Review [Sage's scope and limits](../skills/thoth-sage/GUIDE.md) before contributing. Windows qualification does not establish native Mac or Linux installer support.
+
+## Previous 2026.1213.7 Release
 
 Installer `007ef42a3e5212b4ae80f1926d77c4e3b2ee03c0` selects helper `c373aace550fe51c95c8d6c953d92445186a0fa1`. SHA-256 is `4740dc145a8ac9812f348e9b428770d884e8b24fac301d36ac4dee1927595e20`. All 393 downloaded files matched the source archive. A clean Codex profile recognized 31 skill folders.
 
