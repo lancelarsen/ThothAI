@@ -130,6 +130,14 @@ Thoth checks the published update, refreshes its sibling skills, reviews and app
 User-level skill refresh affects the entrypoints available to your other projects; their managed installations remain unchanged. Use `$thoth check for updates` for a read-only preview. The supported Codex skill spelling uses `$`; `#thoth update` is plain-language text, not a native command registration. See the [update procedure](skills/thoth-sync/references/update-workflow.md#complete-update-request) for scope and verification limits.
 
 
+## Continuous Professional Development
+
+Even a one-afternoon project can teach the Order something. Sage reviews each recorded task locally, follows corrections into the next assignment and summarizes the team's work at milestones and goal completion. Early coaching begins with the first observation. Formal comparisons still require ten comparable outcomes.
+
+Sage checks accumulated activity and the previous active day at ordinary checkpoints. Weekly and monthly reviews cover longer-term trends and instruction health. The [development guide](skills/thoth-sage/GUIDE.md#continuous-professional-development) explains how short projects work, how to read a retrospective and how to control evaluation costs.
+
+Routine reviews make no model calls. With an authorized provider, Sage prioritizes relevant exercises and reserves 10,000 tokens before starting a pair. It admits at most one automatic pair per project and two across a shared local journal in 24 hours. Actual usage can differ from the estimate.
+
 ## Academy of Thoth
 
 What happens when a specialist learns a rule and the next project has an exception? The [Academy of Thoth](skills/thoth-sage/GUIDE.md#academy-of-thoth) gives each member of the Order two cases where one fact changes the right answer. Gatekeeper might approve a release on one set of evidence and stop it on the other. Sage gets tested too.

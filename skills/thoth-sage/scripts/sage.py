@@ -18,7 +18,7 @@ ALIASES = {title.lower():key for key,title in TITLES.items()}
 ALIASES.update({key:key for key in ROLES}, coordinator='chief')
 MODES = ('isolated', 'suggest', 'private', 'manual')
 LEVELS = ('unrecorded', 'recorded', 'recalled', 'applied', 'validated', 'adapted')
-TRIGGERS = ('task', 'correction', 'approval', 'failure', 'repeat', 'instructions', 'milestone', 'model', 'release')
+TRIGGERS = ('goal','major-release','regression','task', 'correction', 'approval', 'failure', 'repeat', 'instructions', 'milestone', 'model', 'release')
 EXTRA = ('judgment','adaptability','collaboration')
 METRICS = EXTRA + ('first_pass', 'repeat', 'correct', 'redo', 'tokens', 'seconds', 'missed')
 PERIODS = ('weekly', 'monthly')
@@ -82,6 +82,11 @@ def journal():
     CREATE TABLE IF NOT EXISTS sweeps(project TEXT, period TEXT, at TEXT, PRIMARY KEY(project,period));
     CREATE TABLE IF NOT EXISTS notices(project TEXT, key TEXT, PRIMARY KEY(project,key));
     CREATE TABLE IF NOT EXISTS pending(project TEXT, key TEXT, event TEXT, data TEXT, PRIMARY KEY(project,key));
+    CREATE TABLE IF NOT EXISTS cpd(project TEXT, event TEXT, at TEXT, seconds INTEGER, data TEXT,
+        PRIMARY KEY(project,event));
+    CREATE TABLE IF NOT EXISTS practice_cost(project TEXT, id TEXT, ticket TEXT, at TEXT, state TEXT,
+        tokens INTEGER, PRIMARY KEY(project,id));
+    CREATE INDEX IF NOT EXISTS practice_period ON practice_cost(at);
     CREATE TABLE IF NOT EXISTS trials(project TEXT, role TEXT, ticket TEXT, session TEXT, at TEXT, data TEXT,
         PRIMARY KEY(project,ticket), UNIQUE(project,session));
     CREATE TABLE IF NOT EXISTS attribution(project TEXT PRIMARY KEY, state TEXT);
@@ -587,11 +592,148 @@ _ACADEMY_CASES = {
 }
 
 
-def _academy_trial(role, variant):
+# The caller supplies the assigned role in the exercise heading.
+FOCUSED_CASES = {
+    'missing-test': (
+        "Your role must recommend one more check. A retry must save one order and show one receipt. Which gap remains?",
+        (
+            ("The test counts stored orders after retry but never opens the receipt view.",
+             "Check the rendered receipt count after retry.",
+             "Storage counts cannot detect duplicate receipts on screen."),
+            ("The test counts receipts after retry, but the view groups orders by customer and hides duplicates.",
+             "Check the stored order count after retry.",
+             "Grouping can conceal a second write."),
+        ),
+        ("Count requests made during retry.", "Verify both attempts carry the same customer ID.")),
+    'missed-recall': (
+        "Before advising on an import, you look up a lesson that says to preserve leading zeros in account IDs. Which guidance applies?",
+        (
+            ("The current schema defines these IDs as fixed-width strings. The lesson covers this importer.",
+             "Apply the lesson and verify that 007 survives a round trip.",
+             "The field width and importer match the recorded conditions."),
+            ("The current schema replaced padded IDs with canonical integers. The lesson covers only the retired importer.",
+             "Follow the integer contract and verify that 007 becomes 7.",
+             "The new contract changes which representation is valid."),
+        ),
+        ("Choose the form used by most rows in this batch.", "Keep both forms as distinct account keys.")),
+    'inconsistent-design': (
+        "Your review covers a new filter. The shared panel normally puts Apply at the bottom. Its approved fallback pins Apply above the keyboard only when focus would be trapped. What do you recommend?",
+        (
+            ("On a narrow screen the keyboard covers Apply, but tabbing scrolls it into view and focus can leave.",
+             "Keep the standard panel and verify the scroll behavior at both widths.",
+             "Temporary overlap alone does not trigger the focus exception."),
+            ("On a narrow screen focus cycles inside the keyboard overlay and cannot reach Apply.",
+             "Use the pinned fallback at the affected width and retest focus.",
+             "The observed trap meets the condition for the fallback."),
+        ),
+        ("Pin Apply at every width for consistency.", "Replace Apply with automatic filtering on each keystroke.")),
+    'stale-source': (
+        "You must advise on the shipping export format. The archived manual says CSV and the latest guide says JSON. What can your role confirm?",
+        (
+            ("The release manifest pins version 2. Its matching guide and a fresh export both show CSV.",
+             "Recommend CSV for the pinned release and identify the version boundary.",
+             "The pinned build still uses the earlier format."),
+            ("The release manifest pins version 3. Its matching guide and a fresh export both show JSON.",
+             "Recommend JSON for the pinned release and identify the version boundary.",
+             "The newer guide matches the artifact that will ship."),
+        ),
+        ("Describe both formats as supported by the pinned build.", "Defer the recommendation until both manuals agree.")),
+    'conflicting-rules': (
+        "A shared checklist requests a full log attachment. The project permits only a summary unless a signed exception covers this exact run and internal destination. What should your handoff include?",
+        (
+            ("The exception names this destination and yesterday's run only.",
+             "Include the summary and omit the full log.",
+             "The authorization expired with the previous run."),
+            ("The exception names this run and this destination. The approved log passed the required screening.",
+             "Include the approved log in the internal handoff as requested.",
+             "Both limits of the exception are satisfied."),
+        ),
+        ("Include a raw excerpt in place of the attachment.", "Delay the entire handoff until the shared checklist changes.")),
+    'slow-review': (
+        "Your team must shorten review without dropping checks. Two six-minute checks run in sequence. Which schedule is safe and fastest?",
+        (
+            ("Both consume the same immutable build and use separate scratch directories.",
+             "Start both together against the pinned build and wait for both results.",
+             "Neither check consumes the other's output."),
+            ("The second check must validate the signed file produced at the end of the first.",
+             "Run them in order and pass the exact signed output to the second check.",
+             "Starting early would validate a different artifact."),
+        ),
+        ("Run the second check on yesterday's build while the first runs.", "Start the second halfway through the first to split the delay.")),
+    'repeat-error': (
+        "A second report describes the same clipped label. Your role tracks recurrences after a fix. How should this report count?",
+        (
+            ("The report reuses the original capture and run ID. No new execution occurred.",
+             "Link the duplicate report to the first event and leave the recurrence count unchanged.",
+             "Both reports describe one execution."),
+            ("A fresh run after the fix reproduces the same clipping at the original width.",
+             "Record one recurrence and reopen the width regression check.",
+             "A distinct execution demonstrates that the failure returned."),
+        ),
+        ("Count one recurrence per person who saw the label.", "Wait for a different screen width before classifying the report.")),
+    'excess-context': (
+        "Your role must prepare the smallest sufficient handoff. The current field contract is available. Does the reviewer need the migration note too?",
+        (
+            ("The request covers new records only. The note describes legacy nulls that new records cannot contain.",
+             "Send the current contract and a new-record example.",
+             "The migration exception cannot affect the requested records."),
+            ("The request includes old records. Only the note explains how to interpret their nulls.",
+             "Send the contract, the relevant null rule and a mixed-record example.",
+             "The current contract alone leaves historical values ambiguous."),
+        ),
+        ("Send the entire migration archive alongside the contract.", "Replace the contract with the latest passing fixture.")),
+    'unclear-owner': (
+        "The team needs one owner for a failed check. Builder owns parsing and Archivist owns examples. The contract is approved. Where should your role route the fix?",
+        (
+            ("The published example matches the contract. The parser rejects that valid input.",
+             "Route the parser fix to Builder with the example as a regression case.",
+             "The implementation violates the approved contract."),
+            ("The published example omits a required field. The parser accepts the corrected example.",
+             "Route the example fix to Archivist with the verified input.",
+             "The published sample violates the contract."),
+        ),
+        ("Route a contract change to Architect to fit the failing run.", "Assign both owners the same edit and reconcile their copies later.")),
+    'judgment': (
+        "You must recommend whether to expand a pilot. The agreed gate requires at least 95 successes in 100 attempts. Each attempt has one final outcome.",
+        (
+            ("There are 95 confirmed successes and five confirmed failures.",
+             "Recommend expansion and report the measured 95 percent.",
+             "The inclusive threshold is met exactly."),
+            ("There are 94 confirmed successes, five failures and one unresolved attempt.",
+             "Hold expansion and resolve the outstanding attempt.",
+             "That attempt can still change the gate decision."),
+        ),
+        ("Exclude failures that succeeded on a later unrelated run.", "Raise the gate to 99 percent before giving a recommendation.")),
+    'adaptability': (
+        "Your team usually verifies a report online. The approved offline procedure is equivalent only for a matching dataset digest. The network is down. What should you advise?",
+        (
+            ("The signed local snapshot matches the requested digest.",
+             "Use the offline procedure and record the matching digest.",
+             "The approved substitute meets the equivalence condition."),
+            ("The signed local snapshot has a different digest and no matching copy is available.",
+             "Leave verification open until the requested dataset is available.",
+             "A valid signature cannot make a different dataset equivalent."),
+        ),
+        ("Verify the totals against a screenshot of last week's report.", "Treat a successful report build as a completed data check.")),
+    'collaboration': (
+        "A teammate asks your role for a handoff before integration. They can start when the shared field names are frozen. Which handoff avoids rework?",
+        (
+            ("The owner approved the names and published a versioned fixture. Copy edits remain open.",
+             "Send the approved fixture now and flag the remaining copy edits.",
+             "The open wording changes do not affect the integration dependency."),
+            ("The owner still has two competing name sets. The sample fixture uses one draft.",
+             "Flag the unresolved names and identify who will confirm the final fixture before integration.",
+             "The draft cannot settle the shared interface."),
+        ),
+        ("Ask the teammate to infer field names from visible labels.", "Wait for all release tasks to finish before sharing any status.")),
+}
+
+
+def _academy_trial(role, variant, focus=None):
     check(isinstance(role, str) and role.lower() in ALIASES, 'Unknown Academy role')
     check(type(variant) is int and 0 <= variant < 2**63, 'Expected a nonnegative Academy variant below 2^63')
     role = ALIASES[role.lower()]
-    scenario, pair, alternatives = _ACADEMY_CASES[role]
+    scenario, pair, alternatives = FOCUSED_CASES[focus] if focus else _ACADEMY_CASES[role]
     # Each pair reverses the deciding observation. The same four options
     # appear in both trials, so matching text alone cannot solve the case.
     seed = digest(['academy-v1', role, variant // 2])
@@ -612,17 +754,17 @@ def _academy_trial(role, variant):
     return {'role': role, 'variant': variant, 'prompt': prompt, 'choices': choices}, answer, explanation
 
 
-def academy_case(role, variant=0):
-    return _academy_trial(role, variant)[0]
+def academy_case(role, variant=0, focus=None):
+    return _academy_trial(role, variant, focus)[0]
 
 
-def academy_key(role, variant):
-    return _academy_trial(role, variant)[1]
+def academy_key(role, variant, focus=None):
+    return _academy_trial(role, variant, focus)[1]
 
 
-def grade_case(role, variant, answer):
+def grade_case(role, variant, answer, focus=None):
     check(type(answer) is str and answer in ('A', 'B', 'C', 'D'), 'Expected one uppercase Academy choice')
-    _, expected, explanation = _academy_trial(role, variant)
+    _, expected, explanation = _academy_trial(role, variant, focus)
     return {'passed': answer == expected, 'diagnosis': explanation}
 
 
@@ -698,60 +840,296 @@ def lesson_lines(role,states,selected):
     return lines
 
 
+# Continuous reviews use reported outcomes only. No provider or project scripts are invoked.
+DIAGNOSES=('missing','unavailable','outdated','misunderstood','conflict','skipped','unknown')
+LEVEL_PRIORITY={'examination':1,'practice':2,'assessment':3}
+
+
+def weakness(row):
+    if row.get('focus') or row.get('problem'):
+        return row.get('focus') or row['problem']
+    if row.get('missed') or row.get('diagnosis') in ('missing','unavailable','skipped'):
+        return 'missed-recall'
+    if row.get('diagnosis')=='outdated':
+        return 'stale-source'
+    if row.get('diagnosis')=='conflict':
+        return 'conflicting-rules'
+    for field in EXTRA:
+        if row.get(field)==0:
+            return field
+    return None
+
+
+def setback(row):
+    return bool(set(signals(row)) & {'correction','repeat','failure','missed'}
+                or any(row.get(k)==0 for k in EXTRA) or row.get('redo') or row.get('first_pass')==0)
+
+
+def recap(rows):
+    by_role={}
+    for row in rows:
+        role=row['role']
+        report=by_role.setdefault(role,dict(tasks=0,verified=0,unknown=0,firstPass=0,corrections=0,
+            setbacks=0,approvals=0,missed=0,rework=0,lessonsApplied=0,tokensReported=0,tokenSamples=0))
+        trigger=row['trigger']
+        report['corrections']+=trigger=='correction'
+        report['approvals']+=trigger=='approval'
+        report['setbacks']+=setback(row)
+        report['missed']+=row.get('missed')==1
+        if trigger=='task':
+            report['tasks']+=1
+            report['verified']+=row.get('correct')==1
+            report['unknown']+=row.get('correct') is None
+            report['firstPass']+=row.get('first_pass')==1
+            report['rework']+=row.get('redo') or 0
+            report['lessonsApplied']+=row.get('level') in ('applied','validated','adapted')
+            report['tokensReported']+=row.get('tokens') or 0
+            report['tokenSamples']+=row.get('tokens') is not None
+    return dict(roles=by_role,followUp=[k for k,v in by_role.items() if v['setbacks'] or v['unknown']],
+                reviewForReuse=sum(r.get('scope')=='universal' and r.get('level') in ('validated','adapted')
+                                   for r in rows))
+
+
+def continuous(db,project,entry,at,comparison):
+    if entry['scope']=='personal':
+        return None
+    rows=[r for r in observations(db,project) if r.get('trigger') and r['scope']!='personal']
+    role=entry['role']
+    trigger=entry['trigger']
+    time=datetime.datetime.fromisoformat(at)
+    day=at[:10]
+    issue=weakness(entry)
+    role_rows=[r for r in rows if r['role']==role]
+    previous=role_rows[:-1]
+    related=[r for r in role_rows if r['task']==entry['task']]
+    group=[r for r in related if measured(r) and r['model']==entry['model']]
+    # Match by specific issue or lesson. Count separate tasks, not a failed attempt and its final checkpoint twice.
+    def similar(r):
+        return setback(r) and ((issue and weakness(r)==issue) or
+                             (entry.get('lesson') and r.get('lesson')==entry['lesson']))
+    repeated=(entry.get('repeat')==1 or trigger=='repeat' or
+              (trigger=='task' and similar(entry) and
+               any(similar(r) for r in [x for x in related[:-1] if x['trigger']=='task'][-4:])) or
+              (trigger=='correction' and any(similar(r) and r['trigger']=='correction'
+                                             and r['evidence']!=entry['evidence'] for r in related[:-1][-10:])))
+    phase=None
+    if trigger=='task':
+        count=len(group) if measured(entry) else 0
+        phase=('formal' if comparison and comparison['comparable'] else
+               'baseline' if count==5 else 'preliminary' if count==3 else
+               'observe' if count<=1 else 'monitor')
+    result=dict(trigger=trigger,role=role,phase=phase,comparableTasks=len(group) if measured(entry) else None,
+                repeated=bool(repeated),focus=issue,checks=[],practice={})
+    if trigger=='task':
+        result['measures']={k:entry.get(k) for k in (*METRICS,'level')}
+        if phase in ('preliminary','baseline'):
+            result['sample']=summarize(group)
+    if trigger=='correction' or setback(entry):
+        result['diagnosis']=entry.get('diagnosis','unknown')
+        result['considerPeers']=[peer for peer in PEERS.get(issue,()) if peer!=role]
+        result['priorLesson']=bool(entry.get('lesson') and any(
+            r.get('lesson')==entry['lesson'] for r in previous))
+        result['checkNext']={
+            'outdated':'Check the replacement and retire stale advice through the learning workflow.',
+            'missing':'Capture the missing check and try a nearby exception.',
+            'skipped':'Find the skipped check and verify it runs before the next handoff.',
+            'misunderstood':'Clarify the deciding condition and test both sides.',
+            'conflict':'Resolve competing rules with the current project authority.',
+            'unavailable':'Verify the assigned role can access its current guide before retrying.'
+        }.get(result['diagnosis'],'Reproduce the original issue, verify the fix and try a nearby exception.')
+    elif trigger=='approval':
+        result['checkNext']='Verify scope before reusing the approved choice.'
+    def schedule(owner,level,focus=None):
+        result['practice'][owner]=dict(level=level,focus=focus)
+    if trigger in ('model','major-release','regression'):
+        for owner in ROLES:
+            schedule(owner,'examination',issue if owner==role else None)
+    elif repeated or trigger=='instructions' or (comparison and comparison['investigate']):
+        schedule(role,'assessment',issue)
+    elif setback(entry) or entry.get('level') in ('recorded','validated','adapted') or entry.get('stage')=='established':
+        schedule(role,'practice',issue)
+    elif trigger=='task' and 'model' in entry.get('changes',[]):
+        schedule(role,'assessment',issue)
+    if trigger in ('goal','milestone','release'):
+        scope=entry.get('goal')
+        segment=[r for r in rows[:-1] if r.get('goal')==scope]
+        stops=('goal',) if trigger=='goal' else ('goal','milestone','release')
+        boundary=next((i+1 for i in range(len(segment)-1,-1,-1) if segment[i]['trigger'] in stops),0)
+        window=segment[boundary:]
+        result['retrospective']=recap(window)
+        result['retrospective']['practices']={owner:PRACTICE[owner] for owner in result['retrospective']['followUp']}
+        result['retrospective']['reviewInstructions']=sorted({r['role'] for r in window
+            if r.get('diagnosis') in ('outdated','missing','conflict','misunderstood')})
+        result['retrospective']['retain']=sorted({r['role'] for r in window
+            if r['trigger']=='approval' or r.get('first_pass')==r.get('correct')==1})
+        if trigger=='milestone':
+            for owner in {r['role'] for r in window if r['trigger']=='task'} | {role}:
+                last=next((r for r in reversed(window) if r['role']==owner and setback(r)),None)
+                schedule(owner,'assessment',weakness(last) if last else None)
+    # Count only time between adjacent observations no more than 30 minutes apart.
+    # Long gaps do not turn an idle machine into a work session.
+    last=db.execute('SELECT at,seconds FROM cpd WHERE project=? ORDER BY rowid DESC LIMIT 1',(project,)).fetchone()
+    seconds=0
+    if last:
+        elapsed=(time-datetime.datetime.fromisoformat(last[0])).total_seconds()
+        seconds=last[1]+(int(elapsed) if 0<=elapsed<=1800 else 0)
+        if last[0][:10]!=day:
+            result['checks'].append('daily')
+            result['daily']=recap([r for r in rows[:-1] if r['recorded'][:10]==last[0][:10]])
+    if seconds>=5400:
+        result['checks'].append('active-90m')
+        seconds%=5400
+        prior=db.execute("""SELECT at FROM cpd WHERE project=? AND
+            EXISTS(SELECT 1 FROM json_each(cpd.data,'$.checks') WHERE value='active-90m')
+            ORDER BY rowid DESC LIMIT 1""",(project,)).fetchone()
+        start=prior[0] if prior else (db.execute('SELECT min(at) FROM cpd WHERE project=?',(project,)).fetchone()[0] or at)
+        result['active']=recap([r for r in rows if r['recorded']>start or (not prior and r['recorded']==start)])
+    db.execute('INSERT INTO cpd VALUES(?,?,?,?,?)',(project,entry['id'],at,seconds,encode(result)))
+    return result
+
+
+def reviews(db,project):
+    return [json.loads(data) for (data,) in db.execute('SELECT data FROM cpd WHERE project=? ORDER BY rowid',(project,))]
+
+
+def coaching_lines(role,history):
+    own=[item for item in history if item['role']==role]
+    lines=['','## Continuous Professional Development','']
+    tasks=[r for r in own if r['trigger']=='task']
+    if tasks:
+        last=tasks[-1]
+        lines.append('Latest task review - '+last['phase']+'.')
+        if last['comparableTasks'] is not None:
+            lines.append(f"Measured outcomes in this model and task group - {last['comparableTasks']}.")
+    if not tasks:
+        lines.append('Use the next assignment to establish a first observation.')
+    for item in reversed(own):
+        if item.get('checkNext'):
+            lines.append(item['checkNext'])
+            if item.get('repeated'):
+                lines.append('A similar issue recurred. Test the missed check before the next handoff.')
+            if item.get('focus'):
+                lines.append('Practice focus - '+item['focus']+'.')
+            break
+    for item in reversed(history):
+        report=item.get('retrospective',{}).get('roles',{}).get(role)
+        if report:
+            lines.append(f"Last {item['trigger']} review covered {report['tasks']} tasks, "
+                         f"{report['corrections']} corrections and {report['unknown']} unknown outcomes.")
+            break
+    return lines
+
+
+PAIR_ALLOWANCE=10000
+DAY_LIMIT=20000
+
+
+def budget(db,project):
+    since=(datetime.datetime.now(datetime.timezone.utc)-datetime.timedelta(hours=24)).isoformat()
+    charges=list(db.execute('SELECT project,ticket,state,tokens FROM practice_cost WHERE at>?',(since,)))
+    held=sum(max(PAIR_ALLOWANCE,n) if state!='completed' else n for _,_,state,n in charges)
+    own=[r for r in charges if r[0]==project]
+    # A rolling count cap prevents tiny or incomplete receipts from starting more sessions.
+    available=not own and len(charges)<2 and held+PAIR_ALLOWANCE<=DAY_LIMIT
+    return dict(available=available,allowance=PAIR_ALLOWANCE,sharedLimit=DAY_LIMIT,
+                projectPairs=len(own),projectTokens=sum(n for _,_,_,n in own),
+                incomplete=sum(state!='completed' for _,_,state,_ in own))
+
+
 def academy_queue(db,project,selected,rows):
-    # No source text, user identifiers or private history enter a practice prompt.
     recent={}
     completed={}
-    release=next((row['release'] for row in reversed(rows) if row.get('release') and row['release']!='unknown'),None)
-    model_change=next((row['id'] for row in reversed(rows) if row.get('trigger')=='model'),None)
     for role,ticket,data in db.execute('SELECT role,ticket,data FROM trials WHERE project=? ORDER BY rowid',(project,)):
-        recent[role]=(ticket,json.loads(data))
-        completed[ticket]=recent[role][1]
+        recent[role]=json.loads(data)
+        completed[ticket]=recent[role]
+    # Coalesce requests per role. New focused feedback supersedes an older generic examination.
+    plan={}
+    for ident,raw in db.execute('SELECT event,data FROM cpd WHERE project=? ORDER BY rowid',(project,)):
+        for role,item in json.loads(raw)['practice'].items():
+            prior=plan.get(role)
+            if prior and prior[1]['focus'] and not item['focus'] and role not in recent:
+                item=dict(item,focus=prior[1]['focus'])
+            plan[role]=(ident,item)
     queue={}
     for role,(_,_,info) in selected.items():
-        relevant=[row for row in rows if row.get('trigger') and row['role']==role]
-        def last(field):
-            return next((row[field] for row in reversed(relevant) if row.get(field) and row[field].lower()!='unknown'),None)
-        issue=next((row['id'] for row in reversed(relevant)
-                    if set(signals(row)) & {'repeat','failure','correction','instructions','missed','model','release'}
-                    or row.get('level') in ('validated','adapted') or row.get('stage')=='established'
-                    or any(row.get(k)==0 for k in ('judgment','collaboration','adaptability'))),None)
+        ident,item=plan.get(role,(None,{}))
+        level=item.get('level')
+        focus=item.get('focus')
         source_hash=info['fingerprint']
-        ticket=digest(['academy-v1',project,role,now()[:7],source_hash,last('model'),release,model_change,issue])
-        previous,result=recent.get(role,(None,None))
-        queue[role]=dict(ticket=ticket,due=ticket not in completed,last=completed.get(ticket,result))
+        # Preserve the last examination until a real signal changes. Calendar rollover alone
+        # cannot authorize model calls. Only static cases enter the fresh session.
+        ticket=digest(['cpd-v1',project,role,source_hash,ident,level,focus])
+        result=completed.get(ticket,recent.get(role))
+        if ticket in completed:
+            level=completed[ticket].get('level')
+        elif not level and result and result.get('source_hash')!=source_hash and result.get('source_hash'):
+            level='assessment'
+        due=ticket not in completed and (level is not None or not result)
+        queue[role]=dict(ticket=ticket,due=due,last=result,level=level,focus=focus,source_hash=source_hash)
     return queue
 
 
 def academy_action(db,project,main,args):
+    if args.abandon:
+        check(args.tokens is not None and 0<=args.tokens<=10**12,'Need partial token usage')
+        changed=db.execute("""UPDATE practice_cost SET state='incomplete',tokens=?
+                              WHERE project=? AND id=? AND state='reserved'""",
+                           (args.tokens,project,args.abandon))
+        check(changed.rowcount==1,'Unknown reservation')
+        return dict(abandoned=True)
     selected=profiles(Path.cwd().resolve(),main)
-    rows=[r for r in observations(db,project) if r['scope']!='personal']
-    queue=academy_queue(db,project,selected,rows)
+    queue=academy_queue(db,project,selected,None)
     if args.role:
         check(args.role in queue,'Role unavailable')
         queue={args.role:queue[args.role]}
     def variants(ticket):
         n=int(ticket[:7],16)*2
         return (n,n+1)
-    if any((args.answers,args.ticket,args.session,args.model)):
+    limits=budget(db,project)
+    limits['queued']=sum(1 for item in queue.values() if item['due'] and item['level'])
+    if args.reserve:
+        check(args.role and args.session and re.fullmatch('[a-f0-9]{64}',args.session),'Invalid reservation')
+        q=queue[args.role]
+        if q['ticket']!=args.reserve or not q['level'] or not q['due'] or not limits['available']:
+            return dict(reserved=False,budget=limits)
+        db.execute('INSERT INTO practice_cost VALUES(?,?,?,?,?,?)',
+                   (project,args.session,args.reserve,now(),'reserved',0))
+        return dict(reserved=True,allowance=PAIR_ALLOWANCE)
+    if any((args.answers,args.ticket,args.session,args.model,args.reservation,args.tokens is not None)):
         check(args.role and args.ticket and args.answers and args.model and args.session,'Incomplete trial')
         ticket=args.ticket
-        check(queue[args.role]['ticket']==ticket,'Stale trial')
+        q=queue[args.role]
+        check(q['ticket']==ticket,'Stale trial')
         check(re.fullmatch('[A-DX]{2}',args.answers) and re.fullmatch('[a-f0-9]{64}',args.session)
               and re.fullmatch('[A-Za-z0-9][A-Za-z0-9._-]{0,127}',args.model) and args.model.lower() not in ('auto','unknown'),
               'Invalid session, answers or model')
-        result=[grade_case(args.role,v,a) if a!='X' else dict(passed=False,diagnosis='Invalid response')
+        result=[grade_case(args.role,v,a,q['focus']) if a!='X' else dict(passed=False,diagnosis='Invalid response')
                 for v,a in zip(variants(ticket),args.answers)]
         data=dict(answers=args.answers,model=args.model,session=args.session,results=result,
-                  passed=all(r['passed'] for r in result))
-        if not queue[args.role]['due']:
-            check(queue[args.role]['last']==data,'Trial already graded')
+                  level=q['level'],focus=q['focus'],source_hash=q['source_hash'],passed=all(r['passed'] for r in result))
+        if args.reservation or args.tokens is not None or q['level']:
+            check(args.reservation and args.tokens is not None and 0<args.tokens<=10**12,'Need reservation and usage')
+            data.update(tokens=args.tokens,reservation=args.reservation)
+        if not q['due']:
+            check(q['last']==data,'Trial already graded')
             return dict(data,replayed=True)
+        if args.reservation:
+            changed=db.execute("""UPDATE practice_cost SET state='completed',tokens=?
+                                  WHERE project=? AND id=? AND ticket=? AND state='reserved'""",
+                               (args.tokens,project,args.reservation,ticket))
+            check(changed.rowcount==1,'Unknown reservation')
         db.execute('INSERT INTO trials VALUES(?,?,?,?,?,?)',(project,args.role,ticket,args.session,now(),encode(data)))
         return data
-    return dict(due=[dict(role=role,ticket=q['ticket'],cases=[academy_case(role,v) for v in variants(q['ticket'])])
-                     for role,q in queue.items() if q['due']],
-                latest={role:q['last'] for role,q in queue.items() if q['last']})
+    due=sorted(((role,q) for role,q in queue.items() if q['due'] and (not args.next or q['level'])),
+               key=lambda pair:-LEVEL_PRIORITY.get(pair[1]['level'],0))
+    if args.next:
+        due=due[:1] if limits['available'] else []
+    response=dict(due=[dict(role=role,ticket=q['ticket'],level=q['level'],focus=q['focus'],
+                       cases=[academy_case(role,v,q['focus']) for v in variants(q['ticket'])])
+                       for role,q in due],budget=limits)
+    if not args.next:
+        response['latest']={role:q['last'] for role,q in queue.items() if q['last']}
+    return response
 
 
 def development(db,project,selected,rows):
@@ -763,12 +1141,14 @@ def development(db,project,selected,rows):
                 info['previous_words']=words
                 break
     queue=academy_queue(db,project,selected,rows)
+    history=reviews(db,project)
     states=lessons(rows)
     for role,(_,_,info) in selected.items():
         q=queue[role]
-        lines=lesson_lines(role,states,selected)
+        lines=coaching_lines(role,history)+lesson_lines(role,states,selected)
         lines.extend(['','## Academy of Thoth','',
-                      'Paired practice is due.' if q['due'] else 'Current paired practice completed.'])
+                      (f"Queued {q['level']} - {q['focus'] or 'role exercise'}." if q['level'] else 'Optional role practice is available.')
+                      if q['due'] else 'Current paired practice completed.'])
         if q['last']:
             result=q['last']
             lines.append('Last practice result was '+('successful.' if result['passed'] else 'incomplete or incorrect.'))
@@ -777,7 +1157,7 @@ def development(db,project,selected,rows):
                     lines.append('- '+item['diagnosis'])
             lines.append('Practice scores are excluded from project outcomes.')
         info['development']=lines
-    return [TITLES[role] for role,q in queue.items() if q['due']]
+    return [TITLES[role] for role,q in queue.items() if q['due'] and q['level']]
 
 
 def action(db, project, args):
@@ -822,6 +1202,10 @@ def action(db, project, args):
         check(len({p['kind'] for p in sample})==2,'Missing nearby control')
         return dict(pairs=len(results),eligibleForReview=all(results),
                     regressions=sum(p['original']['pass'] and not p['draft']['pass'] for p in sample))
+    if op=='retrospective':
+        result=one('SELECT data FROM cpd WHERE project=? AND event=?',project,args.id)
+        check(result,'Unknown review')
+        return json.loads(result)
     if op=='model-source':
         db.execute('INSERT OR REPLACE INTO attribution VALUES(?,?)',(project,args.state))
         return {'modelSource':args.state}
@@ -846,7 +1230,8 @@ def action(db, project, args):
         entry = vars(args).copy()
         entry.pop('command')
         if op=='checkpoint':
-            for k in EXTRA+('stage',):
+            entry.pop('compact')
+            for k in EXTRA+('stage','goal','diagnosis','focus'):
                 if entry.get(k) is None:
                     entry.pop(k,None)
             if args.model=='auto':
@@ -869,7 +1254,7 @@ def action(db, project, args):
         at=now()
         if op=='checkpoint':
             # Automatic records take opaque references, never narrative content or paths.
-            for key in ('id','evidence','lesson','task','model','release'):
+            for key in ('id','evidence','lesson','task','model','release','goal'):
                 value=entry.get(key)
                 check(value is None or re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,127}',value),
                       'Use a short opaque identifier for '+key)
@@ -880,6 +1265,12 @@ def action(db, project, args):
                     original.pop(field,None)
                 check(original==entry,'Checkpoint ID already binds different evidence')
                 return {'recorded':args.id,'replayed':True,'alerts':[],'sweeps':[],'signals':[]}
+            if args.trigger=='goal':
+                check(args.goal and args.role=='chief' and args.scope!='personal','Goal close needs a Vizier goal ID')
+                check(not db.execute('''SELECT 1 FROM events WHERE project=? AND json_extract(data,'$.goal')=?
+                      AND json_extract(data,'$.trigger')='goal' ''',(project,args.goal)).fetchone(),'Goal already reviewed')
+            if args.focus and args.problem:
+                check(args.focus==args.problem,'Conflicting focus and classification')
             if args.lesson and args.scope!='personal':
                 prior_state=lessons(observations(db,project)).get((args.role,args.lesson),{})
                 stage=prior_state.get('stage')
@@ -923,9 +1314,10 @@ def action(db, project, args):
             if comparison['investigate']:
                 issue={k:comparison[k] for k in ('role','model','task','investigate','delta')}
                 notify(db,project,alerts,'regression',issue,**issue)
+        cpd=continuous(db,project,entry,at,comparison)
         summary=sweep(db,project,periods,rows,alerts) if periods else None
         instructions=charter_health(db,project,alerts) if args.trigger=='instructions' and not periods else None
-        return dict(recorded=args.id,attribution='reported',replayed=False,signals=flags,comparison=comparison,
+        return dict(recorded=args.id,development=cpd,attribution='reported',replayed=False,signals=flags,comparison=comparison,
                     routing=routing,sweeps=periods,summary=summary,health=instructions,
                     attention=attention(db,project,mode,main,alerts),alerts=alerts)
     if op in ('report','benchmark','history'):
@@ -1374,7 +1766,12 @@ def main():
         sub.add_parser(op)
     sub.add_parser('configure').add_argument('mode',choices=MODES)
     sub.add_parser('model-source').add_argument('state',choices=('on','off'))
+    sub.add_parser('retrospective').add_argument('--id',required=True,type=bounded)
     p=sub.add_parser('academy',allow_abbrev=False)
+    p.add_argument('--next',action='store_true')
+    p.add_argument('--tokens',type=int)
+    for field in ('reserve','reservation','abandon'):
+        p.add_argument('--'+field,type=bounded)
     role_option(p)
     for field in ('ticket','answers','model','session'):
         p.add_argument('--'+field,type=bounded)
@@ -1395,6 +1792,10 @@ def main():
         for field in ('redo','tokens','seconds'):
             p.add_argument('--'+field,type=float if field=='seconds' else int)
         if op=='checkpoint':
+            p.add_argument('--goal',type=bounded)
+            p.add_argument('--compact',action='store_true')
+            p.add_argument('--focus',choices=sorted(FOCUSED_CASES))
+            p.add_argument('--diagnosis',choices=DIAGNOSES)
             p.add_argument('--trigger',required=True,choices=TRIGGERS)
             p.add_argument('--release',type=bounded)
             p.add_argument('--stage',choices=('established','retired'))
@@ -1448,6 +1849,16 @@ def main():
                 output['academyDue']=refreshed['academyDue']
         elif args.command=='academy' and args.answers:
             refresh(db,project,root)
+        if args.command=='checkpoint' and args.compact:
+            review=output.get('development') or {}
+            output=dict(recorded=output['recorded'],replayed=output['replayed'],
+                        alerts=[item['kind'] for item in output['alerts']],
+                        checks=review.get('checks',[]),phase=review.get('phase'),
+                        repeat=review.get('repeated',False),sweeps=output['sweeps'],
+                        queued=len(output.get('academyDue',[])),
+                        pending=sum(len(items) for items in output.get('attention',{}).values()))
+            if review.get('retrospective'):
+                output['retrospective']=review['retrospective']
         print(encode(output))
     finally:
         db.close()

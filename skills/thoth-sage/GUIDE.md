@@ -123,13 +123,39 @@ Sage flags repeated lines, possible conflicts and growth over 15 percent between
 
 Keep actual evidence, version hashes and rollback criteria locally. A shorter passing result is eligible for review. The helper cannot verify the supplied observations or authorize removal.
 
+## Continuous Professional Development
+
+Use Sage during work, including projects that last less than a day. On writable tasks with local measurement enabled, use `checkpoint --compact` for routine work. A checkpoint updates private plans without calling a model. Keep one stable identifier per event. Include `--goal` with the same short opaque ID throughout a goal, even across turns.
+
+1. On a correction trace the first missed step. Attach the current opaque lesson ID when known. Use `--diagnosis missing`, `unavailable`, `outdated`, `misunderstood`, `conflict`, `skipped` or `unknown`. Use `--focus` for the specific practice topic when known. Check the earlier rule, identify affected roles, test the fix and verify transfer on a later assignment. Use the full bounded classification for validated peer suggestions. An unverified correction changes coaching only.
+2. At each substantive task close, record actual outcomes and rework. Look for a possible recurrence on the second similar mistake. Check the role plan before the next assignment. Three comparable tasks give preliminary coaching and five establish a working baseline. Retain the ten-outcome test for trends. Different roles, tasks or models never form a matched group.
+3. Mark meaningful setup, plan, first version, feature and fix boundaries with `--trigger milestone`. Record a verified approval separately. Use `release` for a routine release. Review affected roles, open gaps and candidacy for reuse. Avoid manufacturing extra milestones for status messages.
+4. Before the final goal report, Vizier records all participating task outcomes and then one `--trigger goal` checkpoint using the original goal ID. Verify the retrospective covers the participants. Check corrections, unknowns, effort, what worked, real application of prior lessons and guidance to revisit. Review unresolved items with their owners. Follow existing permissions for validated universal candidates immediately. No private history moves to another project. Use `retrospective --id EVENT` to read one saved review. The lookup uses the checkpoint ID.
+5. Active reviews run after 90 accumulated minutes on the next checkpoint. Sage counts intervals up to 30 minutes between eligible observations and excludes longer gaps. This approximates activity. The next active UTC day consolidates the previous active day. Idle projects do not wake up. Weekly backlog and monthly instruction reviews remain in place.
+
+For example, the same project goal could produce these three calls after status verification.
+
+```text
+python -I sage.py checkpoint --compact --goal ui7 --id ui7-fix --role designer --task table --evidence e1 --model unknown --trigger correction --focus inconsistent-design --diagnosis skipped
+python -I sage.py checkpoint --compact --goal ui7 --id ui7-work --role designer --task table --evidence e2 --model unknown --trigger task --correct 1 --first-pass 0 --redo 1
+python -I sage.py checkpoint --compact --goal ui7 --id ui7-end --role vizier --task integration --evidence e3 --model unknown --trigger goal
+```
+
 ## Academy of Thoth
 
-Sage queues two opposing cases per selected role. Review the `academyDue` list on eligible checkpoints. The queue changes with guide content, recorded model or release changes, setbacks, lesson validation and the UTC month. At the next authorized review, handle one due role at a time with `academy --role builder` or its equivalent. Do not wait for a separate user request. Prioritize the affected role and respect the available execution budget. If no approved fresh-session provider exists, leave practice due. Never install tools, start paid services or override delegation restrictions to clear the queue.
+The optional exercise catalog is available with `academy`. Installation and calendar changes alone never launch a trial. Use the following automatic procedure when Sage reports queued work and the project permits fresh sessions. Do not wait for a separate request. If no authorized provider or usage receipts are available, leave the pair due.
 
-Give each fresh, independent session only one returned prompt. No project files, tools, previous answers, answer key or conversation history. Verify the same effective model and settings, two distinct session IDs and no tool use. In order, concatenate the two letters. Use X for malformed answers. For example, submit `academy --role builder --ticket TICKET --answers AX --model MODEL --session HASH` with the issued ticket and the SHA-256 of the ordered pair of fresh session IDs. The helper validates the submission shape and grades it. The caller verifies provenance. Preserve failed runs. A stale ticket requires new cases. Replaying the identical submission is safe.
+- **Practice** follows a setback or new lesson. Use the closest verified topic from `checkpoint --help`. The twelve focused pairs use synthetic scenarios only.
+- **Assessment** checks the affected roles after a repeat, instruction change, milestone or adverse trend.
+- **Examination** covers selected roles after an explicit `model`, `major-release` or significant `regression` event. The queue spreads work over the allowance. Verify the event before requesting the full team.
 
-Check the next report for feedback. Confirm transfer on a comparable real assignment before crediting learning. These synthetic exercises test decisions under changed facts. Practice results never count as production outcomes or authorize rewriting guidance. Sage automation off pauses the queue.
+Run `academy --next` once. Stop when empty. For the returned pair generate a fresh random SHA-256 attempt identifier and use `academy --role ROLE --reserve TICKET --session ATTEMPT`. Require reserved true before spending. Prefer the trusted Main runner in Main. In other projects use only approved independent sessions and give each the single returned prompt. No project files, chat history, tools or answer keys. Verify distinct sessions, same effective model and settings, and input plus output usage. Stop before the second call if twice the first usage would exceed the allowance.
+
+Submit `academy --role ROLE --ticket TICKET --answers AX --model MODEL --session HASH --reservation ATTEMPT --tokens TOTAL`. Use the two letters in order, X for malformed responses, and the SHA-256 of the ordered session IDs. On failure use `academy --abandon ATTEMPT --tokens KNOWN` including known partial usage or zero if unavailable. Never retry a failed call to improve the score. An identical receipt can be replayed. The caller verifies provenance.
+
+Sage reserves 10,000 tokens per pair. The rolling 24-hour admission limits are one pair per checkout and two pairs within a shared local user journal, with a combined allowance of 20,000 tokens. Reservations and incomplete runs hold capacity. These estimates cannot cap an individual provider response. The allowance applies to automatic Academy calls, separate from normal project work and separately authorized benchmarks.
+
+Review the result on the next comparable task. Verify real transfer before crediting learning. Exercises never count as production outcomes. Automation off pauses the queue.
 
 ## Local Project Status
 

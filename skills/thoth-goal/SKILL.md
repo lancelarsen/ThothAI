@@ -87,7 +87,7 @@ For a defect, failed check, or unexpected result, use [Systematic Debugging](ref
 
 ## Evaluate Task Outcomes
 
-For a Sage-enabled project, follow [Automatic Sage Checkpoints](references/coordination.md#automatic-sage-checkpoints) during work and at close. Include ordinary tasks even when no new lesson is warranted. Reuse earlier checkpoints, respect disabled automation and keep routine results quiet.
+For a Sage-enabled project, follow [Automatic Sage Checkpoints](references/coordination.md#automatic-sage-checkpoints) during work and at close. Include ordinary tasks even when no new lesson is warranted. Use one --goal ID throughout, check the Continuous Professional Development retrospective before the final goal report and respect token reservations. Reuse earlier checkpoints, respect disabled automation and keep routine results quiet.
 
 ## Record and Check In the Logical Change
 

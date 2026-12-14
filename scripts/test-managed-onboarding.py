@@ -186,6 +186,17 @@ def exercise(project, env, assets, cache, existing):
     assert json.loads(check([*sage, "status"], project, env))["automation"] == "on"
     assert json.loads(check([*sage, "refresh-status"], project, env))["performanceProfiles"] == 11
     queue = json.loads(check([*sage, "academy"], project, env))
+    assert "Continuous Professional Development" in (project / "AGENTS.md").read_text(encoding="utf8")
+    assert not json.loads(check([*sage, "academy", "--next"], project, env))["due"]
+    def observe(role, trigger, key, *extra):
+        return json.loads(check([*sage, "checkpoint", "--compact", "--goal", "short", "--id", key,
+              "--trigger", trigger, "--role", role, "--task", "testing", "--model", "fixture",
+              "--evidence", key, *extra], project, env))
+    assert observe("builder", "correction", "fix", "--focus", "missing-test")["queued"] == 1
+    observe("builder", "task", "work", "--correct", "1")
+    closed=observe("vizier", "goal", "end")
+    assert closed["retrospective"]["roles"]["developer"]["corrections"] == 1
+    assert observe("vizier", "goal", "end")["replayed"]
     assert len(queue["due"]) == 11 and all(len(item["cases"]) == 2 for item in queue["due"])
     for role in prefixes:
         report = (project / ".thoth/local/agents" / role / "PERFORMANCE.md").read_text(encoding="utf8")

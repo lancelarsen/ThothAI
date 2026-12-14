@@ -110,6 +110,13 @@ class Sage(unittest.TestCase):
         (root/'agents/coordinator/ROLE.md').write_text('Different four word guide.')
         self.assertEqual(len(self.call('academy','main')['due']),11)
         self.call(cmd+answer,'main',False)
+        updated=self.call('academy --next','main')['due'][0]
+        self.assertEqual(updated['level'],'assessment')
+        reserve='b'*64
+        self.assertTrue(self.call('academy --reserve '+updated['ticket']+' --role chief --session '+reserve,'main')['reserved'])
+        trial='academy --role chief --ticket '+updated['ticket']+' --answers XX --session '+'c'*64+' --model m1 --tokens 7710 --reservation '+reserve
+        self.assertFalse(self.call(trial,'main')['passed'])
+        self.assertTrue(self.call(trial,'main')['replayed'])
         self.call('automation off','main')
         self.call('academy','main',False)
 
@@ -178,6 +185,94 @@ class Sage(unittest.TestCase):
         self.assertEqual(blocked,dict(pairs=2,regressions=1,eligibleForReview=False))
         pairs[1]['draft']['model']='unknown'
         self.call('compare-guides',data=pairs,ok=False)
+
+    def test_short_goal(self):
+        first=CHECKPOINT+' --goal short --trigger correction --lesson style --focus inconsistent-design --diagnosis skipped --id fix1'
+        item=self.call(first)
+        self.assertFalse(item['development']['priorLesson'])
+        self.assertTrue(self.call(first+' --compact')['replayed'])
+        self.assertTrue(self.call(first.replace('fix1','fix2').replace('local-evidence','other'))['development']['repeated'])
+        self.call(CHECKPOINT+' --goal other --id alt --trigger task --correct 1')
+        self.call(CHECKPOINT+' --goal short --id personal --scope personal --trigger task --tokens 10000')
+        cmd=CHECKPOINT+' --goal short --id done --trigger task --tokens 45 --redo 1 --correct 1'
+        self.assertEqual(self.call(cmd+' --compact')['phase'],'monitor')
+        milestone=self.call(CHECKPOINT+' --goal short --id m --trigger milestone')
+        self.assertEqual(milestone['development']['practice']['designer']['level'],'assessment')
+        self.call(CHECKPOINT+' --goal short --id wrong --trigger goal',ok=False)
+        goal=CHECKPOINT.replace('designer','vizier')+' --goal short --trigger goal --id close'
+        saved=self.call(goal)['development']
+        self.assertEqual(saved,self.call('retrospective --id close'))
+        metrics=saved['retrospective']['roles']['designer']
+        self.assertEqual((metrics['tasks'],metrics['tokensReported'],metrics['corrections']),(1,45,2))
+        self.assertTrue(self.call(goal)['replayed'])
+        self.call(goal+'2',ok=False)
+        self.assertNotIn('local-evidence',json.dumps(saved))
+
+    def test_early_coaching(self):
+        for i in range(10):
+            event=self.call(CHECKPOINT+f' --id t{i} --trigger task --correct 1')
+            review=event['development']
+            if i+1 in (1,3,5,10):
+                self.assertEqual(review['phase'],{1:'observe',3:'preliminary',5:'baseline',10:'formal'}[i+1])
+            self.assertEqual(review['comparableTasks'],i+1)
+        self.assertIsNone(self.call(CHECKPOINT.replace('model-a','unknown')+' --id u --trigger task --correct 1')['development']['comparableTasks'])
+
+    def test_activity(self):
+        import runpy, datetime
+        from unittest.mock import patch
+        api=runpy.run_path(str(SCRIPT))
+        start=datetime.datetime(2026,1,1,8,tzinfo=datetime.timezone.utc)
+        with patch.dict(os.environ,self.env):
+            db=api['journal']()
+            self.addCleanup(db.close)
+            def tick(minute):
+                at=(start+datetime.timedelta(minutes=minute)).isoformat()
+                event=dict(id=str(minute),role='designer',scope='project',model='unknown',task='design',trigger='task')
+                db.execute('INSERT INTO events VALUES(?,?,?,?)',('p',event['id'],at,json.dumps(event)))
+                return api['continuous'](db,'p',event,at,None)
+            for n in (0,120,150,180):
+                self.assertEqual(tick(n)['checks'],[])
+            self.assertEqual(tick(210)['checks'],['active-90m'])
+            self.assertEqual(tick(1440)['checks'],['daily'])
+            self.assertEqual(tick(1441)['checks'],[])
+
+    def test_reserved_practice(self):
+        import runpy
+        api=runpy.run_path(str(SCRIPT))
+        for project in ('game','other','main'):
+            meta=self.root/project/'.thoth'
+            folder=meta/'agents/designer'
+            folder.mkdir(parents=True)
+            (folder/'ROLE.md').write_text('Read policy')
+            (meta/'render-manifest.json').write_text(json.dumps(dict(recordType='codex-render-manifest',
+                learning=dict(roles=[dict(role='designer')]))))
+            self.assertFalse(self.call('academy --next',project)['due'])
+            self.call(CHECKPOINT+' --id lost --trigger correction --focus missed-recall',project)
+        for index,project in enumerate(('game','other')):
+            q=self.call('academy --next',project)['due'][0]
+            self.assertEqual((q['focus'],q['level']),('missed-recall','practice'))
+            ticket=q['ticket']
+            key='a'*64
+            cmd='academy --role designer --reserve '+ticket+' --session '
+            self.assertTrue(self.call(cmd+key,project)['reserved'])
+            self.assertFalse(self.call(cmd+'b'*64,project)['reserved'])
+            self.assertFalse(self.call('academy --next',project)['due'])
+            if index:
+                self.call('academy --abandon '+key+' --tokens 3999',project)
+                self.assertEqual(self.call('academy --next',project)['budget']['incomplete'],1)
+            else:
+                answers=''.join(api['academy_key']('designer',c['variant'],q['focus']) for c in q['cases'])
+                submit='academy --role designer --ticket '+ticket+' --answers '+answers+' --session '+'c'*64+' --model m1'
+                self.call(submit,project,False)
+                receipt=submit+' --tokens 7900 --reservation '+key
+                self.assertTrue(self.call(receipt,project)['passed'])
+                self.assertTrue(self.call(receipt,project)['replayed'])
+                self.assertEqual(self.call('academy --next',project)['budget']['projectTokens'],7900)
+        self.assertFalse(self.call('academy --next','main')['due'])
+        self.assertEqual(len(self.call('academy','main')['due']),1)
+        self.call('automation off','main')
+        self.call('academy --next','main',False)
+
 
     def test_main_profiles(self):
         root=self.root/'main'
