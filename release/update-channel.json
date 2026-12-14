@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "version": "2026.1213.6",
-  "summary": "Use the Eye of Horus for Vizier and the camel for Researcher in specialist updates.",
-  "installerCommit": "afb0f12658c6385ca374e47661d03616c8893080",
-  "helperSourceCommit": "04980047354768239ce259799dcced5784b82dba"
+  "version": "2026.1213.7",
+  "summary": "Sage manages individual plans, portfolios, lesson reviews, cross-role practice and the Academy of Thoth.",
+  "installerCommit": "007ef42a3e5212b4ae80f1926d77c4e3b2ee03c0",
+  "helperSourceCommit": "c373aace550fe51c95c8d6c953d92445186a0fa1"
 }
