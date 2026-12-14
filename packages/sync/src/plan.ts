@@ -46,12 +46,24 @@ export function planSync(input:{request:SyncRequestV1;installation:InstallationS
   const previousModules=new Map(old.sync?.modules.map(mod=>[mod.id,mod.state])??catalog.modules.map(mod=>[mod.id,mod.id==='core'||old.assets.some(asset=>asset.moduleId===mod.id&&asset.state==='selected')?'enabled':'disabled'] as const));
   const moduleChanges=new Map(request.changes.modules.map(mod=>[mod.id,mod.state]));
   const assetChanges=new Map(request.changes.assets.map(asset=>[asset.id,asset.state]));
+  const issues:string[]=[];
+  // A pre-Sage installation never made a Sage choice. Require the refreshed
+  // assessment to supply the binding rather than inventing a provider here.
+  const introducedSage=catalog.modules.some(mod=>mod.id==='role.sage')
+    && !old.sync?.modules.some(mod=>mod.id==='role.sage')
+    && Array.isArray(old.manifest.roles) && !old.manifest.roles.some(role=>role?.role==='sage');
+  if(introducedSage && !moduleChanges.has('role.sage')){
+    if(input.renderRequest.proposal.roles.some(role=>role.role==='sage'&&role.status==='selected')){
+      moduleChanges.set('role.sage','enabled');
+    }else{
+      issues.push('Select and bind Sage in the updated assessment, or explicitly disable role.sage for a project opt-out.');
+    }
+  }
   for(const id of moduleChanges.keys())syncCheck(catalog.modules.some(mod=>mod.id===id),'Requested module is absent from target release.');
   for(const id of assetChanges.keys())syncCheck(all.has(id)||old.assets.some(asset=>asset.id===id),'Unknown asset choice.');
   const modules=catalog.modules.map(mod=>({id:mod.id,version:mod.version,state:moduleChanges.get(mod.id)??previousModules.get(mod.id)??(mod.required?'enabled':'disabled')}));
   for(const prior of old.sync?.modules??[])if(!modules.some(mod=>mod.id===prior.id))modules.push({...prior,state:moduleChanges.get(prior.id)??prior.state});
   const enabled=new Set(modules.filter(mod=>mod.state==='enabled').map(mod=>mod.id));
-  const issues:string[]=[];
   for(const mod of catalog.modules){
     if(enabled.has(mod.id))for(const dep of mod.dependencies)syncCheck(enabled.has(dep),'Enabled module has a disabled dependency.');
     if(mod.id.startsWith('role.')){

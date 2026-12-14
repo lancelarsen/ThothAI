@@ -26,6 +26,6 @@ Before staging an update, check the existing installation with the selected targ
 Stop for conflicting bytes, tracked private files, uncertain identity or an unavailable Git check in a Git project. Report the specific issue. Never overwrite a conflicting rule, silently remove files from the Git index or create a replacement identity. The ignore rule cannot protect files that Git already tracks.
 
 
-## Adopting Sage
+## Include Sage by Default
 
-Preserve older role selections and the `coordinator` identity for Vizier. Show Sage as an optional new responsibility for existing projects. For explicit adoption, refresh the assessment with Sage selected and bound, include `{"id":"role.sage","state":"enabled"}` in the reviewed module changes and verify the installed charter and resources after sync. Preserve exclusions. A new role grants no contribution consent. Follow the Sage guide in `thoth-sage/GUIDE.md`.
+Include Sage in a managed update when the project predates Sage. Follow the [Sage update steps](references/update-workflow.md#include-sage-by-default) before preparing the review. Preserve deliberate exclusions, other role choices and the `coordinator` identity for Vizier. Keep automation and sharing settings separate.

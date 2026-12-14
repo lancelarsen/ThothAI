@@ -121,7 +121,7 @@ Only relevant follow-ups are asked: for example, offline use and local data for 
 
 ## Specialist Learning
 
-Vizier succeeds Chief and Coordinator. The [role mapping](../skills/thoth/references/role-routing.md#the-order-of-thoth) lists all compatible commands and stored keys. Existing records keep their identity. New guided installations include Sage. Older projects can select it in a reviewed sync. [Sage](../skills/thoth-sage/GUIDE.md) works with explicitly recorded outcomes. Choose Isolated, Suggest, Private or Manual during setup. Suggest keeps proposals local until approved. Private authorizes local inbox contributions only. No setting grants public release permission.
+Vizier succeeds Chief and Coordinator. The [role mapping](../skills/thoth/references/role-routing.md#the-order-of-thoth) lists all compatible commands and stored keys. Existing records keep their identity. New guided installations include Sage. A managed [Thoth update](../skills/thoth-sync/references/update-workflow.md#include-sage-by-default) adds Sage to projects that predate it unless the project opted out. Existing automation and sharing settings stay in place. [Sage](../skills/thoth-sage/GUIDE.md) works with explicitly recorded outcomes. Choose Isolated, Suggest, Private or Manual during setup. Suggest keeps proposals local until approved. Private authorizes local inbox contributions only. No setting grants public release permission.
 
 
 ## Automatic Sage Reviews
