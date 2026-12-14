@@ -186,6 +186,11 @@ def exercise(project, env, assets, cache, existing):
     assert json.loads(check([*sage, "status"], project, env))["automation"] == "on"
     assert json.loads(check([*sage, "refresh-status"], project, env))["performanceProfiles"] == 11
     queue = json.loads(check([*sage, "academy"], project, env))
+    assert "Specialist Mastery" in (project / "AGENTS.md").read_text(encoding="utf8")
+    dashboard = project / ".thoth/local/mastery.html"
+    assert all(word in dashboard.read_text(encoding="utf8") for word in ("Library of Thoth", "Specialists", "Academy", "Costs"))
+    brief = check([*sage, "brief", "--role", "builder", "--task", "testing", "--risk", "security"], project, env)
+    assert len(brief.strip()) <= 2450 and json.loads(brief)["review"]["name"] == "Watchman"
     assert "Continuous Professional Development" in (project / "AGENTS.md").read_text(encoding="utf8")
     assert not json.loads(check([*sage, "academy", "--next"], project, env))["due"]
     def observe(role, trigger, key, *extra):

@@ -248,6 +248,9 @@ export function renderCodexAssets(input:unknown,canonical:unknown,helperPin?:unk
       ...(Buffer.from(byPath.get("skills/thoth-sage/GUIDE.md")?.contentBase64??"","base64").includes("## Continuous Professional Development")?[
         "For Continuous Professional Development use --compact on routine Sage checkpoints. During a goal attach the same opaque --goal ID to each checkpoint. After all task outcomes, Vizier runs checkpoint --trigger goal once before final reporting. Follow the Sage Guide for queued practice and token reservations."
       ]:[]),
+      ...(Buffer.from(byPath.get("skills/thoth-sage/GUIDE.md")?.contentBase64??"","base64").includes("## Specialist Mastery")?[
+        "For Specialist Mastery follow the Sage Guide. Before substantive work use brief --role ROLE --task CATEGORY --risk LEVEL once per participating role. Apply project authority first. Include observed skill outcomes and review evidence at task close. Process eligible practicalDue prompts. Keep .thoth/local/mastery.html private."
+      ]:[]),
       `Record each observed failure (including a reproduced failing baseline) immediately with checkpoint --trigger failure --correct 0. Also checkpoint user corrections (not ordinary code repairs), repeats, approvals, instruction and model changes, milestones and releases. Before closing meaningful work, ${labels.coordinator} records one checkpoint --trigger task per substantive role, including ${labels.coordinator}. Supply --id, --role, --model (or unknown), --task and --evidence each time. Use short opaque identifiers only, no paths or prose. Include --correct 1 or 0 when tests establish the outcome. Omit unknown scores. Keep routine success quiet and report uncovered checks.`,
     ] : []),
     "Read .thoth/render-manifest.json for authority, role, provider, and workflow mappings. Honor existing workflow owners and avoid competing automatic triggers. Load only relevant role charters and guides.",

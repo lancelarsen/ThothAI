@@ -92,6 +92,8 @@ def journal():
     CREATE TABLE IF NOT EXISTS attribution(project TEXT PRIMARY KEY, state TEXT);
     CREATE INDEX IF NOT EXISTS recent_sage_events ON events(at,project);
     """)
+    library_init(db)
+    practical_init(db)
     return db
 
 
@@ -1160,6 +1162,744 @@ def development(db,project,selected,rows):
     return [TITLES[role] for role,q in queue.items() if q['due'] and q['level']]
 
 
+# Small role summaries are derived from the same journal as the private coaching reports.
+ROLE_ICON=dict(zip(ROLES,'𓂀 📐 🎨 🔨 📜 🗝️ 🔍 🐪 🪶 🛡️ 🦉'.split(),strict=True))
+RESPONSIBILITY=dict(zip(ROLES,(
+    'Leadership and coordination','Architecture and technical strategy','Design and user experience',
+    'Development and implementation','Documentation and reference material','Release readiness and standards',
+    'Quality assurance and testing','Research and discovery','Memory and project history',
+    'Security and protection','Professional development and collective wisdom'),strict=True))
+REVIEW_PARTNER=dict(zip(ROLES,'gatekeeper developer qa qa scribe chief developer architect documentation architect qa'.split(),strict=True))
+MASTERY_FIELDS=('competency','exception_case','reviewer','review_ref','review_result','independent','verification',
+                'risk','skill','resolves','avoided','preference')
+RISK=('low','standard','high','security','release')
+VERIFY=('test','source','visual','receipt','review','reported')
+
+
+def slug(value):
+    return isinstance(value,str) and re.fullmatch(r'[A-Za-z0-9][a-zA-Z0-9_.-]{0,63}',value)
+
+
+def peer_plan(role,risk,task):
+    if risk=='low':
+        return None
+    owner=REVIEW_PARTNER[role]
+    if risk=='security' and role!='security':
+        owner='security'
+    elif risk=='release' and role not in ('gatekeeper','chief'):
+        owner='gatekeeper'
+    elif risk=='standard' and task in ('formatting','typo','copy','label'):
+        return None
+    return dict(role=owner,name=TITLES[owner],independent=risk in ('high','security','release'),
+                question=PRACTICE[owner])
+
+
+def skill_use(raw):
+    # Never infer skill-specific costs from total task tokens.
+    match=re.fullmatch(r'([A-Za-z0-9][a-zA-Z0-9_.-]{0,63}(?:@[A-Za-z0-9][a-zA-Z0-9_.-]{0,31})?)=(helped|neutral|hindered|unknown)(?:,([0-9]{1,12}))?',raw)
+    check(match,'Use skill[@version]=helped|neutral|hindered|unknown[,tokens]')
+    name,outcome,tokens=match.groups()
+    return dict(name=name,outcome=outcome,tokens=int(tokens) if tokens else None)
+
+
+def skill_stats(rows):
+    counts={}
+    for row in rows:
+        if row.get('scope')=='personal' or row.get('trigger')!='task':
+            continue
+        for use in row.get('skill',[]):
+            item=counts.setdefault(use['name'],dict(name=use['name'],uses=0,success=0,checked=0,
+                hindered=0,neutral=0,tokens=0,tokenSamples=0,firstPass=0,firstChecked=0))
+            item['uses']+=1
+            item['checked']+=use['outcome']!='unknown'
+            item['success']+=use['outcome']=='helped'
+            item['hindered']+=use['outcome']=='hindered'
+            item['neutral']+=use['outcome']=='neutral'
+            item['firstPass']+=row.get('first_pass')==1
+            item['firstChecked']+=row.get('first_pass') is not None
+            item['tokens']+=use['tokens'] or 0
+            item['tokenSamples']+=use['tokens'] is not None
+    return sorted(counts.values(),key=lambda x:(-x['uses'],x['name']))
+
+
+def peer_pass(event):
+    if event.get('review_result')!='pass':
+        return False
+    plan=peer_plan(event['role'],event.get('risk','low'),event['task'])
+    return not plan or not plan['independent'] or (
+        event.get('independent')==1 and event.get('reviewer')==plan['role'])
+
+
+def validate_mastery(entry):
+    fields=[key for key in MASTERY_FIELDS if key in entry]
+    if not fields:
+        return
+    check(entry['scope']!='personal','Keep personal observations separate')
+    check(entry['trigger']=='task' or fields==['preference'],'Report mastery evidence on task close')
+    for key in ('competency','resolves','preference','review_ref'):
+        if key in fields:
+            check(slug(entry[key]),'Expected short opaque reference')
+    if entry.get('competency'):
+        check(re.fullmatch('[a-z][a-z0-9-]{0,63}',entry['competency']),'Use a lower-case competency slug')
+    if entry.get('skill'):
+        check(len(entry['skill'])<=8,'Too many skills')
+        uses=[skill_use(raw) for raw in entry['skill']]
+        check(len({u['name'] for u in uses})==len(uses),'Duplicate skill use')
+        check(entry.get('tokens') is None or sum(u['tokens'] or 0 for u in uses)<=entry['tokens'],'Skill costs exceed task total')
+        entry['skill']=uses
+    if any(k in fields for k in ('reviewer','review_ref','review_result','independent')):
+        check(all(k in fields for k in ('reviewer','review_ref','review_result','independent')),'Supply complete review evidence')
+        entry['reviewer']=ALIASES[entry['reviewer']]
+        check(entry['reviewer']!=entry['role'] and entry['review_ref']!=entry['evidence'],'Need a different reviewer and receipt')
+        check(entry['review_result']!='fail' or entry.get('correct')!=1,'Report unresolved review failure separately from a corrected task')
+    if entry.get('resolves'):
+        check(peer_pass(entry) and entry.get('correct')==1,'Resolution requires successful reviewed work')
+    if entry.get('avoided'):
+        check(entry.get('lesson') and entry.get('correct')==1 and entry.get('level') in ('validated','adapted'),
+              'Avoided rework needs a validated lesson and verified outcome')
+
+
+def check_resolution(db,project,entry):
+    key=entry.get('resolves')
+    if not key:
+        return
+    prior=db.execute('SELECT data FROM events WHERE project=? AND id=?',(project,key)).fetchone()
+    check(prior,'Unknown prior review')
+    old=json.loads(prior[0])
+    check(old['role']==entry['role'] and old['task']==entry['task'] and old.get('scope')!='personal'
+          and old.get('trigger')=='task' and peer_summary([old]) and old.get('goal')==entry.get('goal')
+          and old.get('review_ref')!=entry['review_ref']
+          and peer_pass(dict(entry,risk=old.get('risk','low'))),'Unmatched resolution')
+
+
+def peer_summary(tasks):
+    closed={row.get('resolves') for row in tasks}
+    return [row for row in tasks if row['id'] not in closed and not peer_pass(row)
+            and (row.get('review_result')=='fail' or peer_plan(row['role'],row.get('risk','low'),row['task']))]
+
+
+def measurement(rows):
+    tasks=[r for r in rows if r.get('scope')!='personal' and r.get('trigger')=='task']
+    groups=report([r for r in tasks if measured(r)],5)
+    matched=[g for g in groups if g['comparable']]
+    if not matched:
+        trend='Awaiting matched outcomes'
+    elif any(g['investigate'] for g in matched):
+        trend='Review flagged changes'
+    else:
+        trend='No measured decline'
+    return dict(tasks=len(tasks),measured=sum(measured(r) for r in tasks),
+        correct=sum(r.get('correct')==1 for r in tasks),checked=sum(r.get('correct') is not None for r in tasks),
+        first=sum(r.get('first_pass')==1 for r in tasks),firstChecked=sum(r.get('first_pass') is not None for r in tasks),
+        rework=sum(r.get('redo') or 0 for r in tasks),redoSamples=sum(r.get('redo') is not None for r in tasks),
+        tokens=sum(r.get('tokens') or 0 for r in tasks),tokenSamples=sum(r.get('tokens') is not None for r in tasks),
+        openReviews=len(peer_summary(tasks)),reviews=sum(bool(r.get('reviewer')) for r in tasks),
+        evidence=dict(collections.Counter(r.get('verification','unspecified') for r in tasks)),
+        avoided=sum(r.get('avoided')==1 for r in tasks),trend=trend)
+
+
+def mastery_data(db,project,selected,rows,mode):
+    states=lessons(rows)
+    queue=academy_queue(db,project,selected,rows)
+    limits=budget(db,project)
+    limits['queued']=sum(bool(item['due'] and item['level']) for item in queue.values())
+    roles=[]
+    since=(datetime.datetime.now(datetime.timezone.utc)-datetime.timedelta(hours=24)).isoformat()
+    latest=dict(db.execute('SELECT role,MAX(at) FROM practical_results WHERE project=? GROUP BY role',(project,)))
+    for role in selected:
+        local=[r for r in rows if r['role']==role and r.get('trigger') and r['scope']!='personal']
+        tasks=[r for r in local if r['trigger']=='task']
+        recent=[dict(task=r['task'],day=datetime.datetime.fromisoformat(r['recorded']).astimezone().date().isoformat(),
+                     status={1:'Correct',0:'Needs Work'}.get(r.get('correct'),'Unverified')) for r in tasks[-4:][::-1]]
+        last=latest.get(role,'')
+        due=(last<since and any(r['recorded']>last and
+             (r['trigger'] in ('correction','repeat','failure') or r['trigger']=='task' and setback(r)) for r in local))
+        q=queue[role]
+        status=('Queued' if q['level'] else 'Available') if q['due'] else (
+                'Passed' if q['last'] and q['last']['passed'] else 'Review Needed')
+        roles.append(dict(key=role,name=TITLES[role],icon=ROLE_ICON[role],responsibility=RESPONSIBILITY[role],
+            practice=PRACTICE[role],toolkit=TOOLKITS[role],lessons=sum(owner==role and val['stage']!='retired'
+                for (owner,_),val in states.items()),skills=skill_stats(local)[:12],
+            competencies=competencies(db,project,role,tasks)[:12],recent=recent,practiceStatus=status,
+            focus=(q['focus'] or '').replace('-',' ').title(),issues=sum(setback(t) for t in tasks[-10:]),
+            exercise=EXERCISES[role],practicalDue=due,**measurement(tasks)))
+    return dict(roles=roles,project=Path.cwd().resolve().name,day=datetime.date.today().isoformat(),library=library_counts(db,project,mode),
+                budget=limits,practical=practical_counts(db,project,list(selected)))
+
+
+def save_dashboard(path,data):
+    marker=b'\n<!-- thoth-mastery-v1 '
+    try:
+        old=small(path,2*1024*1024)
+        body,sep,tail=old.rpartition(marker)
+        check(sep and tail==hashlib.sha256(body).hexdigest().encode()+b' -->\n','Edited dashboard')
+    except FileNotFoundError:
+        old=None
+    body=dashboard(data).encode('utf8')
+    output=body+marker+hashlib.sha256(body).hexdigest().encode()+b' -->\n'
+    check(len(output)<=2*1024*1024,'Dashboard too large')
+    write_view(path,output,old)
+
+
+def preference_candidates(rows):
+    # Suggest a question only. No text, votes or cross-project access.
+    topics=collections.Counter(r['preference'] for r in rows if r.get('preference') and r['scope']!='personal'
+                               and r['trigger'] in ('correction','approval'))
+    return sorted(k for k,n in topics.items() if n>=2)
+
+
+# Library of Thoth. Public methods and private reading material stay separate.
+TOOLKITS = {
+    'chief': [
+        'Map the outcome to one accountable owner and name the acceptance check.',
+        'Use thoth-plan to order dependencies and thoth-goal to assign disjoint edits.',
+        'Reconcile specialist evidence against the final diff and call out unverified claims.'],
+    'architect': [
+        'Trace the changed contract through callers, storage and older readers.',
+        'Use symbol search and serialized fixtures to find dependencies missed by type checks.',
+        'Exercise an old input, a new input and rollback across the compatibility boundary.'],
+    'designer': [
+        'Find the closest shipped interaction and identify the user decision it supports.',
+        'Compare shared tokens and component states in a browser at wide and narrow widths.',
+        'Check keyboard focus, empty and error states, and the actual path to completion.'],
+    'developer': [
+        'Reproduce the failure with the smallest input that distinguishes the suspected causes.',
+        'Use the project runner and a focused regression test to isolate the first wrong value.',
+        'Verify the original failure and a nearby valid case against the final build.'],
+    'documentation': [
+        'Identify which version readers use and where its authoritative instructions live.',
+        'Compare shipped help with a clean example and search for duplicate instructions.',
+        'Follow the revised steps from scratch and check links, expected output and recovery.'],
+    'gatekeeper': [
+        'Identify the exact candidate, approved destination and recovery point.',
+        'Compare artifact digests and install receipts before using approved release tooling.',
+        'Check fresh installation and upgrade separately through the intended delivery path.'],
+    'qa': [
+        'Derive an observable expectation from the requirement before reading the proposed fix.',
+        'Use thoth-review and a control fixture to distinguish a real failure from a broken test.',
+        'Reproduce the defect on the original build and repeat both cases on the candidate.'],
+    'researcher': [
+        'State the decision and which observation would change the recommendation.',
+        'Check a versioned primary source and run a small trial when applicability is uncertain.',
+        'Report the source date, conflicting evidence and limits of the tested environment.'],
+    'scribe': [
+        'Separate the approved decision from supporting evidence and unresolved proposals.',
+        'Use thoth-recall to find current guidance and thoth-learn for authorized changes.',
+        'Read back the current rule and verify supersession preserves the earlier evidence.'],
+    'security': [
+        'Trace which principal controls each input and where private material can leave.',
+        'Use synthetic data and policy tests to exercise allowed and denied paths.',
+        'Check that a denial leaves state unchanged and errors omit private values.'],
+    'sage': [
+        'Group outcomes by role, task and known model before drawing a comparison.',
+        'Use Sage report and lesson history to compare first-pass outcomes, rework and cost.',
+        'Check denominators, missing samples and exceptions before proposing a coaching change.'],
+}
+
+LIBRARY_WISDOM = [
+    'Check current authority and scope before reusing a lesson. Private notes are context and grant no permissions.',
+    'Test a nearby exception before generalizing a successful fix.',
+    'Keep private evidence local. Share only approved, generalized findings.',
+]
+
+
+def library_init(db):
+    db.execute('CREATE TABLE IF NOT EXISTS library_settings(project TEXT PRIMARY KEY, state TEXT NOT NULL)')
+    db.execute("""CREATE TABLE IF NOT EXISTS library_notes(
+        shelf TEXT NOT NULL, name TEXT NOT NULL, revision INTEGER NOT NULL, at TEXT NOT NULL,
+        role TEXT, task TEXT, body TEXT, approval TEXT NOT NULL,
+        PRIMARY KEY(shelf,name,revision))""")
+
+
+def library_label(value):
+    if not re.fullmatch(r'[a-zA-Z0-9._-]{1,64}',value):
+        raise argparse.ArgumentTypeError('Expected a short Library identifier')
+    return value
+
+
+def library_parser(sub,role_option):
+    p=sub.add_parser('brief',allow_abbrev=False)
+    role_option(p,required=True)
+    p.add_argument('--task',type=library_label,required=True)
+    commands=sub.add_parser('library',allow_abbrev=False).add_subparsers(dest='operation',required=True)
+    for verb in ('on','off','status','put','revoke','history'):
+        p=commands.add_parser(verb,allow_abbrev=False)
+        if verb in ('on','off','status'):
+            continue
+        p.add_argument('--scope',choices=('project','personal'),required=True)
+        p.add_argument('--key',type=library_label,required=True)
+        if verb=='put':
+            role_option(p)
+            p.add_argument('--task',type=library_label)
+        if verb!='history':
+            p.add_argument('--approve')
+
+
+def library_enabled(db,project):
+    row=db.execute('SELECT state FROM library_settings WHERE project=?',(project,)).fetchone()
+    return row is None or row[0]=='on'
+
+
+# Resolve the current revision before filtering for eligibility. Retargeting or
+# revoking a note must never expose the previous text through an older match.
+_LIBRARY_ACTIVE=""" FROM library_notes n WHERE shelf=? AND body IS NOT NULL
+    AND revision=(SELECT MAX(revision) FROM library_notes WHERE shelf=n.shelf AND name=n.name)"""
+
+
+def library_counts(db,project,mode):
+    enabled=library_enabled(db,project)
+    def count(shelf):
+        return db.execute('SELECT count(*)'+_LIBRARY_ACTIVE,(shelf,)).fetchone()[0]
+    return dict(personal=count('personal') if enabled and mode!='isolated' else None,
+                project=count(project) if enabled else 0,shared=len(LIBRARY_WISDOM) if enabled else 0)
+
+
+def library_input():
+    raw=sys.stdin.buffer.read(4097)
+    check(len(raw)<=4096,'Library input exceeds 4096 bytes')
+    try:
+        # Preserve duplicate keys so a second text field cannot override a preview.
+        pairs=json.loads(raw.decode('utf-8'),object_pairs_hook=tuple)
+    except (ValueError,RecursionError):
+        raise ValueError('Expected UTF-8 Library JSON') from None
+    check(type(pairs) is tuple and len(pairs)==1 and pairs[0][0]=='text',
+          'Expected one Library text field')
+    text=pairs[0][1]
+    check(isinstance(text,str) and 1<=len(text)<=240 and text==text.strip() and text.isprintable(),
+          'Expected a single printable line of 1 to 240 characters')
+    return text
+
+
+def library_action(db,project,mode,args):
+    verb='brief' if args.command=='brief' else args.operation
+    if verb in ('on','off'):
+        db.execute('INSERT OR REPLACE INTO library_settings VALUES(?,?)',(project,verb))
+    enabled=library_enabled(db,project)
+    if verb in ('status','on','off'):
+        return dict(enabled=enabled,counts=library_counts(db,project,mode))
+    if verb=='brief':
+        return library_brief(db,project,mode,args.role,args.task) if enabled else dict(enabled=False)
+    check(enabled,'Library is disabled in this project')
+    check(args.scope!='personal' or mode!='isolated','Personal Library access is disabled in isolated projects')
+    shelf='personal' if args.scope=='personal' else project
+    key=args.key
+    prior=db.execute("""SELECT revision,body IS NOT NULL,approval FROM library_notes
+        WHERE shelf=? AND name=? ORDER BY revision DESC LIMIT 1""",(shelf,key)).fetchone()
+    if verb=='history':
+        changes=db.execute("""SELECT revision,at,body IS NULL,role,task FROM library_notes
+            WHERE shelf=? AND name=? ORDER BY revision DESC LIMIT 20""",(shelf,key))
+        return dict(scope=args.scope,key=key,history=[
+            dict(revision=n,at=at,revoked=bool(deleted),role=role,task=task)
+            for n,at,deleted,role,task in changes])
+    check(verb=='put' or (verb=='revoke' and prior and prior[1]),'No active Library entry')
+    text=library_input() if verb=='put' else None
+    role=getattr(args,'role',None)
+    task=getattr(args,'task',None)
+    revision=prior[0]+1 if prior else 1
+    meta=dict(operation=verb,scope=args.scope,key=key,revision=revision,role=role,task=task,
+              crossProject=args.scope=='personal')
+    approval=digest(['library-v1',project,meta,text,prior])
+    if args.approve is None:
+        return dict(meta,saved=False,digest=approval)
+    check(args.approve==approval,'Library approval does not match the current preview')
+    db.execute('INSERT INTO library_notes VALUES(?,?,?,?,?,?,?,?)',
+               (shelf,key,revision,now(),role,task,text,approval))
+    return dict(meta,saved=True)
+
+
+def library_brief(db,project,mode,role,task):
+    def notes(shelf):
+        found=db.execute('SELECT name,revision,body'+_LIBRARY_ACTIVE+"""
+            AND (role IS NULL OR role=?) AND (task IS NULL OR task=?)
+            ORDER BY (role IS NOT NULL)+(task IS NOT NULL) DESC, n.rowid DESC LIMIT 3""",
+            (shelf,role,task))
+        return [dict(key=key,revision=n,text=text) for key,n,text in found]
+
+    # Resolve retirement and corrections across tasks before matching the task.
+    rows=[r for r in observations(db,project) if r['role']==role and r.get('scope')!='personal']
+    states=lessons(rows)
+    related=[r for r in rows if r['task']==task and r.get('scope')!='task']
+    validated=[]
+    setbacks=[]
+    retros=[]
+    for row in reversed(related):
+        state=states.get((role,row.get('lesson')),{})
+        if state.get('stage')=='retired':
+            continue
+        if len(validated)<2 and state.get('event')==row['id'] and state['stage'] in ('validated','established'):
+            validated.append(dict(id=row['lesson'],stage=state['stage'],event=row['id'],evidence=row['evidence']))
+        if not row.get('trigger'):
+            continue
+        failed=setback(row)
+        if (failed and not setbacks) or (not retros and row['trigger'] in ('goal','milestone','release')):
+            data=db.execute('SELECT data FROM cpd WHERE project=? AND event=?',(project,row['id'])).fetchone()
+            review=json.loads(data[0]) if data else {}
+            if failed and not setbacks:
+                setbacks.append(dict(event=row['id'],focus=weakness(row),evidence=row['evidence'],
+                                     check=review.get('checkNext') or TOOLKITS[role][2]))
+            summary=review.get('retrospective',{}).get('roles',{}).get(role)
+            if summary and not retros:
+                retros.append(dict(event=row['id'],window='role across milestone',tasks=summary['tasks'],
+                                   setbacks=summary['setbacks'],verified=summary['verified']))
+        if len(validated)==2 and setbacks and retros:
+            break
+
+    personal=[] if mode=='isolated' else notes('personal')
+    local=notes(project)
+    skills=sorted(skill_stats(related),key=lambda s:(-s['checked'],-s['uses'],s['name']))[:3]
+    responsibility,tools,verification=TOOLKITS[role]
+    result=dict(enabled=True,role=TITLES[role],task=task,limited=False,competency=COMPETENCY[role],
+                answers=dict(responsibility=responsibility,tools=tools,verification=verification,
+                    experience=('Check current guidance for the cited lesson before reuse.' if validated else
+                                'No matching validated lesson. Check the current project contract.'),
+                    preferences=('Verify each note against current instructions.' if personal or local else
+                                 'No matching approved notes available.')),
+                shared=LIBRARY_WISDOM[:1],personal=[],project=[],skills=[],lessons=[],setbacks=[],retrospective=[])
+    # Never truncate a note, command, or exception. Leave room for the CLI line ending.
+    groups=dict(project=local,personal=personal,lessons=validated,setbacks=setbacks,
+                skills=skills,retrospective=retros,shared=LIBRARY_WISDOM[1:])
+    for i in range(3):
+        for field,items in groups.items():
+            if i>=len(items):
+                continue
+            result[field].append(items[i])
+            if len(encode(result).encode('utf-8'))>2450:
+                result[field].pop()
+                result['limited']=True
+    return result
+
+
+# Offline work samples. Only local grading outcomes enter the journal.
+EXERCISES = dict(zip(ROLES, (
+    'Dependency Handoff', 'Patch Semantics', 'Responsive Layout', 'Interval Reconciliation',
+    'Quickstart Repair', 'Release Evidence', 'Boundary Regression', 'Source Reconciliation',
+    'Scoped Recall', 'Access Review', 'Matched Outcomes'), strict=True))
+COMPETENCY = {role:title.lower().replace(' ','-') for role,title in EXERCISES.items()}
+
+
+def practical_init(db):
+    db.execute("""CREATE TABLE IF NOT EXISTS practical_results(
+        project TEXT, role TEXT, ticket TEXT, at TEXT, checks INTEGER,
+        PRIMARY KEY(project,role,ticket))""")
+
+
+def practical_parser(sub,role_option):
+    p=sub.add_parser('practical',allow_abbrev=False)
+    role_option(p,required=True)
+    p.add_argument('--ticket',type=bounded)
+    p.add_argument('--submit',action='store_true')
+
+
+def _work_sample(role,n,i):
+    # Same contract, a counterexample, then a changed input. Compute the
+    # artifact from each fixture without executing any proposed content.
+    edge,changed=i==1,i==2
+    if role=='chief':
+        completed=[] if edge else ['build']
+        jobs={'check':['build'],'notes':[],'ship':['check','notes']}
+        if changed:
+            completed+=['notes','check']
+        return ('Return the sorted list of unfinished job IDs with all dependencies complete.',
+                dict(jobs=jobs,complete=completed),
+                sorted(k for k,deps in jobs.items() if k not in completed and set(deps)<=set(completed)))
+    if role=='architect':
+        old={'limit':n,'enabled':True}
+        patch={'limit':None} if edge else {'enabled':False}
+        if changed:
+            patch={'limit':0}
+        return ('Return the merged settings object. Null deletes a key. Preserve omitted keys and literal zero or false.',
+                dict(old=old,patch=patch),{k:v for k,v in (old|patch).items() if v is not None})
+    if role=='designer':
+        width=2*n+8+24+(-1 if edge else n+8 if changed else 0)
+        columns=(width-24+8)//(n+8)
+        return ('Use 12px outer padding on each side and 8px gaps. Return integer columns and rows for five equal cards at maximum fit.',
+                dict(viewport=width,card=n),dict(columns=columns,rows=(5+columns-1)//columns))
+    if role=='developer':
+        points=[n-1,n,n+1,n+1,n+2]
+        start,end=(n,n if edge else n+2) if not changed else (n+1,n+3)
+        return ('Return the list of timestamps in [start,end), preserving order and duplicates.',
+                dict(start=start,end=end,points=points),[x for x in points if start<=x<end])
+    if role=='documentation':
+        commands=['scan','publish'] if not changed else ['scan','release']
+        links=['install','usage'] if not edge else ['install']
+        return ('Return corrected Markdown lines in order as a list. Drop missing anchors and replace the obsolete deploy command with the last supported command.',
+                dict(commands=commands,anchors=links,draft=['[Guide](#usage)','`deploy`']),
+                (['[Guide](#usage)'] if 'usage' in links else [])+['`'+commands[-1]+'`'])
+    if role=='gatekeeper':
+        required=['build','test']+(['rollback'] if changed else [])
+        runs={'build':n,'test':n-1 if edge else n}
+        return ('Return the sorted list of required checks missing a result for this revision.',
+                dict(revision=n,required=required,runs=runs),sorted(k for k in required if runs.get(k)!=n))
+    if role=='qa':
+        high=n+2 if changed else n
+        inclusive=edge
+        return ('Return three [input,expectedBoolean] assertions in ascending order at the limit and its immediate integer neighbors. Accept values below the limit. Equality depends on inclusive.',
+                dict(limit=high,inclusive=inclusive),[[x,x<high or (inclusive and x==high)] for x in range(high-1,high+2)])
+    if role=='researcher':
+        refs=[['draft',n+2,99,False],['manual',n,25 if changed else 20,True],['errata',n+1,30,not edge]]
+        date=n if changed else n+2
+        return ('Sources are [id,date,value,official]. Return [id,value] from the latest official source available by the cutoff.',
+                dict(cutoff=date,sources=refs),
+                next([k,v] for k,t,v,ok in reversed(sorted(refs,key=lambda x:x[1])) if ok and t<=date))
+    if role=='scribe':
+        lessons=[['old','map',False],['new','map',True],['api','service',True]]
+        scope='other' if edge else 'service' if changed else 'map'
+        return ('Lessons are [id,scope,active]. Return the list of active lesson IDs matching the requested scope.',
+                dict(scope=scope,lessons=lessons),[k for k,s,active in lessons if s==scope and active])
+    if role=='security':
+        records=[{'owner':n,'label':'draft','private':1},{'owner':n+1,'label':'final','private':2}]
+        actor=n+2 if edge else n+1 if changed else n
+        return ('Return a list of objects containing only label for records owned by actor.',
+                dict(actor=actor,records=records),[dict(label=r['label']) for r in records if r['owner']==actor])
+    check(role=='sage','Unknown exercise')
+    rows=[['a',1],['b',0],['a',None],['a',0]]
+    model='unknown' if edge else 'b' if changed else 'a'
+    values=[v for m,v in rows if m==model and v is not None]
+    return ('Rows are [model,correct]. Return [successes,measured] for the selected model. Exclude missing scores.',
+            dict(model=model,rows=rows),[sum(values),len(values)])
+
+
+def practical_action(db,project,args):
+    role=args.role
+    seq=db.execute('SELECT count(*) FROM practical_results WHERE project=? AND role=?',(project,role)).fetchone()[0]
+    n=64+int(digest([project,role,seq])[:4],16)%100
+    cases={key:_work_sample(role,n,i) for i,key in enumerate(('normal','exception','changed'))}
+    ticket=digest(['sample-v1',project,role,seq,cases])
+    result=dict(role=TITLES[role],competency=COMPETENCY[role],ticket=ticket)
+    if not args.submit:
+        check(not args.ticket,'Use --ticket with --submit')
+        return dict(result,instructions=cases['normal'][0],cases={k:v[1] for k,v in cases.items()})
+    check(args.ticket==ticket,'Stale or missing practical ticket')
+    def unique(pairs):
+        obj=dict(pairs)
+        check(len(pairs)==len(obj),'Duplicate JSON field')
+        return obj
+    raw=sys.stdin.buffer.read(4097)
+    check(len(raw)<=4096,'Oversize practical')
+    answer=json.loads(raw.decode('utf8'),object_pairs_hook=unique)
+    check(isinstance(answer,dict) and answer.keys()==cases.keys(),'Expected normal, exception and changed')
+    checks={k:encode(answer[k])==encode(v[2]) for k,v in cases.items()}
+    db.execute('INSERT INTO practical_results VALUES(?,?,?,?,?)',(project,role,ticket,now(),sum(checks.values())))
+    return dict(result,checks=checks,passed=all(checks.values()))
+
+
+def practical_counts(db,project,roles):
+    counts={role:(n,p) for role,n,p in db.execute(
+        'SELECT role,count(*),sum(checks=3) FROM practical_results WHERE project=? GROUP BY role',(project,))}
+    selected=[counts[r] for r in set(roles) if r in counts]
+    return dict(attempts=sum(n for n,_ in selected),passed=sum(p for _,p in selected))
+
+
+def competencies(db,project,role,rows):
+    samples=[n for n, in db.execute(
+        'SELECT checks FROM practical_results WHERE project=? AND role=? ORDER BY rowid',(project,role))]
+    primary=COMPETENCY[role]
+    groups={primary:[]}
+    for r in rows:
+        name=r.get('competency')
+        if (r.get('role')==role and r.get('trigger')=='task' and r.get('scope')!='personal'
+                and isinstance(name,str) and re.fullmatch('[a-z][a-z0-9-]{0,63}',name)):
+            groups.setdefault(name,[]).append(r)
+    result=[]
+    for name,events in groups.items():
+        history=samples if name==primary else []
+        passed=bool(history and history[-1]==3)
+        level='Practitioner' if passed else 'Apprentice' if history and history[-1]==2 else 'Unverified'
+        wins=[]
+        used=set()
+        regression=False
+        for r in events:
+            if r.get('review_result')=='fail' or setback(r):
+                wins.clear()
+                regression=True
+                continue
+            references=(r.get('id'),r.get('evidence'),r.get('review_ref'))
+            if (r.get('correct')!=1 or r.get('review_result')!='pass' or r.get('independent')!=1
+                    or not peer_pass(r) or r.get('reviewer') not in ROLES or r['reviewer']==role
+                    or not all(references) or len(set(references))!=3 or used.intersection(references)):
+                continue
+            used.update(references)
+            wins.append(r)
+        exceptions={r['id'] for r in wins if r.get('exception_case')==1}
+        changes={r['id'] for r in wins if r.get('adaptability')==1}
+        transfer=bool(exceptions and changes and len(exceptions|changes)>=2)
+        if wins:
+            level='Specialist'
+        if len(wins)>=3 and transfer and passed:
+            level='Master'
+        elif (regression and len(wins)<3) or (not passed and 3 in history):
+            level='Under Review'
+        result.append(dict(name=name,level=level,evidence=len(wins)))
+    return result
+
+
+def dashboard(data):
+    """Offline snapshot. Only aggregate evidence and approved display fields enter the page."""
+    from html import escape
+
+    def e(text):
+        return escape(str(text), quote=True)
+
+    def num(n):
+        return f'{int(n):,}' if n is not None else 'Unavailable'
+
+    def fraction(n,total):
+        return f'{num(n)} / {num(total)}' if total else 'Unmeasured'
+
+    def metric(title,value,note):
+        return f'<article><h3>{e(title)}</h3><strong>{e(value)}</strong><small>{e(note)}</small></article>'
+
+    def who(role):
+        return f'<b><span aria-hidden="true">{e(role["icon"])}</span> {e(role["name"])}</b>'
+
+    def block(title,contents):
+        return f'<article><h2>{e(title)}</h2>{contents}</article>'
+
+    def detail(title,items):
+        return (f'<details><summary>{e(title)} ({len(items)})</summary><ul>'
+                + ''.join('<li>'+item+'</li>' for item in items)+'</ul></details>') if items else ''
+
+    def bar(role,n,peak,part=0):
+        scale=100/max(1,peak)
+        return (f'<div class="row">{who(role)}<i aria-hidden="true">'
+                f'<i style="width:{int(n)*scale:.2f}%"></i>'
+                f'<i style="width:{int(part)*scale:.2f}%"></i></i>'
+                f'<b>{num(n)}</b></div>')
+
+    def tokens(row):
+        return num(row['tokens']) if row['tokenSamples'] else 'Unmeasured'
+
+    roles=data['roles']
+    total=lambda key: sum(r[key] for r in roles)
+    b=data['budget']
+    lib=data['library']
+    practical=data['practical']
+    tasks=total('tasks')
+    peak=max((r['tasks'] for r in roles),default=0)
+    names=['Overview','Specialists','Library','Academy','Costs']
+    controls=''.join(f'<input type="radio" id="view-{i}" name="view" {"checked" if i==0 else ""}>'
+                     f'<label for="view-{i}">{name}</label>' for i,name in enumerate(names))
+    switches=''.join(f'#view-{i}:checked~#panel-{i}{{display:block}}' for i in range(len(names)))
+    no_roles='<p>No selected specialists have a readable profile.</p>' if not roles else ''
+    activity=''.join(bar(r,r['tasks'],peak,r['measured']) for r in roles)
+    activity+='<small>Bars show task volume. The dark portion counts measured tasks with a known model.</small>'
+    candidates=sorted(roles,key=lambda r:(r['openReviews'],r['issues'],r['practicalDue']),reverse=True)
+    gaps=[r for r in candidates if r['openReviews'] or r['issues'] or r['practicalDue']]
+    next_up=''.join(f'<div class="line">{who(r)}<small>Open reviews · {num(r["openReviews"])} · Recent setbacks · {num(r["issues"])}</small>'
+                    + (f'<small>Practical due · {e(r["exercise"])}</small>' if r['practicalDue'] else '')
+                    + f'<p>{e(r["practice"])}</p></div>' for r in gaps[:3])
+    if len(gaps)>3:
+        next_up+='<small>See Specialists and Academy for all follow-ups.</small>'
+    if not gaps:
+        next_up='<p>No open reviews or issues reported.</p>'
+        if roles:
+            next_up+=f'<div class="line">{who(roles[0])}<p>{e(roles[0]["practice"])}</p></div>'
+    coverage=block('Evidence Coverage',f'<p><strong>{fraction(total("measured"),tasks)}</strong> measured tasks with a known model</p>'
+                   '<small>Unmeasured work can inform coaching. Trends require comparable evidence.</small>')
+    overview=('<div class="metrics">'+metric('Specialists',num(len(roles)),'Selected for this project')
+              +metric('Task Outcomes',num(tasks),'Across selected roles')
+              +metric('Correct Outcomes',fraction(total('correct'),total('checked')),f'{num(total("checked"))} of {num(tasks)} tasks checked')
+              +metric('First Pass',fraction(total('first'),total('firstChecked')),f'{num(total("firstChecked"))} of {num(tasks)} tasks reported')
+              +'</div><div class="split">'+block('Activity by Specialist',no_roles+activity)
+              +'<aside>'+block('Sage Follow-Up',next_up)+coverage+'</aside></div>')
+
+    people=''
+    studies=''
+    for r in roles:
+        skills=[f'<b>{e(s["name"])}</b><br>Uses · {num(s["uses"])} · {fraction(s["success"],s["checked"])} helped · {num(s["hindered"])} hindered · {num(s["neutral"])} neutral · '
+                f'{tokens(s)} tokens ({num(s["tokenSamples"])} samples)' for s in r['skills']]
+        levels=[f'{e(c["name"])} · <b>{e(c["level"])}</b> · Reviewed wins · {num(c["evidence"])}' for c in r['competencies']]
+        recent=[f'{e(x["day"])} · {e(x["task"])} · {e(x["status"])}' for x in r['recent']]
+        people+=('<article><h2>'+who(r)+'</h2><p>'+e(r['responsibility'])+'</p>'
+                 +f'<small>Tasks · {num(r["tasks"])} · Lessons · {num(r["lessons"])}</small>'
+                 +f'<small>Redos · {num(r["rework"]) if r["redoSamples"] else "Unmeasured"} ({num(r["redoSamples"])} samples) · Prevented rework · {num(r["avoided"])}</small>'
+                 +f'<small>First pass · {fraction(r["first"],r["firstChecked"])} · Correct · {fraction(r["correct"],r["checked"])}</small>'
+                 +f'<p class="callout">{e(r["practice"])}</p><small>{e(r["trend"])}</small>'
+                 +f'<small>Reviews · {num(r["reviews"])} · Open · {num(r["openReviews"])} · Setbacks · {num(r["issues"])}</small>'
+                 +detail('Toolkit',[e(x) for x in r['toolkit']])+detail('Competencies',levels)
+                 +detail('Skill Outcomes',skills)+detail('Recent Assignments',recent)+'</article>')
+        studies+=('<article><h2>'+who(r)+'</h2><b>'+e(r['practiceStatus'])+'</b>'
+                  +f'<p>{e(r["focus"])}</p><small>Practical · {e(r["exercise"])}{" · Due" if r["practicalDue"] else ""}</small>'
+                  +detail('Competencies',levels)+'</article>')
+    grid=lambda body:'<div class="grid">'+(body or no_roles)+'</div>'
+    specialists=grid(people)
+    library=(grid(metric('Thoth Wisdom',num(lib['shared']),'Shared professional guidance')
+                  +metric('Personal Wisdom',num(lib['personal']),'Approved private preferences')
+                  +metric('Project Wisdom',num(lib['project']),'Local project knowledge'))
+             +block('Library of Thoth','<p>Check the current project instructions before applying a lesson. Private preference text stays out of this snapshot.</p>'
+                    +('<ul>'+''.join('<li>'+e(item)+'</li>' for item in LIBRARY_WISDOM)+'</ul>' if lib['shared'] else '<p>Library disabled for this project.</p>')
+                    +''.join(f'<div class="line">{who(r)} · Lessons · {num(r["lessons"])}<small>{e(r["practice"])}</small></div>' for r in roles)))
+    academy=(grid(metric('Practical Trials',num(practical['attempts']),'Artifact assessments')
+                 +metric('Passed',fraction(practical['passed'],practical['attempts']),'Practical trials')
+                 +metric('Queued Pairs',num(b['queued']),'Pending Academy work'))
+             +'<p>Practice and project outcomes are measured separately. A passing exercise alone cannot establish mastery.</p>'
+             +grid(studies))
+    cost_top=grid(metric('Task Tokens',num(total('tokens')) if total('tokenSamples') else 'Unmeasured',
+                         num(total('tokenSamples'))+' task samples')
+                  +metric('Academy Tokens',num(b['projectTokens']),'Reported by this project in 24 hours')
+                  +metric('Another Pair','Available' if b['available'] else 'Deferred','Based on budget only'))
+    peak_tokens=max((r['tokens'] for r in roles),default=0)
+    costs=(cost_top+'<div class="split">'+block('Reported Task Tokens',
+           ''.join(bar(r,r['tokens'],peak_tokens) for r in roles if r['tokenSamples']) or
+           '<p>No task token samples yet. Missing counts stay unmeasured.</p>')
+           +block('Academy Budget',f'<p>Project pairs · {num(b["projectPairs"])} · Incomplete · {num(b["incomplete"])}</p>'
+                  f'<p>Sage reserves {num(b["allowance"])} tokens per pair against a shared {num(b["sharedLimit"])} token allowance over 24 hours.</p>'
+                  '<small>Provider usage can exceed estimates. Normal project work and separate benchmarks are outside this allowance.</small>')+'</div>')
+    panels=''.join(f'<section id="panel-{i}" aria-label="{names[i]}">{content}</section>'
+                   for i,content in enumerate([overview,specialists,library,academy,costs]))
+    style="""
+:root{font:16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#202b38;background:#f3f5f7;--blue:#1457a6;--border:#c6d0dd}
+*{box-sizing:border-box;min-width:0}body,h1,h2,h3{margin:0}body{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+header,main,footer{max-width:72rem;margin:auto;padding:24px}header{padding-bottom:0}
+.banner{position:relative;isolation:isolate;overflow:hidden;background:#142f4b;color:white;border-radius:.5rem;border-bottom:3px solid #cea459;padding:1.5rem 2rem}
+svg{position:absolute;right:0;bottom:0;width:35%;height:100%;z-index:-1}
+.kicker{color:#f8d486;text-transform:uppercase;font-weight:700;letter-spacing:.17em;font-size:.78rem}
+h1{font-size:2rem;margin:.25rem 0;letter-spacing:-.035em}.banner p{margin:0;max-width:68%;color:#dae7f4}
+main{display:flex;flex-wrap:wrap;position:relative;align-items:baseline}input{position:absolute;opacity:0;width:1px;height:1px}
+label{cursor:pointer;background:#e4ebf3;text-align:center;flex:1 0 auto;padding:.78rem;color:#344962;font-weight:600;border-bottom:3px solid transparent}
+label:first-of-type{border-radius:.5rem 0 0 .5rem}label:last-of-type{border-radius:0 .5rem .5rem 0}
+label:hover{background:#d1deef}input:checked+label{background:white;color:var(--blue);border-bottom-color:var(--blue)}
+input:focus-visible+label,summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px;z-index:1}
+section{flex:0 0 100%;display:none;padding-top:1.25rem}
+.split,.metrics,.grid,aside{display:grid;gap:1rem;align-items:start;grid-template-columns:repeat(3,minmax(0,1fr))}
+aside{grid-template-columns:1fr}.split{grid-template-columns:1.7fr 1fr}
+.metrics{grid-template-columns:repeat(4,minmax(0,1fr))}.metrics,.grid{margin-bottom:1rem;align-items:stretch}
+article{background:white;border:1px solid var(--border);border-radius:.5rem;padding:1.25rem}
+h2{font-size:1.15rem;letter-spacing:-.015em;margin-bottom:.65rem}h3,small,footer{font-size:.9rem;color:#46566b}
+h3{font-weight:600}small{display:block}strong{display:block;font-size:clamp(1.3rem,2.25vw,1.8rem);color:#163e6e;letter-spacing:-.035em;margin:.1rem 0}
+p{margin:.6rem 0}.line,details{padding-top:.75rem;margin-top:.75rem;border-top:1px solid var(--border)}
+.line p{font-size:.93rem}.callout{background:#fff7df;border-left:3px solid #b48a39;padding:.8rem;font-size:.94rem}
+summary{font-weight:600;cursor:pointer;min-height:2rem;color:var(--blue)}ul{padding-left:1.2rem;margin:.25rem 0}li+li{margin-top:.5rem}
+.row{display:grid;grid-template-columns:9.5rem minmax(0,1fr) minmax(2rem,auto);align-items:center;gap:1rem;padding:.5rem 0;font-size:.93rem}
+.row b{font-weight:600}.row b:last-child{text-align:right}.row>i{position:relative;display:block;border-radius:.25rem;overflow:hidden;height:.75rem;background:#eef2f7}
+i i{position:absolute;left:0;top:0;height:100%;background:#82aed9}i i+i{background:var(--blue)}
+.row+small{margin-top:.8rem}.row span{display:inline-block;text-align:center;width:1.5rem}
+footer{padding-top:0}
+@media(max-width:900px){.metrics,.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.split{grid-template-columns:1fr}aside{grid-template-columns:1fr 1fr}}
+@media(max-width:650px){main,header,footer{padding:16px}header{padding-bottom:0}footer{padding-top:0}
+.banner,article{padding:1rem}.banner p{max-width:100%;font-size:.9rem}svg{width:50%;opacity:.24}h1{font-size:1.7rem}
+label{flex:1 0 32%;padding:.65rem .2rem;font-size:.87rem}.grid,aside{grid-template-columns:1fr}.row{grid-template-columns:7.6rem minmax(0,1fr) auto;gap:.45rem;font-size:.84rem}
+section{padding-top:.8rem}.grid,.split,.metrics,aside{gap:.75rem}.metrics article{padding:.8rem}h3,small{font-size:.84rem}}
+@media(max-width:330px){.metrics{grid-template-columns:1fr}.row{grid-template-columns:1fr auto}.row>i{display:none}}
+@media print{input,label,svg{display:none}section{display:block}article{break-inside:avoid}.banner,.banner p,.kicker{color:#202b38}}
+"""
+    return ("""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Specialist Mastery · """+e(data['project'])+'</title><style>'+style+switches+"""</style></head>
+<body><header><div class="banner">
+<svg aria-hidden="true" viewBox="0 0 360 160" preserveAspectRatio="xMaxYMax meet">
+<g fill="none" stroke="#b19458" stroke-width=".8">
+<circle cx="238" cy="73" r="57"/><circle cx="238" cy="73" r="63" stroke-dasharray="1 4" stroke-width="6"/>
+<circle cx="238" cy="73" r="46" fill="#e0b967"/>
+<path d="M5 160L138 53L245 160Z" fill="#274e72"/><path d="M138 53L107 160H245Z" fill="#193956"/>
+<path d="M146 160L292 70L396 160Z" fill="#30587a"/><path d="M292 70L267 160H396Z" fill="#204465"/>
+<path d="M0 160Q133 106 219 136T380 119V160Z" fill="#122b46"/></g></svg>
+<div class="kicker">The Order of Thoth</div><h1>Specialist Mastery</h1><p>"""+e(data['project'])+' · '+e(data['day'])+
+            ' · Local Snapshot</p></div></header><main>'+controls+panels+'</main>'
+            '<footer>Read-only snapshot · Selected roles in this project · No external resources</footer></body></html>')
+
+
 def action(db, project, args):
     def one(sql, *params):
         row = db.execute(sql, params).fetchone()
@@ -1206,6 +1946,28 @@ def action(db, project, args):
         result=one('SELECT data FROM cpd WHERE project=? AND event=?',project,args.id)
         check(result,'Unknown review')
         return json.loads(result)
+    if op in ('library','brief'):
+        result=library_action(db,project,mode,args)
+        if op=='brief' and result.get('enabled'):
+            result['review']=peer_plan(args.role,args.risk,args.task)
+            for key in ('shared','skills','retrospective','setbacks','personal','project','lessons'):
+                while len(encode(result).encode())>2450 and result[key]:
+                    result[key].pop()
+                    result['limited']=True
+            check(len(encode(result).encode())<=2450,'Brief size limit exceeded')
+        return result
+    if op=='mastery':
+        rows=[r for r in observations(db,project) if r['role']==args.role and r.get('scope')!='personal'
+              and (not args.task or args.task==r['task'])]
+        tasks=[r for r in rows if r.get('trigger')=='task']
+        return dict(role=TITLES[args.role],metrics=measurement(tasks),skills=skill_stats(tasks),
+            competencies=competencies(db,project,args.role,tasks),toolkit=TOOLKITS[args.role],
+            openReviews=[dict(event=r['id'],plan=peer_plan(args.role,r.get('risk','standard'),r['task']))
+                         for r in peer_summary(tasks)[-10:]],
+            preferenceCandidates=preference_candidates(rows))
+    if op=='practical':
+        check(automation=='on' and args.role in profiles(Path.cwd().resolve(),main),'Role unavailable')
+        return practical_action(db,project,args)
     if op=='model-source':
         db.execute('INSERT OR REPLACE INTO attribution VALUES(?,?)',(project,args.state))
         return {'modelSource':args.state}
@@ -1231,9 +1993,10 @@ def action(db, project, args):
         entry.pop('command')
         if op=='checkpoint':
             entry.pop('compact')
-            for k in EXTRA+('stage','goal','diagnosis','focus'):
+            for k in EXTRA+MASTERY_FIELDS+('stage','goal','diagnosis','focus'):
                 if entry.get(k) is None:
                     entry.pop(k,None)
+            validate_mastery(entry)
             if args.model=='auto':
                 previous=one('SELECT data FROM events WHERE project=? AND id=?',project,args.id)
                 enabled=one('SELECT state FROM attribution WHERE project=?',project)=='on'
@@ -1265,6 +2028,7 @@ def action(db, project, args):
                     original.pop(field,None)
                 check(original==entry,'Checkpoint ID already binds different evidence')
                 return {'recorded':args.id,'replayed':True,'alerts':[],'sweeps':[],'signals':[]}
+            check_resolution(db,project,entry)
             if args.trigger=='goal':
                 check(args.goal and args.role=='chief' and args.scope!='personal','Goal close needs a Vizier goal ID')
                 check(not db.execute('''SELECT 1 FROM events WHERE project=? AND json_extract(data,'$.goal')=?
@@ -1314,6 +2078,12 @@ def action(db, project, args):
             if comparison['investigate']:
                 issue={k:comparison[k] for k in ('role','model','task','investigate','delta')}
                 notify(db,project,alerts,'regression',issue,**issue)
+        if entry.get('scope')!='personal' and entry.get('risk') and not peer_pass(entry):
+            plan=peer_plan(args.role,entry['risk'],args.task)
+            if plan:
+                notify(db,project,alerts,'peer-review',args.id,role=args.role,reviewer=plan['name'])
+        if entry.get('preference') and entry['preference'] in preference_candidates(observations(db,project)):
+            notify(db,project,alerts,'preference-candidate',entry['preference'],role=args.role)
         cpd=continuous(db,project,entry,at,comparison)
         summary=sweep(db,project,periods,rows,alerts) if periods else None
         instructions=charter_health(db,project,alerts) if args.trigger=='instructions' and not periods else None
@@ -1413,7 +2183,7 @@ def write_view(target,content,before):
             if before is None:
                 os.link(temp,target)
             else:
-                check(small(target)==before,'Changed')
+                check(small(target,max(len(before),65536))==before,'Changed')
                 os.replace(temp,target)
         finally:
             temp.unlink(missing_ok=True)
@@ -1710,7 +2480,7 @@ def refresh(db,project,root):
                 name='git.exe' if os.name=='nt' else 'git'
                 git=next(candidate.resolve() for item in os.get_exec_path(env) if Path(item).is_absolute()
                          and (candidate:=Path(item)/name).is_file() and not candidate.resolve().is_relative_to(root))
-                paths=['.thoth/local/status.json']
+                paths=['.thoth/local/status.json','.thoth/local/mastery.html']
                 for folder,_,_ in selected.values():
                     paths.extend(f'.thoth/local/agents/{folder}/{name}' for name in
                                  ('MEMORY.md','LEARNINGS.md','PERFORMANCE.md','LESSONS/.probe'))
@@ -1749,7 +2519,9 @@ def refresh(db,project,root):
                 rows=[r for r in observations(db,project) if r['scope']!='personal']
                 pending_trials=development(db,project,selected,rows)
                 write_profiles(local,selected,rows)
-        return {'status':'refreshed','performanceProfiles':len(selected),'academyDue':pending_trials if selected else []}
+                snapshot=mastery_data(db,project,selected,rows,mode)
+                save_dashboard(local/'mastery.html',snapshot)
+        return {'status':'refreshed','practicalDue':[item['key'] for item in snapshot['roles'] if item['practicalDue']] if selected else [],'dashboard':'.thoth/local/mastery.html' if selected else None,'performanceProfiles':len(selected),'academyDue':pending_trials if selected else []}
     except Exception:
         # The successful journal transaction is independent of this optional local view.
         return {'status':'skipped'}
@@ -1764,6 +2536,12 @@ def main():
     sub=parser.add_subparsers(dest='command',required=True)
     for op in ('status','register-main','review','refresh-status','compare-guides'):
         sub.add_parser(op)
+    library_parser(sub,role_option)
+    sub.choices['brief'].add_argument('--risk',choices=RISK,default='standard')
+    practical_parser(sub,role_option)
+    p=sub.add_parser('mastery',allow_abbrev=False)
+    role_option(p,required=True)
+    p.add_argument('--task',type=library_label)
     sub.add_parser('configure').add_argument('mode',choices=MODES)
     sub.add_parser('model-source').add_argument('state',choices=('on','off'))
     sub.add_parser('retrospective').add_argument('--id',required=True,type=bounded)
@@ -1794,6 +2572,15 @@ def main():
         if op=='checkpoint':
             p.add_argument('--goal',type=bounded)
             p.add_argument('--compact',action='store_true')
+            p.add_argument('--risk',choices=RISK)
+            p.add_argument('--reviewer',type=str.lower,choices=ALIASES)
+            p.add_argument('--review-result',choices=('pass','fail'))
+            p.add_argument('--verification',choices=VERIFY)
+            for field in ('competency','review-ref','resolves','preference'):
+                p.add_argument('--'+field,type=bounded)
+            for field in ('exception-case','avoided','independent'):
+                p.add_argument('--'+field,type=int,choices=(0,1))
+            p.add_argument('--skill',action='append',type=bounded)
             p.add_argument('--focus',choices=sorted(FOCUSED_CASES))
             p.add_argument('--diagnosis',choices=DIAGNOSES)
             p.add_argument('--trigger',required=True,choices=TRIGGERS)
@@ -1845,11 +2632,18 @@ def main():
             output=refresh(db,project,root)
         elif args.command in ('configure','register-main','record','checkpoint','sweep','decide','import','contribute','automation') or getattr(args,'save',False):
             refreshed=refresh(db,project,root)
+            if args.command=='checkpoint' and not output.get('replayed') and args.trigger in ('task','goal','milestone','release') and args.scope!='personal':
+                due=refreshed.get('practicalDue',[])
+                if args.role in due or (due and args.trigger!='task'):
+                    output['practicalDue']=TITLES[args.role if args.role in due else due[0]]
             if args.command in ('checkpoint','sweep') and refreshed.get('academyDue'):
                 output['academyDue']=refreshed['academyDue']
-        elif args.command=='academy' and args.answers:
+        elif ((args.command=='academy' and (args.answers or args.abandon or args.reserve))
+              or (args.command=='practical' and args.submit)
+              or (args.command=='library' and (args.operation in ('on','off') or output.get('saved')))):
             refresh(db,project,root)
         if args.command=='checkpoint' and args.compact:
+            practical=output.get('practicalDue')
             review=output.get('development') or {}
             output=dict(recorded=output['recorded'],replayed=output['replayed'],
                         alerts=[item['kind'] for item in output['alerts']],
@@ -1857,6 +2651,8 @@ def main():
                         repeat=review.get('repeated',False),sweeps=output['sweeps'],
                         queued=len(output.get('academyDue',[])),
                         pending=sum(len(items) for items in output.get('attention',{}).values()))
+            if practical:
+                output['practicalDue']=practical
             if review.get('retrospective'):
                 output['retrospective']=review['retrospective']
         print(encode(output))

@@ -130,6 +130,14 @@ Thoth checks the published update, refreshes its sibling skills, reviews and app
 User-level skill refresh affects the entrypoints available to your other projects; their managed installations remain unchanged. Use `$thoth check for updates` for a read-only preview. The supported Codex skill spelling uses `$`; `#thoth update` is plain-language text, not a native command registration. See the [update procedure](skills/thoth-sync/references/update-workflow.md#complete-update-request) for scope and verification limits.
 
 
+## Specialist Mastery
+
+Open `.thoth/local/mastery.html` in your project after a writable Sage checkpoint. The private dashboard works offline. Switch between **Overview**, **Specialists**, **Library**, **Academy** and **Costs**. Check who needs a second opinion, which tools helped and whether a lesson held up when the assignment changed. A missing measurement stays visible.
+
+Before substantive work, Sage gives each participating specialist a short brief with a role-specific toolkit and relevant experience. A high-risk assignment calls for independent review. A setback can prompt a practical trial. Earning Master takes a passing trial and three independently reviewed assignments, including an exception and a change in conditions.
+
+The **Library of Thoth** separates shared practices, project knowledge and personal preferences. You decide which preferences may follow you across projects using your local journal. Private note text stays out of the dashboard. The [Sage Guide](skills/thoth-sage/GUIDE.md#specialist-mastery) covers approvals, review evidence, exercises and controls. Existing projects receive the workflow through a reviewed `$thoth update` with Sage selected.
+
 ## Continuous Professional Development
 
 Even a one-afternoon project can teach the Order something. Sage reviews each recorded task locally, follows corrections into the next assignment and summarizes the team's work at milestones and goal completion. Early coaching begins with the first observation. Formal comparisons still require ten comparable outcomes.

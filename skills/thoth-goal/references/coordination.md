@@ -35,6 +35,8 @@ Vizier gives each selected specialist one relevant improvement target with the a
 6. Use the individual plan and portfolio when Sage is selected to pick one relevant example. Return its lesson ID, evidence of use or a justified exception, and observed judgment, adaptability and handoff results. For direct work only, use model auto when the owner enabled local metadata and permits it. Keep delegated model attribution separate. Unknown is valid.
 7. Check peer practice suggestions against project scope. After a verified correction, classify the topic locally for relevant roles. At authorized reviews automatically process due Academy pairs as described in the selected thoth-sage/GUIDE.md, starting with the affected role. Never count exercises as task outcomes or recursively coach a coaching run.
 
+When Sage is enabled and authorized, use Specialist Mastery in the selected `thoth-sage/GUIDE.md` before substantive work. Get one bounded brief per participating role and task, check cited decisions and request the indicated review if authorized. Return observed skill outcomes, risk, verification and applicable competency evidence at the same task checkpoint. Preserve missing reviews. Process one eligible practicalDue sample within the current session budget. Ask before recording any Library preference. Never send a private brief to a separate service.
+
 ## Automatic Sage Checkpoints
 
 Apply this procedure to ordinary project tasks, including direct role requests. Vizier coordinates one writer for the team. A delegated specialist returns evidence to that writer. Skip help, casual chat and the act of recording a checkpoint. Never create another checkpoint just because Sage ran.

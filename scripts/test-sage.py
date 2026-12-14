@@ -274,6 +274,203 @@ class Sage(unittest.TestCase):
         self.call('academy --next','main',False)
 
 
+    def test_library_permissions(self):
+        put='library put --scope personal --key style --role builder --task map'
+        note={'text':'Prefer a small example with a matching control.'}
+        brief='brief --role developer --task map'
+        preview=self.call(put,data=note)
+        self.assertFalse(preview['saved'])
+        self.assertFalse(self.call(brief)['personal'])
+        commit=put+' --approve '+preview['digest']
+        self.call(commit,data={'text':'Replacement.'},ok=False)
+        self.call(commit,project='other',data=note,ok=False)
+        self.call(commit.replace('personal','project'),data=note,ok=False)
+        self.assertTrue(self.call(commit,data=note)['saved'])
+        self.call(commit,data=note,ok=False)
+        self.assertFalse(self.call(brief.replace('developer','qa'))['personal'])
+        self.assertFalse(self.call(brief.replace('map','form'))['personal'])
+        self.assertEqual(self.call(brief,'other')['personal'][0]['text'],note['text'])
+        self.call('configure isolated','other')
+        self.assertFalse(self.call(brief,'other')['personal'])
+        self.call('library history --scope personal --key style','other',ok=False)
+        self.call(put,'other',data=note,ok=False)
+        self.call('library off')
+        self.assertEqual(self.call(brief),{'enabled':False})
+        self.call(put,data=note,ok=False)
+        self.assertEqual(self.call('library on')['counts']['personal'],1)
+        revoke='library revoke --scope personal --key style'
+        stale=self.call(revoke)['digest']
+        change=put.replace('map','form')
+        self.call(change+' --approve '+self.call(change,data=note)['digest'],data=note)
+        self.assertFalse(self.call(brief)['personal'])
+        self.call(revoke+' --approve '+stale,ok=False)
+        self.call(revoke+' --approve '+self.call(revoke)['digest'])
+        self.assertFalse(self.call(brief.replace('map','form'))['personal'])
+        history=self.call('library history --scope personal --key style')
+        self.assertEqual([h['revoked'] for h in history['history']],[True,False,False])
+        self.assertNotIn(note['text'],json.dumps(history))
+
+    def test_library_bounds(self):
+        put='library put --scope project --key ui'
+        brief='brief --role designer --task map'
+        for invalid in [{'text':' '},{'text':'a\nb'},{'text':'x'*241},{'text':['x']},
+                        {'text':'x','scope':'personal'},{'text':'x'*5000}]:
+            self.call(put,data=invalid,ok=False)
+        self.call('configure isolated')
+        data={'text':'Example under local project policy.'}
+        self.call(put+' --approve '+self.call(put,data=data)['digest'],data=data)
+        self.assertFalse(self.call(brief,'other')['project'])
+        self.call(CANDIDATE+' --id a')
+        self.call(CHECKPOINT+' --trigger correction --id b --focus missing-test')
+        self.call(CHECKPOINT+' --trigger task --id c --correct 1')
+        self.call(CHECKPOINT+' --trigger milestone --id d')
+        result=self.call(brief)
+        self.assertEqual(len(result['answers']),5)
+        self.assertEqual(result['project'][0]['text'],data['text'])
+        self.assertEqual(result['lessons'][0]['event'],'a')
+        self.assertEqual(result['setbacks'][0]['event'],'b')
+        self.assertEqual(result['retrospective'][0]['event'],'d')
+        self.assertEqual(result,self.call(brief))
+        self.call(CHECKPOINT+' --trigger approval --id e --lesson private-key --stage retired')
+        self.assertFalse(self.call(brief)['lessons'])
+        huge={'text':'\U0001f600'*240}
+        self.call(put+' --approve '+self.call(put,data=huge)['digest'],data=huge)
+        result=self.call(brief)
+        self.assertTrue(result['limited'])
+        self.assertLess(len(json.dumps(result,separators=(',',':')).encode('utf-8')),2500)
+        self.assertNotIn(data['text'],json.dumps(result))
+
+
+    def test_offline_work_samples(self):
+        import io
+        import runpy
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        api=runpy.run_path(str(SCRIPT))
+        db=sqlite3.connect(':memory:')
+        self.addCleanup(db.close)
+        api['practical_init'](db)
+        expected={
+            'chief':[['check','notes'],['notes'],['ship']],
+            'architect':[dict(limit=80,enabled=False),dict(enabled=True),dict(limit=0,enabled=True)],
+            'designer':[dict(columns=2,rows=3),dict(columns=1,rows=5),dict(columns=3,rows=2)],
+            'developer':[[80,81,81],[],[81,81,82]],
+            'documentation':[['[Guide](#usage)','`publish`'],['`publish`'],['[Guide](#usage)','`release`']],
+            'gatekeeper':[[],['test'],['rollback']],
+            'qa':[[[79,True],[80,False],[81,False]],[[79,True],[80,True],[81,False]],[[81,True],[82,False],[83,False]]],
+            'researcher':[['errata',30],['manual',20],['manual',25]],
+            'scribe':[['new'],[],['api']],
+            'security':[[dict(label='draft')],[],[dict(label='final')]],
+            'sage':[[1,2],[0,0],[0,1]],
+        }
+        for role in api['ROLES']:
+            self.assertEqual([api['_work_sample'](role,80,i)[2] for i in range(3)],expected[role])
+            args=SimpleNamespace(role=role,submit=False,ticket=None)
+            def submit(payload):
+                with patch.object(sys,'stdin',io.TextIOWrapper(io.BytesIO(payload))):
+                    return api['practical_action'](db,'sample',args)
+            for bad in [None,'normal','exception','changed']:
+                args.submit,args.ticket=False,None
+                task=api['practical_action'](db,'sample',args)
+                self.assertEqual(task['role'],api['TITLES'][role])
+                self.assertEqual(set(task['cases']),{'normal','exception','changed'})
+                args.submit,args.ticket=True,task['ticket']
+                n=64+int(api['digest'](['sample',role,0 if bad is None else ['normal','exception','changed'].index(bad)+1])[:4],16)%100
+                output={key:api['_work_sample'](role,n,i)[2] for i,key in enumerate(task['cases'])}
+                if bad:
+                    output[bad]=None
+                with self.assertRaises(ValueError):
+                    submit(b'{"normal":1,"normal":2,"exception":2,"changed":3}')
+                payload=json.dumps(output).encode()
+                result=submit(payload)
+                self.assertEqual(result['passed'],bad is None)
+                self.assertEqual(result['checks'],{key:key!=bad for key in output})
+                with self.assertRaises(ValueError):
+                    submit(payload)
+        self.assertEqual(api['practical_counts'](db,'sample',api['ROLES']),dict(attempts=44,passed=11))
+        self.assertEqual(api['practical_counts'](db,'sample',['qa']),dict(attempts=4,passed=1))
+        self.assertEqual(api['practical_counts'](db,'other',['qa']),dict(attempts=0,passed=0))
+
+    def test_practical_progression(self):
+        import runpy
+        api=runpy.run_path(str(SCRIPT))
+        db=sqlite3.connect(':memory:')
+        self.addCleanup(db.close)
+        api['practical_init'](db)
+        def sample(n):
+            db.execute('INSERT INTO practical_results VALUES(?,?,?,?,?)',('p','qa',str(db.total_changes),'now',n))
+        def states(*rows):
+            return api['competencies'](db,'p','qa',rows)
+        def level(*rows):
+            return states(*rows)[0]['level']
+        def task(i,**fields):
+            return dict(dict(role='qa',task='testing',competency='boundary-regression',trigger='task',scope='project',
+                correct=1,reviewer='designer',review_result='pass',independent=1,id='t'+str(i),
+                evidence='e'+str(i),review_ref='r'+str(i)),**fields)
+        a,b,c=task(1),task(2,exception_case=1),task(3,adaptability=1)
+        self.assertEqual(level(),'Unverified')
+        sample(2)
+        self.assertEqual(level(),'Apprentice')
+        self.assertEqual(level(a,b,c),'Specialist')
+        sample(3)
+        self.assertEqual(level(),'Practitioner')
+        for patch in [dict(scope='personal'),dict(trigger='approval'),dict(role='designer'),dict(competency='other'),
+                      dict(independent=0),dict(reviewer='qa'),dict(review_ref=None),dict(correct=None)]:
+            self.assertEqual(level(dict(a,**patch)),'Practitioner')
+        for patch in [dict(review_ref='r1'),dict(evidence='e2'),dict(id='t1'),dict(adaptability=None)]:
+            self.assertEqual(level(a,b,dict(c,**patch)),'Specialist')
+        self.assertEqual(level(a,dict(b,adaptability=1),task(3)),'Specialist')
+        self.assertEqual(level(a,b,c),'Master')
+        self.assertEqual(level(a,b,dict(c,risk='security')),'Specialist')
+        self.assertEqual(level(a,b,dict(c,risk='security',reviewer='security')),'Master')
+        self.assertEqual(states(a,b,c)[0]['evidence'],3)
+        self.assertEqual(states(dict(a,competency='other'))[1]['level'],'Specialist')
+        failure=task(4,review_result='fail')
+        self.assertEqual(level(a,b,c,failure,a,b,c),'Under Review')
+        self.assertEqual(level(a,b,c,failure,task(5),task(6,exception_case=1),task(7,adaptability=1)),'Master')
+        sample(2)
+        self.assertEqual(level(a,b,c),'Under Review')
+
+    def test_brief_catalog(self):
+        tools=set()
+        topics=set()
+        for role in 'vizier architect designer builder archivist gatekeeper inquisitor researcher scribe watchman sage'.split():
+            result=self.call('brief --role '+role+' --task testing --risk high')
+            self.assertLessEqual(len(json.dumps(result,separators=(',',':')).encode()),2450)
+            self.assertTrue(result['review']['independent'])
+            self.assertNotEqual(role,result['review']['name'].lower())
+            tools.add(result['answers']['tools'])
+            topics.add(result['competency'])
+        self.assertEqual((len(tools),len(topics)),(11,11))
+        self.assertIsNone(self.call('brief --role designer --task typo')['review'])
+        self.assertIsNone(self.call('brief --role builder --task testing --risk low')['review'])
+        self.assertEqual(self.call('brief --role builder --task testing --risk release')['review']['name'],'Gatekeeper')
+        for i in range(2):
+            check=self.call(CHECKPOINT+' --trigger correction --preference example --compact --id p'+str(i))
+            self.assertEqual('preference-candidate' in check['alerts'],bool(i))
+        self.assertEqual(self.call('library status')['counts']['personal'],0)
+
+    def test_mastery(self):
+        cmd=CHECKPOINT+' --trigger task --risk security --id issue --skill browser@1=helped,40 --first-pass 0 --tokens 50'
+        for extra in [' --competency UI',' --skill browser@1=neutral',' --skill x=neutral,11',' --reviewer builder',' --avoided 1']:
+            self.call(cmd+extra,ok=False)
+        self.call(cmd+' --verification visual --correct 0')
+        get='mastery --role designer --task map'
+        report=self.call(get)
+        self.assertEqual(report['openReviews'][0]['plan']['role'],'security')
+        self.assertEqual(report['metrics']['evidence'],{'visual':1})
+        self.assertEqual(report['skills'][0]['tokens'],40)
+        fix=CHECKPOINT+' --trigger task --id fix --resolves issue --review-ref peer --independent 1 --review-result pass --correct 1 --skill browser@2=unknown --reviewer '
+        for role in ['designer','builder']:
+            self.call(fix+role,ok=False)
+        self.call(fix+'watchman')
+        report=self.call(get)
+        self.assertEqual(report['openReviews'],[])
+        self.assertEqual(len(report['skills']),2)
+        self.assertEqual(report['skills'][1]['checked'],0)
+        self.assertEqual(report['metrics']['firstChecked'],1)
+        self.assertEqual(report['metrics']['tokenSamples'],1)
+
     def test_main_profiles(self):
         root=self.root/'main'
         local=root/'.thoth/local'
@@ -286,6 +483,25 @@ class Sage(unittest.TestCase):
             charter.write_text('Follow project policy.')
         self.call('register-main','main')
         self.assertEqual(self.call('refresh-status','main')['performanceProfiles'],11)
+        page=local/'mastery.html'
+        put='library put --scope project --key note'
+        note={'text':'Private project secret'}
+        self.call(put+' --approve '+self.call(put,'main',data=note)['digest'],'main',data=note)
+        command=CHECKPOINT+' --trigger task --id snap --skill probe@1=neutral --first-pass 0 --compact'
+        self.assertEqual(self.call(command,'main')['practicalDue'],'Designer')
+        self.assertNotIn('practicalDue',self.call(command,'main'))
+        ticket=self.call('practical --role designer','main')['ticket']
+        self.call('practical --role designer --submit --ticket '+ticket,'main',data=dict(normal=[],exception=[],changed=[]))
+        self.assertFalse(self.call('refresh-status','main')['practicalDue'])
+        body=page.read_text(encoding='utf8')
+        self.assertIn('probe@1',body)
+        self.assertNotIn(note['text'],body)
+        self.assertNotIn('local-evidence',body)
+        self.assertNotIn('<script',body)
+        page.write_bytes(b'user edited')
+        self.assertEqual(self.call('refresh-status','main')['status'],'skipped')
+        self.assertEqual(page.read_bytes(),b'user edited')
+        page.unlink()
         agents=local/'agents'
         self.assertEqual(sorted(p.name for p in agents.iterdir()),sorted(roles))
         for role in roles:
@@ -334,6 +550,8 @@ class Sage(unittest.TestCase):
         report=local/'agents/qa/PERFORMANCE.md'
         self.assertTrue(report.is_file())
         self.assertFalse(git('ls-files','--others','--exclude-standard','--','.thoth/local'))
+        git('add','-f','--','.thoth/local/mastery.html')
+        self.assertEqual(self.call('refresh-status','main')['status'],'skipped')
         git('add','-f','--',str(report.relative_to(root)))
         before=report.read_bytes()
         self.call(self.record.replace('designer','qa')+' --id blocked','main')
