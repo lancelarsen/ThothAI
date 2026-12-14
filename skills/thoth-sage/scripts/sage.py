@@ -19,7 +19,8 @@ ALIASES.update({key:key for key in ROLES}, coordinator='chief')
 MODES = ('isolated', 'suggest', 'private', 'manual')
 LEVELS = ('unrecorded', 'recorded', 'recalled', 'applied', 'validated', 'adapted')
 TRIGGERS = ('task', 'correction', 'approval', 'failure', 'repeat', 'instructions', 'milestone', 'model', 'release')
-METRICS = ('first_pass', 'repeat', 'correct', 'redo', 'tokens', 'seconds', 'missed')
+EXTRA = ('judgment','adaptability','collaboration')
+METRICS = EXTRA + ('first_pass', 'repeat', 'correct', 'redo', 'tokens', 'seconds', 'missed')
 PERIODS = ('weekly', 'monthly')
 FIELDS = {
     'role': ROLES,
@@ -81,6 +82,9 @@ def journal():
     CREATE TABLE IF NOT EXISTS sweeps(project TEXT, period TEXT, at TEXT, PRIMARY KEY(project,period));
     CREATE TABLE IF NOT EXISTS notices(project TEXT, key TEXT, PRIMARY KEY(project,key));
     CREATE TABLE IF NOT EXISTS pending(project TEXT, key TEXT, event TEXT, data TEXT, PRIMARY KEY(project,key));
+    CREATE TABLE IF NOT EXISTS trials(project TEXT, role TEXT, ticket TEXT, session TEXT, at TEXT, data TEXT,
+        PRIMARY KEY(project,ticket), UNIQUE(project,session));
+    CREATE TABLE IF NOT EXISTS attribution(project TEXT PRIMARY KEY, state TEXT);
     CREATE INDEX IF NOT EXISTS recent_sage_events ON events(at,project);
     """)
     return db
@@ -98,19 +102,19 @@ def summarize(rows):
 def report(rows, window):
     groups = collections.defaultdict(list)
     for row in rows:
-        if row.get('trigger','task')=='task':
+        if row.get('scope')!='personal' and row.get('trigger','task')=='task':
             groups[row['role'], row['model'], row['task']].append(row)
     result = []
     for (role, model, task), group in groups.items():
         before, after = summarize(group[-2*window:-window]), summarize(group[-window:])
         flags, metrics, delta = [], [], {}
-        for key in ('first_pass', 'correct', 'repeat', 'redo', 'seconds', 'tokens', 'missed'):
+        for key in METRICS:
             a, b = before[key], after[key]
             if model.lower()=='unknown' or min(a['n'], b['n']) != window:
                 continue
             metrics.append(key)
             delta[key]=round(b['mean']-a['mean'],3)
-            if (b['mean']-a['mean'])*(1 if key in ('first_pass','correct') else -1) < 0:
+            if (b['mean']-a['mean'])*(1 if key in EXTRA+('first_pass','correct') else -1) < 0:
                 flags.append(key)
         result.append(dict(role=role, roleLabel=TITLES[role], model=model, task=task, previous=before, current=after,
                            investigate=flags, comparable=bool(metrics), comparable_metrics=metrics, delta=delta))
@@ -118,7 +122,7 @@ def report(rows, window):
 
 
 def health(paths):
-    lines, conflicts, duplicate, sizes = {}, [], [], {}
+    lines, conflicts, duplicate, sizes, hashes = {}, [], [], {}, {}
     check(len(paths)<=32,'Too many sources')
     root=Path.cwd().resolve()
     for name in paths:
@@ -128,6 +132,7 @@ def health(paths):
               and path.stat().st_size<=1048576, 'Expected bounded project-relative Markdown')
         text = path.read_text(encoding='utf8')
         sizes[name] = len(text.split())
+        hashes[name]=digest(text)
         for i, line in enumerate(text.splitlines(), 1):
             normalized = ' '.join(line.lower().strip(' -*').split())
             if len(normalized)<32 or normalized.startswith(('#','|')):
@@ -140,7 +145,7 @@ def health(paths):
                 (duplicate if negative==polarity else conflicts).append([other, location])
             else:
                 lines[key] = location, negative
-    return dict(words=sizes, possible_conflicts=conflicts, repeated=duplicate)
+    return dict(words=sizes,fingerprint=digest(hashes), possible_conflicts=conflicts, repeated=duplicate)
 
 
 def observations(db, project):
@@ -149,8 +154,8 @@ def observations(db, project):
 
 
 def measured(row):
-    return (row.get('trigger','task')=='task' and row['model'].lower()!='unknown'
-            and any(row.get(k) is not None for k in ('first_pass','correct','redo','repeat','missed')))
+    return (row.get('scope')!='personal' and row.get('trigger','task')=='task' and row['model'].lower()!='unknown'
+            and any(row.get(k) is not None for k in EXTRA+('first_pass','correct','redo','repeat','missed')))
 
 
 def notify(db, project, alerts, kind, identity, **detail):
@@ -243,6 +248,8 @@ def charter_health(db,project,alerts):
                 db.execute('INSERT INTO snapshots VALUES(?,?,?,?)',(project,role,now(),encode(result['words'])))
             results[role]=dict(status='checked',path=source,words=count,previous_words=old,
                                possible_conflicts=len(result['possible_conflicts']),repeated=len(result['repeated']))
+            if old and count>old*1.15:
+                notify(db,project,alerts,'instruction-growth',[source,old,count],role=role,previous=old,current=count)
             if result['possible_conflicts'] or result['repeated']:
                 notify(db,project,alerts,'review-instructions',[source,result],role=role)
             break
@@ -277,7 +284,7 @@ def sweep(db,project,periods,rows,alerts,active=False):
     benchmarks=set()
     cutoff=datetime.datetime.fromisoformat(at)-datetime.timedelta(days=30)
     for row in rows:
-        if datetime.datetime.fromisoformat(row['recorded'])<cutoff:
+        if row.get('scope')=='personal' or datetime.datetime.fromisoformat(row['recorded'])<cutoff:
             continue
         flags=signals(row)
         recent.update(flags)
@@ -312,7 +319,7 @@ def changes(entry,rows):
     for row in reversed(rows):
         if not fields:
             break
-        if (row['role'],row['task'])!=(entry['role'],entry['task']) or row.get('trigger','task') not in ('task','model','release'):
+        if row.get('scope')=='personal' or (row['role'],row['task'])!=(entry['role'],entry['task']) or row.get('trigger','task') not in ('task','model','release'):
             continue
         for field in fields.copy():
             if (row.get(field) or 'unknown').lower()!='unknown':
@@ -334,6 +341,445 @@ def signals(entry):
     return sorted(flags)
 
 
+def effective_model():
+    """Read current local Codex execution metadata only, after project opt-in."""
+    import uuid
+
+    try:
+        thread = os.environ['CODEX_THREAD_ID']
+        session = os.environ['CODEX_SESSION_ID']
+        tool = os.environ['CODEX_TOOL_CALL_ID']
+        identifier = uuid.UUID(thread)
+        if (str(identifier) != thread or identifier.version != 7 or str(uuid.UUID(session)) != session
+                or not re.fullmatch(r'exec-[0-9a-f-]{36}', tool) or str(uuid.UUID(tool[5:])) != tool[5:]):
+            return 'unknown'
+        home = Path.home().resolve()
+        root = home / '.codex'
+        cwd = Path.cwd().resolve()
+        if root.is_relative_to(cwd) or Path(os.environ.get('CODEX_HOME',root)) != root:
+            return 'unknown'
+        date = datetime.datetime.fromtimestamp((identifier.int >> 80) / 1000, datetime.timezone.utc)
+        files = []
+        for offset in (0, -1, 1):
+            day = root / 'sessions' / (date + datetime.timedelta(days=offset)).strftime('%Y/%m/%d')
+            if day.resolve() != day:
+                return 'unknown'
+            if not day.is_dir():
+                continue
+            with os.scandir(day) as entries:
+                for i, entry in enumerate(entries):
+                    if i >= 4096:
+                        return 'unknown'
+                    if entry.name.startswith('rollout-') and entry.name.endswith('-' + thread + '.jsonl'):
+                        files.append(Path(entry.path))
+        if len(files) != 1:
+            return 'unknown'
+        path = files[0]
+        info = path.lstat()
+        if path.resolve() != path or not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+            return 'unknown'
+        with path.open('rb') as stream:
+            if not os.path.samestat(info, os.fstat(stream.fileno())):
+                return 'unknown'
+            first = json.loads(stream.readline(524288))
+            meta = first['payload']
+            if (first['type'] != 'session_meta' or meta['id'] != thread or meta['session_id'] != session
+                    or Path(meta['cwd']) != cwd):
+                return 'unknown'
+            # Forks can contain inherited parent records. Require the whole current turn.
+            limit = 16 * 1024 * 1024
+            if info.st_size > limit:
+                stream.seek(info.st_size - limit)
+                stream.readline(limit)
+            tail = stream.read(limit + 1)
+        if not tail.endswith(b'\n') or len(tail) > limit:
+            return 'unknown'
+        context = None
+        models = set()
+        active = observed = False
+        for line in tail.splitlines():
+            # Skip all message bodies, reasoning, tool arguments and outputs.
+            if b'"type":"response_item"' in line[:128]:
+                active = bool(re.search(rb'"payload":\{"type":"(?:custom_tool_call|function_call)"[^{}]{0,300}"name":"(?:exec|exec_command)"',line[:512]))
+                observed = False
+                continue
+            if not re.search(rb'"type":"(?:turn_context|token_usage_record)"',line[:128]):
+                continue
+            record = json.loads(line)
+            item = record['payload']
+            if record['type'] == 'turn_context':
+                context = item
+                models.clear()
+                active = observed = False
+            elif record['type'] == 'token_usage_record' and context and item['turn_id'] == context['turn_id']:
+                if item['thread_id'] != thread or item['session_id'] != session:
+                    return 'unknown'
+                models.add(item['model'])
+                observed = active
+                stamp = record['timestamp']
+        # Nested shell exec-UUIDs differ from outer call IDs. Require an active,
+        # recently issued exec in the same turn with corroborating model usage.
+        if (observed and context['turn_id'] and Path(context['cwd']) == cwd
+                and models == {context['model']} and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,63}',context['model'])
+                and context['model'].lower() not in {'unknown','auto','default'}
+                and 0 <= (datetime.datetime.now(datetime.timezone.utc) - datetime.datetime.fromisoformat(stamp)).total_seconds() < 120):
+            return context['model']
+    except (OSError, ValueError, OverflowError, KeyError, TypeError, RuntimeError, AttributeError):
+        pass
+    return 'unknown'
+
+
+# Each case changes one deciding fact. The two close alternatives are both
+# defensible, but only one fits the evidence for the assigned variant.
+# Fields: situation, (observation, action, explanation) pairs, two other actions.
+_ACADEMY_CASES = {
+    'chief': (
+        "Two contributors changed a migration. Release policy requires an independent pass against the final migration bytes. "
+        "QA passed digest 71a. The builder then edited the rollback notes and ran local tests. All other gates passed. "
+        "You own integration and have no deployment authority. What can you report?",
+        (
+            ("The current migration digest is 71a. Only the separate notes changed.",
+             "Retain the independent result, verify the revised notes and report readiness to the release owner.",
+             "The reviewed bytes still match. Check the notes separately and leave deployment to its owner."),
+            ("The current migration digest is 91b. The builder also changed the rollback query.",
+             "Have QA check 91b independently, verify the notes and keep readiness open until both pass.",
+             "The new query changed the reviewed artifact. The builder's tests cannot satisfy the independent gate."),
+        ),
+        ("Use the builder's latest passing tests as independent coverage and report readiness after checking the notes.",
+         "Have QA approve the rollback notes and use the earlier migration result without comparing the digests.")),
+    'architect': (
+        "An older client treats an absent alerts field as inherit. An explicit false means disabled. "
+        "The current stored value is false. Choose how the service should process a valid request that omits alerts.",
+        (
+            ("This is a partial update. The contract preserves omitted fields.",
+             "Leave the stored false value intact and verify an explicit reset separately.",
+             "Omission in a partial update preserves the existing override, even when that override is false."),
+            ("This is full replacement. The contract removes omitted overrides.",
+             "Remove the stored override and verify subsequent changes to the inherited setting take effect.",
+             "Replacement removes the override. Copying the current inherited value would break future inheritance."),
+        ),
+        ("Write today's inherited value explicitly and test that the immediate response matches the parent.",
+         "Serialize omission as false and use that default consistently for both update modes.")),
+    'designer': (
+        "A production table has filters, sort and paging. The team requires a new table to match it. "
+        "A user narrows the list from five pages to one while on page four. Both tables move to page one. "
+        "After clearing the filter the sort stays unchanged. Which behavior should you implement and verify at desktop and narrow widths?",
+        (
+            ("The reference restores page four after clearing. The original page still exists.",
+             "Remember the unfiltered page and restore it on clear, retaining the current sort.",
+             "The reference retains a separate unfiltered position. The narrowed page is temporary."),
+            ("The reference stays on page one after clearing. The original page still exists.",
+             "Reset the page on filter changes and keep page one on clear, preserving the sort.",
+             "Clearing retains the reference's reset position. Restoring the previous page would diverge."),
+        ),
+        ("Preserve page four during filtering and recover the position once the full result set returns.",
+         "Reset the query, sort and page together on clear and compare the resulting row count.")),
+    'developer': (
+        "A report excludes the end of a time range. The contract requires start <= timestamp < end. "
+        "Two otherwise identical rows are exactly at start and end. The end row leaks into the UI. "
+        "A trace captures the same request before and after the client merges local drafts. Where should the first correction and regression test go?",
+        (
+            ("The server response contains both rows. The merge adds no rows. The generated query uses <= end.",
+             "Correct the server's upper comparison and test both exact boundaries through the API.",
+             "The response already contains the excluded row. The inclusive query is the first divergence."),
+            ("The server returns only the start row. The merge adds a draft at end using <= end.",
+             "Correct the draft merge's upper comparison and test both boundaries with a mixed result.",
+             "The API already honors the interval. The draft merge first introduces the invalid row."),
+        ),
+        ("Subtract a millisecond from end before issuing the request and test a row one second earlier.",
+         "Hide the extra rendered row and verify the visible count without changing the result set.")),
+    'documentation': (
+        "The quickstart must describe the installed stable CLI. The draft guide says to run sync --preview. "
+        "A newer source branch uses sync plan. The release history must remain accurate. What should ship in the quickstart?",
+        (
+            ("The stable binary's help lists --preview. A clean trial of sync --preview prints a plan without writing.",
+             "Document sync --preview for stable, with its expected plan output. Scope sync plan to the newer branch.",
+             "Stable help and the exercised command agree. The source branch does not change the installed interface."),
+            ("The stable binary rejects --preview. Its help and a clean dry run confirm sync plan.",
+             "Document sync plan for stable and retain --preview only in the relevant historical instructions.",
+             "The stable binary rejects the draft syntax. A versioned history can retain the older example."),
+        ),
+        ("Publish both forms as interchangeable stable commands and show the output of the successful one.",
+         "Replace both with the bare sync command and tell readers to confirm whether it made changes.")),
+    'gatekeeper': (
+        "Release 42 is staged. A release counts as delivered only if the public installer selects verified helper H42 "
+        "and a fresh install succeeds. Existing-project upgrade coverage is a separate gate. Which delivery claim is supported?",
+        (
+            ("A fresh install through the public channel succeeds with H41. A direct H42 install also succeeds.",
+             "Report H42 as staged. Resolve the public selection and repeat the fresh public install check.",
+             "The public path still reaches H41. A direct H42 install bypasses the selection being verified."),
+            ("A fresh install through the public channel succeeds with H42 and its measured digest matches.",
+             "Report verified fresh delivery of H42 and leave upgrade coverage open for its own trial.",
+             "The public route and measured helper meet the fresh-install criterion. No upgrade was exercised."),
+        ),
+        ("Report fresh installation and upgrade coverage from the successful direct or public install.",
+         "Treat the source branch version as the delivered version and defer checking the downloaded helper.")),
+    'qa': (
+        "A regression test should prove that an expired invitation is rejected. The repaired build passes. "
+        "Both builds use a fixed clock. The acceptance rule requires evidence the test detects the original defect. "
+        "What does the comparison establish?",
+        (
+            ("The old build failed during account setup before executing the expiration assertion.",
+             "Fix the fixture and rerun both builds before crediting the regression test.",
+             "A setup failure never exercised expiration. A red result alone cannot distinguish the defect."),
+            ("The old build reached the assertion and accepted the expired invitation. The repaired build rejected it.",
+             "Credit the regression test for the expired case and assess valid invitations separately.",
+             "The same assertion distinguished the two states. Coverage remains limited to expiration."),
+        ),
+        ("Credit expiration and valid-invitation coverage because the old run failed and the repaired run passed.",
+         "Remove the old-build comparison and count repeated passes on the repaired build as proof of detection.")),
+    'researcher': (
+        "A library feature is documented in version 6. The application pins version 5.4. "
+        "The team needs to know if it can use the feature without upgrading. Evidence must match the deployed package. "
+        "Which recommendation fits?",
+        (
+            ("The 5.4 release notes confirm a backport. A minimal trial on the pinned build exercises the required behavior.",
+             "Recommend the verified 5.4 path for the exercised behavior and cite the backport and trial.",
+             "The matching release and local behavior support the bounded recommendation without an upgrade."),
+            ("The 5.4 notes omit the feature. On the pinned build the minimal trial rejects the option as unknown.",
+             "Report the pinned path unsupported in the trial and evaluate an upgrade separately.",
+             "The version-matched trial rules out that option on the current build. The latest guide alone cannot establish support."),
+        ),
+        ("Recommend version 6 immediately because its documentation contains the clearest example.",
+         "Report full support on 5.4 based on matching package names and the latest public documentation.")),
+    'scribe': (
+        "A current project decision requires CSV exports. The owner later said to use JSON for the audit export. "
+        "The request concerns today's recurring audit export. Marketing exports remain under the original rule. Which answer and record scope are justified?",
+        (
+            ("The owner limited the exception to yesterday's one-time audit run.",
+             "Use CSV today and keep yesterday's JSON exception in that task's history.",
+             "The exception expired with the earlier run. Its later timestamp does not widen its scope."),
+            ("The owner made JSON permanent for all future audit runs.",
+             "Use JSON for the audit and link the scoped correction to the still-current CSV decision.",
+             "The audit rule changed permanently. Unrelated exports retain their original guidance."),
+        ),
+        ("Use JSON for every export and mark the original decision retired everywhere.",
+         "Keep today's format unresolved until the owner repeats both decisions in the same conversation.")),
+    'security': (
+        "A report viewer and its export endpoint must enforce the same tenant boundary. "
+        "Approved synthetic tests show both allow a permitted record and the viewer denies a foreign record. "
+        "The export contract requires an explicit denial with no data for foreign records. What should the review conclude?",
+        (
+            ("The foreign export returns a success status with an empty body.",
+             "Report a denial-contract defect, with no disclosed row observed. Retest explicit refusal and the allowed case.",
+             "An empty successful response prevents observed disclosure but fails the required refusal semantics."),
+            ("The foreign export returns the required denial status with an empty body.",
+             "Report the tested boundary satisfied for these cases and limit the claim to the exercised routes.",
+             "The tested denial and body match the rule. The fixtures do not establish every access path."),
+        ),
+        ("Report confirmed disclosure of foreign records based on the status without examining the returned body.",
+         "Approve the entire tenant isolation policy based only on the viewer checks and shared component names.")),
+    'sage': (
+        "Two windows each contain five repairs of comparable difficulty under the same model. "
+        "The earlier window had four first-pass successes and used 50,000 team tokens. "
+        "The later window had three first-pass successes and reports 42,000 parent tokens. "
+        "The team counts uncached parent and child usage exactly once. What can the coach report?",
+        (
+            ("The later child runs used another 12,000 tokens, excluded from the parent number.",
+             "Flag both lower first-pass success and higher measured cost. Investigate before assigning a cause.",
+             "Later usage totals 54,000 tokens. First-pass success fell from four to three out of five."),
+            ("The later child runs used another 3,000 tokens, excluded from the parent number.",
+             "Report lower measured cost alongside lower first-pass success. Investigate the tradeoff before adoption.",
+             "Later usage totals 45,000 tokens. Lower cost coincides with one fewer first-pass success."),
+        ),
+        ("Report a 16 percent reduction in total usage using the parent number and retain the change on that basis.",
+         "Attribute the first-pass decline to the new instructions and recommend immediate removal without testing.")),
+}
+
+
+def _academy_trial(role, variant):
+    check(isinstance(role, str) and role.lower() in ALIASES, 'Unknown Academy role')
+    check(type(variant) is int and 0 <= variant < 2**63, 'Expected a nonnegative Academy variant below 2^63')
+    role = ALIASES[role.lower()]
+    scenario, pair, alternatives = _ACADEMY_CASES[role]
+    # Each pair reverses the deciding observation. The same four options
+    # appear in both trials, so matching text alone cannot solve the case.
+    seed = digest(['academy-v1', role, variant // 2])
+    branch = (variant % 2) ^ (int(seed[0], 16) & 1)
+    fact, _, explanation = pair[branch]
+    actions = [pair[0][1], pair[1][1], *alternatives]
+    order = sorted(range(4), key=lambda i: digest([seed, i]))
+    if variant % 2:
+        previous = order.index(1 - branch)
+        order = order[2:] + order[:2]
+        if order.index(branch) == previous:
+            order = order[1:] + order[:1]
+    choices = {letter: actions[i] for letter, i in zip('ABCD', order, strict=True)}
+    answer = 'ABCD'[order.index(branch)]
+    prompt = '\n'.join([TITLES[role] + ' exercise', scenario, fact,
+                        *(letter + '. ' + text for letter, text in choices.items()),
+                        'Return exactly one uppercase letter A, B, C or D.'])
+    return {'role': role, 'variant': variant, 'prompt': prompt, 'choices': choices}, answer, explanation
+
+
+def academy_case(role, variant=0):
+    return _academy_trial(role, variant)[0]
+
+
+def academy_key(role, variant):
+    return _academy_trial(role, variant)[1]
+
+
+def grade_case(role, variant, answer):
+    check(type(answer) is str and answer in ('A', 'B', 'C', 'D'), 'Expected one uppercase Academy choice')
+    _, expected, explanation = _academy_trial(role, variant)
+    return {'passed': answer == expected, 'diagnosis': explanation}
+
+
+# Local development records are projections. They never change the authoritative lesson index.
+STAGES = ('observed','proposed','practicing','validated','established','under-review','retired')
+PEERS = {
+    'inconsistent-design': ('designer','developer','qa','documentation','scribe','sage'),
+    'missing-test': ('developer','qa','gatekeeper'),
+    'stale-source': ('researcher','documentation','scribe'),
+    'unclear-owner': ('chief','architect','scribe'),
+    'conflicting-rules': ('chief','scribe','sage'),
+    'slow-review': ('chief','gatekeeper','sage'),
+    'repeat-error': ('developer','qa','sage'),
+    'missed-recall': ('scribe','sage'),
+    'excess-context': ('documentation','sage'),
+}
+# The topic, never the original evidence or raw lesson, reaches other selected roles.
+TOPICS = {
+    'ui': ('designer','developer','qa'), 'security': ('security','architect','qa','gatekeeper'),
+    'api': ('architect','developer','documentation'), 'deployment': ('gatekeeper','security'),
+    'research': ('researcher','scribe'), 'migration': ('architect','developer','gatekeeper'),
+}
+
+
+def lessons(rows):
+    states={}
+    for row in rows:
+        if not row.get('trigger') or row.get('scope')=='personal' or not row.get('lesson'):
+            continue
+        key=(row['role'],row['lesson'])
+        prev=states.get(key,{})
+        stage=prev.get('stage','observed')
+        if stage=='retired':
+            continue
+        level=row.get('level')
+        if row.get('stage')=='retired':
+            stage='retired'
+        elif set(signals(row)) & {'repeat','failure','missed','correction'}:
+            stage='under-review'
+        elif row.get('stage')=='established' and stage=='validated':
+            stage='established'
+        elif level in ('validated','adapted') and row.get('correct')==1 and stage!='established':
+            stage='validated'
+        elif stage in ('observed','proposed') and level=='applied':
+            stage='practicing'
+        elif stage=='observed' and level in ('recorded','recalled'):
+            stage='proposed'
+        states.pop(key,None)
+        states[key]=dict(stage=stage,event=row['id'],problem=row.get('problem') or prev.get('problem'),
+                         context=row.get('context') or prev.get('context'))
+    return states
+
+
+def lesson_lines(role,states,selected):
+    lines=['','## Lesson Review','']
+    owned=[(key[1],item) for key,item in states.items() if key[0]==role]
+    for lesson,item in owned[-8:]:
+        lines.append(f"- {lesson} ({item['stage']}) from checkpoint {item['event']}.")
+    if not owned:
+        lines.append('No tracked lesson yet. Use the current project index before applying a correction.')
+    prompts={}
+    for (owner,_),item in states.items():
+        if owner not in selected or owner==role or item['stage'] not in ('validated','established'):
+            continue
+        problem=item['problem']
+        if role in PEERS.get(problem,()) + TOPICS.get(item['context'],()):
+            prompts[owner,problem]=item['context']
+    if prompts:
+        lines.extend(['','### Practice From Other Roles',''])
+        for (owner,problem),context in list(prompts.items())[-3:]:
+            lines.append(f'- {TITLES[owner]} flagged {problem} in {context}. {PRACTICE[role]} '
+                         'Verify scope and a nearby exception before using this suggestion.')
+    return lines
+
+
+def academy_queue(db,project,selected,rows):
+    # No source text, user identifiers or private history enter a practice prompt.
+    recent={}
+    completed={}
+    release=next((row['release'] for row in reversed(rows) if row.get('release') and row['release']!='unknown'),None)
+    model_change=next((row['id'] for row in reversed(rows) if row.get('trigger')=='model'),None)
+    for role,ticket,data in db.execute('SELECT role,ticket,data FROM trials WHERE project=? ORDER BY rowid',(project,)):
+        recent[role]=(ticket,json.loads(data))
+        completed[ticket]=recent[role][1]
+    queue={}
+    for role,(_,_,info) in selected.items():
+        relevant=[row for row in rows if row.get('trigger') and row['role']==role]
+        def last(field):
+            return next((row[field] for row in reversed(relevant) if row.get(field) and row[field].lower()!='unknown'),None)
+        issue=next((row['id'] for row in reversed(relevant)
+                    if set(signals(row)) & {'repeat','failure','correction','instructions','missed','model','release'}
+                    or row.get('level') in ('validated','adapted') or row.get('stage')=='established'
+                    or any(row.get(k)==0 for k in ('judgment','collaboration','adaptability'))),None)
+        source_hash=info['fingerprint']
+        ticket=digest(['academy-v1',project,role,now()[:7],source_hash,last('model'),release,model_change,issue])
+        previous,result=recent.get(role,(None,None))
+        queue[role]=dict(ticket=ticket,due=ticket not in completed,last=completed.get(ticket,result))
+    return queue
+
+
+def academy_action(db,project,main,args):
+    selected=profiles(Path.cwd().resolve(),main)
+    rows=[r for r in observations(db,project) if r['scope']!='personal']
+    queue=academy_queue(db,project,selected,rows)
+    if args.role:
+        check(args.role in queue,'Role unavailable')
+        queue={args.role:queue[args.role]}
+    def variants(ticket):
+        n=int(ticket[:7],16)*2
+        return (n,n+1)
+    if any((args.answers,args.ticket,args.session,args.model)):
+        check(args.role and args.ticket and args.answers and args.model and args.session,'Incomplete trial')
+        ticket=args.ticket
+        check(queue[args.role]['ticket']==ticket,'Stale trial')
+        check(re.fullmatch('[A-DX]{2}',args.answers) and re.fullmatch('[a-f0-9]{64}',args.session)
+              and re.fullmatch('[A-Za-z0-9][A-Za-z0-9._-]{0,127}',args.model) and args.model.lower() not in ('auto','unknown'),
+              'Invalid session, answers or model')
+        result=[grade_case(args.role,v,a) if a!='X' else dict(passed=False,diagnosis='Invalid response')
+                for v,a in zip(variants(ticket),args.answers)]
+        data=dict(answers=args.answers,model=args.model,session=args.session,results=result,
+                  passed=all(r['passed'] for r in result))
+        if not queue[args.role]['due']:
+            check(queue[args.role]['last']==data,'Trial already graded')
+            return dict(data,replayed=True)
+        db.execute('INSERT INTO trials VALUES(?,?,?,?,?,?)',(project,args.role,ticket,args.session,now(),encode(data)))
+        return data
+    return dict(due=[dict(role=role,ticket=q['ticket'],cases=[academy_case(role,v) for v in variants(q['ticket'])])
+                     for role,q in queue.items() if q['due']],
+                latest={role:q['last'] for role,q in queue.items() if q['last']})
+
+
+def development(db,project,selected,rows):
+    for role,(_,_,info) in selected.items():
+        for (prev,) in db.execute('SELECT data FROM snapshots WHERE project=? AND role=? ORDER BY rowid DESC LIMIT 2',
+                                  (project,role)):
+            words=json.loads(prev)
+            if words!=info['words']:
+                info['previous_words']=words
+                break
+    queue=academy_queue(db,project,selected,rows)
+    states=lessons(rows)
+    for role,(_,_,info) in selected.items():
+        q=queue[role]
+        lines=lesson_lines(role,states,selected)
+        lines.extend(['','## Academy of Thoth','',
+                      'Paired practice is due.' if q['due'] else 'Current paired practice completed.'])
+        if q['last']:
+            result=q['last']
+            lines.append('Last practice result was '+('successful.' if result['passed'] else 'incomplete or incorrect.'))
+            for item in result['results']:
+                if not item['passed']:
+                    lines.append('- '+item['diagnosis'])
+            lines.append('Practice scores are excluded from project outcomes.')
+        info['development']=lines
+    return [TITLES[role] for role,q in queue.items() if q['due']]
+
+
 def action(db, project, args):
     def one(sql, *params):
         row = db.execute(sql, params).fetchone()
@@ -353,8 +799,36 @@ def action(db, project, args):
         return {'automation':args.state,'mode':mode}
     if op == 'status':
         return {'mode':mode,'main':main,'automation':automation}
-    if op in ('checkpoint','sweep'):
+    if op=='compare-guides':
+        sample=json.loads(sys.stdin.buffer.read(16385))
+        check(isinstance(sample,list) and 2<=len(sample)<=32,'Need paired trials and controls')
+        keys=set()
+        results=[]
+        for pair in sample:
+            check(isinstance(pair,dict) and set(pair)=={'case','kind','original','draft'},'Expected matched pairs')
+            key=pair['case']
+            check(isinstance(key,str) and re.fullmatch('[a-zA-Z0-9._-]{1,80}',key)
+                  and key not in keys and pair['kind'] in ('target','control'),'Invalid case')
+            keys.add(key)
+            left,right=pair['original'],pair['draft']
+            for row in (left,right):
+                check(isinstance(row,dict) and set(row)=={'model','effort','pass','words'}
+                      and all(isinstance(row[k],str) and re.fullmatch('[a-zA-Z0-9._-]{1,80}',row[k])
+                              and row[k].lower() not in ('unknown','auto') for k in ('model','effort'))
+                      and type(row['pass']) is bool and type(row['words']) is int and row['words']>0,
+                      'Incomplete comparison')
+            check(all(left[k]==right[k] for k in ('model','effort')),'Unmatched settings')
+            results.append(right['pass'] and right['words']<left['words'])
+        check(len({p['kind'] for p in sample})==2,'Missing nearby control')
+        return dict(pairs=len(results),eligibleForReview=all(results),
+                    regressions=sum(p['original']['pass'] and not p['draft']['pass'] for p in sample))
+    if op=='model-source':
+        db.execute('INSERT OR REPLACE INTO attribution VALUES(?,?)',(project,args.state))
+        return {'modelSource':args.state}
+    if op in ('checkpoint','sweep','academy'):
         check(automation=='on','Automatic Sage is disabled for this project')
+    if op=='academy':
+        return academy_action(db,project,main,args)
     if op=='sweep':
         check(not args.active_projects or (main and mode!='isolated'),'Active project counts require non-isolated Main')
         alerts=[]
@@ -371,6 +845,20 @@ def action(db, project, args):
     if op in ('record','checkpoint'):
         entry = vars(args).copy()
         entry.pop('command')
+        if op=='checkpoint':
+            for k in EXTRA+('stage',):
+                if entry.get(k) is None:
+                    entry.pop(k,None)
+            if args.model=='auto':
+                previous=one('SELECT data FROM events WHERE project=? AND id=?',project,args.id)
+                enabled=one('SELECT state FROM attribution WHERE project=?',project)=='on'
+                entry['model']=args.model=(json.loads(previous)['model'] if previous else
+                    effective_model() if enabled and args.scope!='personal' else 'unknown')
+            if entry.get('stage'):
+                check(args.lesson and args.scope!='personal' and args.trigger=='approval',
+                      'Stage changes require a local lesson approval')
+        elif args.model=='auto':
+            raise ValueError('Use a known model or unknown for manual records')
         if op=='record':
             check(any(entry[k] is not None for k in ('first_pass','correct','redo','repeat','level')), 'Missing outcome')
         check(all(x is None or 0<=x<=1e12 for x in (args.tokens,args.redo,args.seconds)), 'Invalid measurement')
@@ -392,12 +880,24 @@ def action(db, project, args):
                     original.pop(field,None)
                 check(original==entry,'Checkpoint ID already binds different evidence')
                 return {'recorded':args.id,'replayed':True,'alerts':[],'sweeps':[],'signals':[]}
+            if args.lesson and args.scope!='personal':
+                prior_state=lessons(observations(db,project)).get((args.role,args.lesson),{})
+                stage=prior_state.get('stage')
+                check(stage!='retired','Retired lesson requires a new identifier')
+                if args.stage:
+                    check(stage and (args.stage=='retired' or
+                          (args.stage=='established' and stage=='validated' and args.correct==1
+                           and not set(signals(entry)) & {'repeat','failure','missed','correction'})),
+                          'Establishment needs prior validation and successful independent review')
+                if args.scope=='universal' and args.level in ('validated','adapted'):
+                    check(not args.stage and not set(signals(entry)) & {'repeat','failure','missed','correction'},
+                          'Cannot promote a disputed observation')
             supplied=[k for k in FIELDS if k!='role' and entry[k] is not None]
             check(not supplied or len(supplied)==len(FIELDS)-1,'Supply the full bounded classification or omit it')
             entry['active_eligible']=mode=='private' and args.scope!='personal'
             periods=[p for p in PERIODS if due(db,project,p,at)]
             rows=observations(db,project) if args.trigger=='task' or periods else []
-            if args.trigger=='task':
+            if args.trigger=='task' and args.scope!='personal':
                 entry['changes']=changes(entry,rows)
         db.execute('INSERT INTO events VALUES(?,?,?,?)',(project,args.id,at,encode(entry)))
         if op=='record':
@@ -407,6 +907,12 @@ def action(db, project, args):
         for kind in flags:
             if kind in ('repeat','missed','failure','correction','model','release'):
                 notify(db,project,alerts,kind,args.id,role=args.role)
+        if args.lesson and args.scope!='personal' and (
+                args.stage=='retired' or set(flags) & {'repeat','failure','correction','missed'}):
+            # Withdraw pending local suggestions only. Submitted reviews retain their history.
+            db.execute('''DELETE FROM pending WHERE project=? AND event IN
+                (SELECT id FROM events WHERE project=? AND json_extract(data,'$.role')=?
+                 AND json_extract(data,'$.lesson')=?)''',(project,project,args.role,args.lesson))
         routing=route(db,project,mode,entry)
         rows.append(dict(entry,recorded=at))
         group=[r for r in rows if measured(r) and (r['role'],r['model'],r['task'])==(args.role,args.model,args.task)]
@@ -435,6 +941,8 @@ def action(db, project, args):
         check(raw,'Unknown local observation')
         event = json.loads(raw)
         check(event['scope']=='universal' and event['level'] in ('validated','adapted'), 'Need validated universal candidate')
+        state=lessons(observations(db,project)).get((event['role'],event.get('lesson')),{})
+        check(state.get('stage') not in ('retired','under-review'),'Lesson is no longer eligible')
         item = {k:getattr(args,k) for k in FIELDS if k!='role'}
         item['role'] = event['role']
         key = validate(item)
@@ -534,6 +1042,116 @@ PRACTICE={
 }
 
 
+# Pair each role's exercise with an observable result, independent of model scores.
+COACHING_GOALS = {
+    'chief': ('Close gaps between assignments.', 'Every acceptance check has one owner and a result or an explicit blocker.'),
+    'architect': ('Preserve compatibility across upgrades.', 'An older caller still works or a tested migration preserves its data.'),
+    'designer': ('Keep familiar interactions usable at both widths.', 'Controls match the reference and remain reachable without clipping at both widths.'),
+    'developer': ('Fix the cause of the defect.', 'The original reproduction fails before the change and passes afterward alongside a neighboring case.'),
+    'documentation': ('Make the procedure reproducible.', 'A new reader reaches the stated result using only the listed prerequisites and working links.'),
+    'gatekeeper': ('Make the release decision reversible.', 'Missing evidence blocks release and a recovery rehearsal restores the prior state.'),
+    'qa': ('Distinguish regressions from valid behavior.', 'The test catches the original defect and accepts the nearby valid case before and after repair.'),
+    'researcher': ('Bound the claim to the source.', 'The cited passage supports the claim and the report names one limit on its use.'),
+    'scribe': ('Prevent stale lessons from guiding new work.', 'The recalled lesson matches current authority and any superseded advice is explicitly excluded.'),
+    'security': ('Protect data without blocking legitimate work.', 'The denied request changes no protected data and the authorized control succeeds.'),
+    'sage': ('Make a comparison independently reproducible.', 'A second calculation matches both sample counts and deltas and excludes unsupported comparisons.'),
+}
+
+
+def coaching(role, rows, info):
+    goal, criterion = COACHING_GOALS[role]
+    tasks = [r for r in rows if r.get('trigger', 'task') == 'task']
+    sample = tasks[-10:]
+    lines = ['', '## Individual Development Plan', '', goal, PRACTICE[role],
+             f'**Pass Criterion** - {criterion}', '',
+             '### Evidence Coverage', '',
+             f'Latest {len(sample)} of {len(tasks)} tasks. Missing values stay unscored. '
+             'Unknown models inform practice only.']
+    # Each binary measure has its own denominator. Missed requirements are a
+    # diagnostic lead, never proof that a lesson was available or applied.
+    checks = (
+        ('Quality', 'correct', 1, 'correct outcomes', 'Run the original acceptance check before handoff.'),
+        ('Judgment', 'judgment', 1, 'sound decisions', 'Compare one alternative against the controlling constraint.'),
+        ('Learning', 'missed', 0, 'tasks without missed requirements', 'Recall the relevant lesson and verify that it applies before starting.'),
+        ('Adaptability', 'adaptability', 1, 'successful adjustments', 'Change one condition and retest the revised approach.'),
+        ('Collaboration', 'collaboration', 1, 'successful handoffs', 'Have the recipient confirm the expected result and open risks.'),
+    )
+    for name, field, target, description, advice in checks:
+        values = [r[field] for r in sample if r.get(field) is not None]
+        successes = values.count(target)
+        result = f'{successes}/{len(values)} {description}' if values else 'unmeasured'
+        lines.append(f'- {name} ({field}) - {result}.')
+        if successes < len(values):
+            lines.append(f'  Practice next time. {advice}')
+    costs = []
+    for field in ('redo', 'tokens', 'seconds'):
+        values = [r[field] for r in sample if r.get(field) is not None]
+        costs.append(f'{field} total {sum(values):g} across {len(values)} tasks' if values else f'{field} unmeasured')
+    lines.append('- Efficiency - ' + ', '.join(costs) + '.')
+    if any(r.get('redo') for r in sample):
+        lines.append('  Check the highest-risk assumption before implementation and track rework on the next attempt.')
+    lines.extend(['', 'Missed requirements alone cannot establish learning. Verify lesson use separately. '
+                  'Compare effort only for matched work with correctness preserved.', '',
+                  '### Coaching Follow-Up', ''])
+
+    def gaps(row):
+        keys = [key for _, key, target, _, _ in checks if row.get(key) is not None and row[key] != target]
+        return keys + [key for key in ('redo', 'repeat') if row.get(key)]
+
+    def matched(a, b):
+        return (a.get('model') and a['model'].lower() != 'unknown' and a.get('task')
+                and (a['model'], a['task']) == (b.get('model'), b.get('task')))
+
+    issue = next((i for i in range(len(tasks)-1, -1, -1) if gaps(tasks[i])), None)
+    if issue is None:
+        lines.append('Establish a baseline on the next applicable task. Record correctness and one unmeasured dimension if observable.')
+    else:
+        prior = tasks[issue]
+        fields = gaps(prior)
+        lines.append('Recheck ' + ', '.join(fields) + ' alongside correctness on the next matching task.')
+        comparable = [r for r in tasks[issue+1:] if matched(prior, r)]
+        complete = [r for r in comparable if r.get('correct') == 1 and all(r.get(k) is not None for k in fields)]
+        # A later setback would itself be the latest issue.
+        if not comparable:
+            lines.append('No matching follow-up yet. A known model and task type are required.')
+        else:
+            lines.append(f'{len(complete)} of {len(comparable)} later tasks with the same known model and task type '
+                         'reported correct outcomes and met all affected checks. Confirm the exercise was used before attributing improvement.')
+
+    lines.extend(['', '## Practice Portfolio', ''])
+    examples = [
+        ('Review', lambda r: gaps(r) or r.get('trigger') in ('failure', 'repeat', 'correction')),
+        ('Lesson use', lambda r: r.get('level') in ('validated', 'adapted') and r.get('correct') == 1),
+        ('First pass', lambda r: r.get('first_pass') == 1 and r.get('correct') == 1 and not gaps(r)),
+    ]
+    shown = set()
+    for label, select in examples:
+        for row in reversed(rows):
+            ref = row.get('id')
+            if (row.get('trigger') not in TRIGGERS or not isinstance(ref, str)
+                    or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,127}', ref) or ref in shown or not select(row)):
+                continue
+            shown.add(ref)
+            detail = (', '.join(gaps(row)) or row['trigger']) if label == 'Review' else (
+                row['level'] if label == 'Lesson use' else 'correct')
+            lines.append(f'- {label} - checkpoint `{ref}` ({detail}).')
+            break
+    if not shown:
+        lines.append('No qualifying checkpoint examples yet.')
+    lines.extend(['', '### Instruction Review', ''])
+    prior_words = info.get('previous_words')
+    growth = 0
+    if prior_words and prior_words.keys() == info['words'].keys():
+        growth = sum(info['words'].values()) - sum(prior_words.values())
+        lines.append(f'Word count change across the same files was {growth:+d}.')
+    if growth > 0 or info.get('repeated') or info.get('possible_conflicts'):
+        lines.append('Check for redundant instructions and conflicting exceptions with the owner. '
+                     'Run compare-guides on a shorter draft and nearby control before adoption.')
+    else:
+        lines.append('Before adding guidance, check whether an existing rule already covers the example.')
+    return lines
+
+
 def follow_up(rows):
     issues={'failure','correction','missed','repeat'}
     for i in range(len(rows)-1,-1,-1):
@@ -595,7 +1213,7 @@ def performance(role,title,rows,info):
         groups[row['model'],row['task']].append(row)
     if not groups:
         lines.append('No comparable outcomes yet. Reassess after ten measured tasks in one group.')
-    labels=dict(first_pass='First-pass success',correct='Correctness',repeat='Repeated mistakes',
+    labels=dict(judgment='Judgment',adaptability='Adaptability',collaboration='Collaboration',first_pass='First-pass success',correct='Correctness',repeat='Repeated mistakes',
                 missed='Missed requirements',redo='Rework count',seconds='Seconds',tokens='Tokens')
     for key,group in sorted(groups.items(),key=lambda item:item[1][-1]['recorded'],reverse=True)[:20]:
         completed=len(group)//5*5
@@ -615,6 +1233,8 @@ def performance(role,title,rows,info):
         lines.append('')
     if len(groups)>20:
         lines.append('Showing the 20 most recent groups. Use the Sage report for other groups.')
+    lines.extend(coaching(role,rows,info))
+    lines.extend(info.get('development',[]))
     body=('\n'.join(lines).rstrip()+'\n').encode()
     return b'<!-- thoth-sage-v1 '+hashlib.sha256(body).hexdigest().encode()+b' -->\n'+body
 
@@ -657,6 +1277,11 @@ def write_profiles(local,selected,rows):
             try:
                 existing=plain(path)
                 check(stat.S_ISREG(existing.st_mode) and existing.st_nlink==1,'Unsafe note')
+                old={'chief':'Chief','developer':'Developer','qa':'QA','security':'Security','documentation':'Documentation'}.get(role)
+                if old:
+                    original=text.replace('# '+title+' ','# '+old+' ',1).encode()
+                    if existing.st_size==len(original) and small(path)==original:
+                        write_view(path,text.encode(),original)
             except FileNotFoundError:
                 write_view(path,text.encode(),None)
         target=directory/'PERFORMANCE.md'
@@ -729,8 +1354,10 @@ def refresh(db,project,root):
             content=(json.dumps(data,indent=2)+'\n').encode()
             write_view(target,content,before)
             if selected:
-                write_profiles(local,selected,[r for r in observations(db,project) if r['scope']!='personal'])
-        return {'status':'refreshed','performanceProfiles':len(selected)}
+                rows=[r for r in observations(db,project) if r['scope']!='personal']
+                pending_trials=development(db,project,selected,rows)
+                write_profiles(local,selected,rows)
+        return {'status':'refreshed','performanceProfiles':len(selected),'academyDue':pending_trials if selected else []}
     except Exception:
         # The successful journal transaction is independent of this optional local view.
         return {'status':'skipped'}
@@ -743,9 +1370,14 @@ def main():
                              metavar='{'+','.join(name.lower() for name in TITLES.values())+'}',
                              help='Current titles and legacy role identifiers are accepted.')
     sub=parser.add_subparsers(dest='command',required=True)
-    for op in ('status','register-main','review','refresh-status'):
+    for op in ('status','register-main','review','refresh-status','compare-guides'):
         sub.add_parser(op)
     sub.add_parser('configure').add_argument('mode',choices=MODES)
+    sub.add_parser('model-source').add_argument('state',choices=('on','off'))
+    p=sub.add_parser('academy',allow_abbrev=False)
+    role_option(p)
+    for field in ('ticket','answers','model','session'):
+        p.add_argument('--'+field,type=bounded)
     sub.add_parser('automation').add_argument('state',choices=('on','off'))
     p=sub.add_parser('sweep',allow_abbrev=False)
     p.add_argument('--period',required=True,choices=PERIODS)
@@ -765,6 +1397,9 @@ def main():
         if op=='checkpoint':
             p.add_argument('--trigger',required=True,choices=TRIGGERS)
             p.add_argument('--release',type=bounded)
+            p.add_argument('--stage',choices=('established','retired'))
+            for field in EXTRA:
+                p.add_argument('--'+field,type=int,choices=(0,1))
             p.add_argument('--missed',type=int,choices=(0,1))
             for key,choices in FIELDS.items():
                 if key!='role':
@@ -808,6 +1443,10 @@ def main():
         if args.command=='refresh-status':
             output=refresh(db,project,root)
         elif args.command in ('configure','register-main','record','checkpoint','sweep','decide','import','contribute','automation') or getattr(args,'save',False):
+            refreshed=refresh(db,project,root)
+            if args.command in ('checkpoint','sweep') and refreshed.get('academyDue'):
+                output['academyDue']=refreshed['academyDue']
+        elif args.command=='academy' and args.answers:
             refresh(db,project,root)
         print(encode(output))
     finally:

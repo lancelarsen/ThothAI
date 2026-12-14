@@ -10,7 +10,7 @@ Read the selected project charter when available, otherwise the entrypoint's bun
 
 Vizier coordinates the team. Sage reviews evidence of learning and recommends improvements, including corrections to its own advice. Scribe preserves the decision trail. A ten-role project keeps its selection until Sage is explicitly adopted. Main Sage is a private review responsibility within Sage. Never infer permission to share a project lesson from a coaching request.
 
-For ordinary project work, follow [Automatic Sage Checkpoints](../../thoth-goal/references/coordination.md#automatic-sage-checkpoints) when enabled. Return scoped evidence to Vizier if delegated. A direct role pass without a separate lead handles its own eligible outcome once. Respect read-only requests and disabled projects.
+Before substantive work with Sage enabled, use [Professional Development](../../thoth-goal/references/coordination.md#professional-development) to check the role plan and recall the current project lesson before editing. For ordinary project work, follow [Automatic Sage Checkpoints](../../thoth-goal/references/coordination.md#automatic-sage-checkpoints) when enabled. Return scoped evidence to Vizier if delegated. A direct role pass without a separate lead handles its own eligible outcome once. Respect read-only requests and disabled projects.
 
 ## Route the Actual Request
 

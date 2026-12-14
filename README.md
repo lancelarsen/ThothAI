@@ -130,6 +130,14 @@ Thoth checks the published update, refreshes its sibling skills, reviews and app
 User-level skill refresh affects the entrypoints available to your other projects; their managed installations remain unchanged. Use `$thoth check for updates` for a read-only preview. The supported Codex skill spelling uses `$`; `#thoth update` is plain-language text, not a native command registration. See the [update procedure](skills/thoth-sync/references/update-workflow.md#complete-update-request) for scope and verification limits.
 
 
+## Academy of Thoth
+
+What happens when a specialist learns a rule and the next project has an exception? The [Academy of Thoth](skills/thoth-sage/GUIDE.md#academy-of-thoth) gives each member of the Order two cases where one fact changes the right answer. Gatekeeper might approve a release on one set of evidence and stop it on the other. Sage gets tested too.
+
+With Sage enabled, each specialist's private PERFORMANCE.md includes an individual development plan, a portfolio of examples and feedback from practice. Sage follows a lesson from the first observation through validation, review and retirement. Related specialists get a practice suggestion tailored to their own role. Project histories stay local.
+
+Sage checks instruction growth and compares outcomes across similar tasks. It keeps practice results separate from evidence of improvement on real work. Fresh trials need an authorized host. [Read the coaching guide](skills/thoth-sage/GUIDE.md#individual-plans-and-portfolios) for evaluation details, privacy controls and limitations.
+
 ## Automatic Sage Reviews
 
 When a project selects Sage and permits local measurements, Vizier uses [automatic checkpoints](skills/thoth-goal/references/coordination.md#automatic-sage-checkpoints) during ordinary work. Sage checks trends after ten comparable measured outcomes, handles due weekly and monthly reviews on the next checkpoint and flags changes for investigation. A scheduled host can also request these reviews. The installer does not create background tasks. A host that skips the instructions can miss an observation.

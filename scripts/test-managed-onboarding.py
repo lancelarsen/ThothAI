@@ -182,6 +182,15 @@ def exercise(project, env, assets, cache, existing):
     assert "#automatic-sage-checkpoints" in (project / "AGENTS.md").read_text(encoding="utf-8")
     assert "## Automatic Sage Checkpoints" in (project / ".agents/skills/thoth-goal/references/coordination.md").read_text(encoding="utf-8")
     assert digest(project / ".agents/skills/thoth-sage/scripts/sage.py") == digest(assets.parents[1] / "thoth-sage/scripts/sage.py")
+    sage = [sys.executable, "-I", assets.parents[1] / "thoth-sage/scripts/sage.py"]
+    assert json.loads(check([*sage, "status"], project, env))["automation"] == "on"
+    assert json.loads(check([*sage, "refresh-status"], project, env))["performanceProfiles"] == 11
+    queue = json.loads(check([*sage, "academy"], project, env))
+    assert len(queue["due"]) == 11 and all(len(item["cases"]) == 2 for item in queue["due"])
+    for role in prefixes:
+        report = (project / ".thoth/local/agents" / role / "PERFORMANCE.md").read_text(encoding="utf8")
+        assert all(section in report for section in ("Individual Development Plan", "Practice Portfolio", "Academy of Thoth"))
+    assert digest(lesson) == seed_hash
     print(f"{project.name}: 15 authority topics, eleven charters, saved and recalled Scribe record, preserved repeat.", flush=True)
 
 

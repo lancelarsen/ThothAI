@@ -96,6 +96,41 @@ The [development procedure](../thoth-goal/references/coordination.md#professiona
 
 The shared guides live next to ROLE.md. Use the existing project learning workflow to record validated lessons. Keep local drafts, raw observations and performance reports out of updates and contributions. Disabled automation pauses report maintenance. A scheduled sweep from Main refreshes other projects' evidence in the journal. Their files refresh on their next writable use.
 
+## Individual Plans and Portfolios
+
+Before work, use the assigned role's plan in PERFORMANCE.md. Choose one relevant practice, state the result to check and identify a similar case where the advice would be wrong. Follow a portfolio reference with `history --role builder` or the equivalent role in the same trusted project. Match the exact ID and check its evidence against current authorities. The portfolio selects a recent setback, validated application and first-pass success where available. An example is a lead, never a standing rule. Avoid printing entire histories in chat.
+
+At handoff provide the model actually used by that specialist, or `unknown`. With explicit permission for local Codex metadata, an owner can select `model-source on` in that checkout. The default is off. Use `model-source off` to stop. On an eligible direct checkpoint only, `--model auto` looks for matching thread, session, recent execution and turn usage in the standard local Codex profile. This reads a bounded portion of the local rollout file, skips message content and saves only the resulting model identifier. Missing, stale or mixed evidence remains unknown. Never use auto for delegated results, historic work, alternate profiles or projects with a history opt-out. No attribution setting grants permission to capture conversations.
+
+Include `--correct`, `--first-pass`, `--redo`, `--tokens` and `--seconds` only when established. Check `--missed` against a real opportunity to apply a lesson. Use `--judgment` for a decision checked against alternatives, `--adaptability` when changed facts require a different decision and `--collaboration` for a handoff verified by its recipient. Each binary field takes 1 for yes or 0 for no. Leave missing evidence absent. Assess learning from application and follow-up, never from absence of a reported mistake. Unmatched coverage includes unknown models for coaching. Comparative trends require known models.
+
+## Lesson Lifecycle
+
+Bind a short opaque `--lesson` ID to the same owner on subsequent checkpoints. Sage derives observed, proposed (recorded or recalled), practicing (applied), and validated (validated or adapted with verified success) from the evidence. A correction, failure, missed opportunity or repeat returns the lesson to review and withdraws pending suggestions. Revalidate against the revised practice. A role owner uses a separate approval checkpoint with `--stage established --correct 1` after independent review of a validated practice. Use `--stage retired` on an approval checkpoint to close it. Retired IDs cannot be reused. Review already submitted proposals separately. These coaching stages never edit authoritative project knowledge. Use Scribe's learning procedure to save or supersede a rule.
+
+Supply the full bounded classification in this guide for lessons useful to peers, even at project scope. Sage pairs validated topics with relevant selected roles. For example, an inconsistent UI design gives Designer a reference check and Inquisitor a regression check. Only the category and the recipient's practice appear in peer reports. No peer receives the source lesson, evidence ID or a new rule. Project scope stays local. Existing contribution permissions govern universal proposals.
+
+## Reviewing Shorter Instructions
+
+Sage flags repeated lines, possible conflicts and growth over 15 percent between comparable scans. Review meaning and exceptions even when counts stay flat. Move local context out of shared instructions. Before adopting a shorter draft, ask Inquisitor to check blinded, matched trials. Run `compare-guides` with a JSON array on standard input, one object per distinct case. Include both a target and a nearby control. For example,
+
+```json
+[
+  {"case":"expired","kind":"target","original":{"model":"m1","effort":"low","words":140,"pass":true},"draft":{"model":"m1","effort":"low","words":90,"pass":true}},
+  {"case":"active","kind":"control","original":{"model":"m1","effort":"low","words":140,"pass":true},"draft":{"model":"m1","effort":"low","words":90,"pass":true}}
+]
+```
+
+Keep actual evidence, version hashes and rollback criteria locally. A shorter passing result is eligible for review. The helper cannot verify the supplied observations or authorize removal.
+
+## Academy of Thoth
+
+Sage queues two opposing cases per selected role. Review the `academyDue` list on eligible checkpoints. The queue changes with guide content, recorded model or release changes, setbacks, lesson validation and the UTC month. At the next authorized review, handle one due role at a time with `academy --role builder` or its equivalent. Do not wait for a separate user request. Prioritize the affected role and respect the available execution budget. If no approved fresh-session provider exists, leave practice due. Never install tools, start paid services or override delegation restrictions to clear the queue.
+
+Give each fresh, independent session only one returned prompt. No project files, tools, previous answers, answer key or conversation history. Verify the same effective model and settings, two distinct session IDs and no tool use. In order, concatenate the two letters. Use X for malformed answers. For example, submit `academy --role builder --ticket TICKET --answers AX --model MODEL --session HASH` with the issued ticket and the SHA-256 of the ordered pair of fresh session IDs. The helper validates the submission shape and grades it. The caller verifies provenance. Preserve failed runs. A stale ticket requires new cases. Replaying the identical submission is safe.
+
+Check the next report for feedback. Confirm transfer on a comparable real assignment before crediting learning. These synthetic exercises test decisions under changed facts. Practice results never count as production outcomes or authorize rewriting guidance. Sage automation off pauses the queue.
+
 ## Local Project Status
 
 Open `.thoth/local/status.json` for the installed project version, weekly and monthly review dates, task outcomes since the latest review and pending local suggestions. The update time and success flag describe the last shared default-channel attempt, including failures. Times are UTC. A null value means no verified value is available. Tasks count Vizier completions. Specialist outcomes are counted separately. Both exclude manual records and personal observations.

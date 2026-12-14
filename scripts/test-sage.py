@@ -25,12 +25,159 @@ class Sage(unittest.TestCase):
         self.env=dict(os.environ,HOME=str(self.root/'home'),USERPROFILE=str(self.root/'home'))
         self.record='record --role designer --model model-a --task map --evidence private-project --lesson private-key --correct 1'
 
-    def call(self,command,project='game',ok=True,data=None):
+    def call(self,command,project='game',ok=True,data=None,code=1):
         result=subprocess.run([sys.executable,'-I',SCRIPT,*command.split()],cwd=self.root/project,env=self.env,
                               capture_output=True,text=True,input=json.dumps(data) if data else None,timeout=20)
-        self.assertEqual(result.returncode,0 if ok else 1,result.stderr)
+        self.assertEqual(result.returncode,0 if ok else code,result.stderr)
         if ok:
             return json.loads(result.stdout)
+
+    def test_effective_model(self):
+        import datetime
+        import runpy
+        import uuid
+        from unittest.mock import patch
+        read = runpy.run_path(str(SCRIPT))['effective_model']
+        now = datetime.datetime.now(datetime.timezone.utc)
+        thread = str(uuid.UUID(int=(int(now.timestamp()*1000) << 80) | (7 << 76) | (2 << 62)))
+        session = str(uuid.uuid4())
+        env = dict(self.env,CODEX_THREAD_ID=thread,CODEX_SESSION_ID=session,
+                   CODEX_TOOL_CALL_ID='exec-'+str(uuid.uuid4()),CODEX_HOME=str(self.root/'home/.codex'))
+        day = Path(env['CODEX_HOME'])/'sessions'/now.strftime('%Y/%m/%d')
+        day.mkdir(parents=True)
+        path = day/('rollout-test-'+thread+'.jsonl')
+        def record(kind, **payload):
+            return json.dumps(dict(timestamp=now.isoformat(),type=kind,payload=payload),separators=(',',':'))+'\n'
+        meta = record('session_meta',id=thread,session_id=session,cwd=str(Path.cwd()))
+        ctx = record('turn_context',turn_id='abc',cwd=str(Path.cwd()),model='example-1')
+        call = record('response_item',type='custom_tool_call',name='exec')
+        usage = record('token_usage_record',session_id=session,thread_id=thread,turn_id='abc',model='example-1')
+        base = meta + meta.replace(thread,'parent') + ctx + call + usage
+        with patch.dict(os.environ,env):
+            path.write_text(base)
+            self.assertEqual(read(),'example-1')
+            for bad in [meta+ctx+call, base+ctx, base+usage.replace('example-1','other'),
+                        base.replace(session,'unrelated'),base.replace(thread,'unrelated'),
+                        base.replace('example-1','bad/model'),base.replace(call,''),
+                        base.replace(now.isoformat(),(now-datetime.timedelta(hours=1)).isoformat()),
+                        base + record('response_item',type='custom_tool_call_output'),base[:-2]]:
+                path.write_text(bad)
+                self.assertEqual(read(),'unknown')
+            path.write_text(base)
+            with patch.dict(os.environ,{'CODEX_TOOL_CALL_ID':'missing'}):
+                self.assertEqual(read(),'unknown')
+            duplicate = day/('rollout-dup-'+thread+'.jsonl')
+            duplicate.write_text(base)
+            self.assertEqual(read(),'unknown')
+            duplicate.unlink()
+            try:
+                os.link(path,day/'other')
+            except OSError:
+                return
+            self.assertEqual(read(),'unknown')
+
+
+    def test_academy(self):
+        import runpy
+        api=runpy.run_path(str(SCRIPT))
+        root=self.root/'main'
+        for name in api['ROLES']:
+            charter=root/'agents'/('coordinator' if name=='chief' else name)/'ROLE.md'
+            charter.parent.mkdir(parents=True)
+            charter.write_text('Follow the active guide.')
+        self.call('register-main','main')
+        due=self.call('academy','main')['due']
+        self.assertEqual(len(due),11)
+        for row in due:
+            role=row['role']
+            answers=[]
+            for case in row['cases']:
+                self.assertNotIn('answer',case)
+                grades=[letter for letter in 'ABCD' if api['grade_case'](role,case['variant'],letter)['passed']]
+                self.assertEqual(len(grades),1)
+                answers.extend(grades)
+            self.assertNotEqual(*answers)
+        item=due[0]
+        role=item['role']
+        answer=''.join(api['academy_key'](role,c['variant']) for c in item['cases'])
+        cmd=f"academy --role {role} --ticket {item['ticket']} --model model-v1 --session "+'a'*64+' --answers '
+        self.assertTrue(self.call(cmd+answer,'main')['passed'])
+        self.assertTrue(self.call(cmd+answer,'main')['replayed'])
+        self.call(cmd+'XX','main',False)
+        self.assertEqual(len(self.call('academy','main')['due']),10)
+        self.assertEqual(self.call('history','main'),[])
+        self.call('academy --role chief','game',False)
+        (root/'agents/coordinator/ROLE.md').write_text('Different four word guide.')
+        self.assertEqual(len(self.call('academy','main')['due']),11)
+        self.call(cmd+answer,'main',False)
+        self.call('automation off','main')
+        self.call('academy','main',False)
+
+    def test_mentoring(self):
+        root=self.root/'main'
+        local=root/'.thoth/local'
+        local.mkdir(parents=True)
+        (local/'.gitignore').write_bytes(b'*\n')
+        for role in ('designer','qa','researcher'):
+            charter=root/'agents'/role/'ROLE.md'
+            charter.parent.mkdir(parents=True)
+            charter.write_text('Check the guide.')
+        self.call('register-main','main')
+        def report(role):
+            return (local/'agents'/role/'PERFORMANCE.md').read_text(encoding='utf8')
+        def stage(name):
+            self.assertIn('private-key ('+name+')',report('designer'))
+        cmd=CHECKPOINT+' --lesson private-key --trigger '
+        self.call(cmd+'task --id o --correct 1','main')
+        stage('observed')
+        self.call(cmd+'task --id p --level recorded','main')
+        stage('proposed')
+        self.call(cmd+'task --id a --level applied','main')
+        stage('practicing')
+        self.call(cmd+'approval --id bad --stage established --correct 1','main',False)
+        self.call(CANDIDATE+' --id v','main')
+        stage('validated')
+        self.assertIn('inconsistent-design',report('qa'))
+        self.assertNotIn('private-key',report('qa'))
+        self.assertNotIn('inconsistent-design',report('researcher'))
+        self.call(cmd+'approval --id conflict --stage established --correct 1 --repeat 1','main',False)
+        self.call(cmd+'approval --id missed --stage established --correct 1 --missed 1','main',False)
+        self.call(cmd+'approval --id ok --stage established --correct 1','main')
+        stage('established')
+        self.call(cmd+'repeat --id again --repeat 1','main')
+        stage('under-review')
+        self.assertNotIn('inconsistent-design',report('qa'))
+        self.assertEqual(self.call('sweep --period weekly','main')['attention']['pending'],[])
+        self.call('collect '+PROPOSAL.replace('--event a','--event v'),'main',False)
+        self.call(cmd+'approval --id end --stage retired','main')
+        stage('retired')
+        self.call(CANDIDATE+' --id revive','main',False)
+        self.assertIn('again',report('designer'))
+        self.assertIn('Individual Development Plan',report('qa'))
+
+    def test_measurement_coverage(self):
+        cmd=CHECKPOINT+' --trigger task --id '
+        self.call(cmd.replace('model-a','auto')+'auto --correct 1')
+        self.assertEqual(self.call('history')[0]['model'],'unknown')
+        for i in range(10):
+            result=self.call(cmd+str(i)+f' --collaboration 1 --judgment {int(i<5)} --adaptability 0')
+        self.assertEqual(result['comparison']['investigate'],['judgment'])
+        self.assertEqual(result['comparison']['delta']['collaboration'],0)
+        self.assertEqual(result['comparison']['delta']['adaptability'],0)
+        self.assertNotIn('correct',result['comparison']['delta'])
+        self.call(cmd+'invalid --collaboration 2',ok=False,code=2)
+
+    def test_simplification(self):
+        base=dict(model='test',effort='low',words=400)
+        base['pass']=True
+        pairs=[dict(case=k,kind=k,original=base,draft=dict(base,words=300)) for k in ('target','control')]
+        self.assertTrue(self.call('compare-guides',data=pairs)['eligibleForReview'])
+        self.call('compare-guides',data=pairs[:1],ok=False)
+        pairs[1]['draft']['pass']=False
+        blocked=self.call('compare-guides',data=pairs)
+        self.assertEqual(blocked,dict(pairs=2,regressions=1,eligibleForReview=False))
+        pairs[1]['draft']['model']='unknown'
+        self.call('compare-guides',data=pairs,ok=False)
 
     def test_main_profiles(self):
         root=self.root/'main'
