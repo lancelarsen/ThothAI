@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "version": "2026.1213.8",
-  "summary": "Sage reviews short goals and corrections immediately and limits automatic Academy token use.",
-  "installerCommit": "5dabbab0d9ff331debba01e5fd7cdf1c3bf434e9",
-  "helperSourceCommit": "d797e93bda6df60705f8b7f52511b2866893d0dd"
+  "version": "2026.1213.9",
+  "summary": "Managed updates include Sage by default for projects that predate it and preserve explicit opt-outs.",
+  "installerCommit": "8b04ee8684d5a086e72a716964849f8729163a3b",
+  "helperSourceCommit": "19665741a84f889ef0ad66b26fe2d229cdc8f94b"
 }

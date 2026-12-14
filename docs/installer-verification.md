@@ -1,6 +1,14 @@
 # Installer Verification
 
-## Current 2026.1213.8 Release
+## Current 2026.1213.9 Release
+
+Installer `8b04ee8684d5a086e72a716964849f8729163a3b` selects helper `19665741a84f889ef0ad66b26fe2d229cdc8f94b`. The source archive matched all 393 files. Its SHA-256 is `ac4b333d4c3eafc4af5515d91799727b1173b21d736ff4dabc5dce79b31a152b`. A clean Codex profile recognized all 31 skills.
+
+On Windows x64, a managed 2026.1212.1 project started with ten roles and a saved Scribe record. A 2026.1213.8 preview accepted the old list with Sage disabled. With this release, review blocked a missing Sage provider. A refreshed assessment with Sage selected and bound enabled it without a separate module override. Apply preserved project guides, routing outside the managed block and prior learning. Doctor reported healthy. All eight Sage assets matched the package. A local test recorded an observation and refreshed eleven role profiles.
+
+Fresh setup also selected Sage. Regression tests covered a stale assessment, an explicit Sage opt-out across updates and a disabled Designer. The fixtures supplied host observations. These checks do not establish fresh-session delegation or native Mac and Linux support.
+
+## Previous 2026.1213.8 Release
 
 Installer `5dabbab0d9ff331debba01e5fd7cdf1c3bf434e9` selects helper `d797e93bda6df60705f8b7f52511b2866893d0dd`. SHA-256 is `a25322a032a650973580c25d6e204d6328182e790b136db383e8551b8f51c2fc`. All 393 downloaded files matched the source archive. A clean Codex profile recognized 31 skill folders.
 
