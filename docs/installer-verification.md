@@ -1,6 +1,14 @@
 # Installer Verification
 
-## Current 2026.1214.1 Release
+## Current 2026.1214.2 Release
+
+Installer `82567dbfaa2ac766bea8fb608e46e0441f3c93ad` selects helper `3b18fdbfb8e95d30b6ebd1f41b141c9bbb5720f5`. SHA-256 is `ffea233126cf2d8c9338848e1f8245c58e0d3971b9b10356e3094a911c4af0d0`. All 394 downloaded files matched the source archive. A clean Codex profile recognized 31 skill folders.
+
+Windows x64 guided onboarding verified fifteen topics, eleven role charters, a Scribe decision and unchanged repeat setup in empty and existing projects. The fixture supplied delegation observations. These checks do not establish autonomous delegation. A 2026.1214.1 installation received first-check enforcement and dashboard periods through reviewed sync and kept project authorities, retained learning and project-owned routing. Doctor reported healthy.
+
+Both fresh installations verified all current and compatible role commands against the eleven update prefixes. The upgrade retained the Scribe lesson and existing identity paths. The upgraded helper retained the eleven-role catalog. Private notes, a draft and an earlier performance observation survived. Both fresh installs verified eleven individual plans, portfolios and paired exercises. Both setups exercised a tracked start, a first check and the project dashboard. The two dashboards passed browser checks at desktop and narrow widths in dark and light mode. A separate installed test checked one indicator per specialist, nine first passes, one revision and one unknown first check. Two installations verified combined counts, replay, isolation and opt-out. Host usage attribution was exercised with synthetic receipts only. Native activity banners remain host-controlled. No personal histories, project evidence or permission settings ship in this release. Review [Sage's scope and limits](../skills/thoth-sage/GUIDE.md) before contributing. Windows qualification does not establish native Mac or Linux installer support.
+
+## Previous 2026.1214.1 Release
 
 Installer `3076bb74365bafa62facf9f46e00328545e92ae0` selects helper `707d24dcf0192cd3ccb015bb7774992b6f757e1e`. SHA-256 is `01b922d56eeb7abdeba2cec48351eec5a2a2961a034edd8128ee094a3c0d8f6c`. All 393 downloaded files matched the source archive. A clean Codex profile recognized 31 skill folders.
 
