@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "version": "2026.1213.10",
-  "summary": "Specialist Mastery adds private dashboards, the Library of Thoth, bounded briefs, peer review and practical exercises.",
-  "installerCommit": "cd2aacb291b4b35794b0e5030b09e3319929c355",
-  "helperSourceCommit": "e631e5600572f78444715d4ce1e0154dacbf7c61"
+  "version": "2026.1214.1",
+  "summary": "Sage links first checks and revisions in the Performance Ledger and refreshes two private dashboards.",
+  "installerCommit": "3076bb74365bafa62facf9f46e00328545e92ae0",
+  "helperSourceCommit": "707d24dcf0192cd3ccb015bb7774992b6f757e1e"
 }
