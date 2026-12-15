@@ -198,15 +198,18 @@ def exercise(project, env, assets, cache, existing):
               "--trigger", trigger, "--role", role, "--task", "testing", "--model", "fixture",
               "--evidence", key, *extra], project, env))
     assert observe("builder", "correction", "fix", "--focus", "missing-test")["queued"] == 1
+    assert "--roster" in (project / "AGENTS.md").read_text(encoding="utf8")
+    assert json.loads(brief)["ledger"]["acceptance"]
+    assert all(word in dashboard.read_text(encoding="utf8") for word in ("Current Generation", "Last 30 Days", "All Time", "Collective Intelligence", "Adaptive Coaching"))
     assert "Performance Ledger" in (project / "AGENTS.md").read_text(encoding="utf8")
     assert json.loads(check([*sage, "ledger", "status"], project, env))["open"] == ["work"]
     observe("builder", "task", "work", "--first-check", "pass", "--verification", "test", "--indicator", "regressions=0")
     ledger = json.loads(check([*sage, "ledger", "status"], project, env))
     assert not ledger["openCount"] and ledger["coverage"]["passes"] == ledger["coverage"]["started"] == 1
     assert "light-mode" in dashboard.read_text(encoding="utf8")
-    closed=observe("vizier", "goal", "end")
+    closed=observe("vizier", "goal", "end", "--roster", "work")
     assert closed["retrospective"]["roles"]["developer"]["corrections"] == 1
-    assert observe("vizier", "goal", "end")["replayed"]
+    assert observe("vizier", "goal", "end", "--roster", "work")["replayed"]
     assert len(queue["due"]) == 11 and all(len(item["cases"]) == 2 for item in queue["due"])
     for role in prefixes:
         report = (project / ".thoth/local/agents" / role / "PERFORMANCE.md").read_text(encoding="utf8")

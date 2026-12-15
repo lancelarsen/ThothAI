@@ -26,6 +26,26 @@ class Sage(unittest.TestCase):
         self.record='record --role designer --model model-a --task map --evidence private-project --lesson private-key --correct 1'
 
     def call(self,command,project='game',ok=True,data=None,code=1):
+        # Adapt older scenario fixtures to the required start and reasoned outcome.
+        # Gate tests below deliberately call raw() with no fixture defaults.
+        parts=command.split()
+        def arg(key,default=None):
+            return parts[parts.index(key)+1] if key in parts else default
+        if parts[0]=='checkpoint' and arg('--trigger')=='task' and arg('--scope')!='personal' and arg('--task')!='testing':
+            key=arg('--id')
+            if key and ok and not any(row['id']==key for row in self.raw('history',project)) and key not in self.raw('ledger status',project)['open']:
+                start=f"brief --role {arg('--role')} --task {arg('--task')} --risk {arg('--risk','low')} --assignment {key}"
+                self.raw(start+(' --goal '+arg('--goal') if arg('--goal') else ''),project)
+            if not arg('--first-check'):
+                if arg('--first-pass') is None:
+                    command+=' --first-check unknown --reason legacy'
+                else:
+                    command+=' --first-check '+('pass' if arg('--first-pass')=='1' else 'fail')
+                    if '--verification' not in parts:
+                        command+=' --verification test'
+        return self.raw(command,project,ok,data,code)
+
+    def raw(self,command,project='game',ok=True,data=None,code=1):
         result=subprocess.run([sys.executable,'-I',SCRIPT,*command.split()],cwd=self.root/project,env=self.env,
                               capture_output=True,text=True,input=json.dumps(data) if data else None,timeout=20)
         self.assertEqual(result.returncode,0 if ok else code,result.stderr)
@@ -199,7 +219,7 @@ class Sage(unittest.TestCase):
         milestone=self.call(CHECKPOINT+' --goal short --id m --trigger milestone')
         self.assertEqual(milestone['development']['practice']['designer']['level'],'assessment')
         self.call(CHECKPOINT+' --goal short --id wrong --trigger goal',ok=False)
-        goal=CHECKPOINT.replace('designer','vizier')+' --goal short --trigger goal --id close'
+        goal=CHECKPOINT.replace('designer','vizier')+' --goal short --trigger goal --roster done --id close'
         saved=self.call(goal)['development']
         self.assertEqual(saved,self.call('retrospective --id close'))
         metrics=saved['retrospective']['roles']['designer']
@@ -517,6 +537,117 @@ class Sage(unittest.TestCase):
     def ledger_close(self,key,extra='',**options):
         return self.call('checkpoint --trigger task --role builder --task testing --model unknown --evidence receipt --id '+key+' '+extra,**options)
 
+    def test_collective_matched_groups(self):
+        import runpy
+        api=runpy.run_path(str(SCRIPT))
+        base=dict(role='developer',trigger='task',task='secret-task',model='secret-model',risk='standard',
+                  instruction_version='secret-guide',release='secret-release')
+        before=[dict(base,goal=f'secret-before-{i}',correct=0,first_pass=0,tokens=250,no_skills=True) for i in range(5)]
+        after=[dict(base,goal=f'secret-after-{i}',correct=1,first_pass=1,tokens=300,
+                    skill=[dict(name='secret-skill',tokens=5)]) for i in range(5)]
+        peer=[dict(base,role='qa',task='review',goal=r['goal']) for r in after]
+        rows=before+after+peer+peer
+        local=' '.join(api['collective'](rows))
+        for label in ('Builder','Inquisitor','none vs secret-skill','tokens 250 vs 300','correct 0% vs 100%'):
+            self.assertIn(label,local)
+        counts=api['collective_counts'](rows)
+        self.assertEqual(counts['Pair.developer.qa.correct.better'],1)
+        self.assertEqual(counts['Skill.developer.tokens.worse'],1)
+        self.assertTrue(all(type(v) is int for v in counts.values()))
+        combined=api['collective_summary']({k:2*v for k,v in counts.items()})
+        self.assertIn('2 better',str(combined))
+        self.assertNotIn('secret',str((counts,combined)))
+        self.assertNotIn('Pair',str(api['collective_counts'](rows+[before[0]])))
+        self.assertNotIn('Skill',str(api['collective_counts']([dict(r,no_skills=False) for r in rows])))
+        after[0]['tokens']=None
+        self.assertNotIn('tokens',str(api['collective_counts'](rows)))
+        for change in [dict(trigger='goal'),dict(scope='personal'),dict(model='unknown'),dict(risk='high'),
+                       dict(task='different'),dict(role='designer')]:
+            self.assertFalse(api['collective_counts']([dict(before[0],**change)]+rows[1:]))
+
+    def test_collective_changes(self):
+        import runpy
+        api=runpy.run_path(str(SCRIPT))
+        base=dict(trigger='task',role='qa',task='test',model='old',release='v1',instruction_version='one',
+                  correct=1,seconds=10)
+        for change,kind in [(dict(model='new'),'Model'),(dict(release='v2'),'Release'),
+                            (dict(instruction_version='two'),'Instructions'),(dict(model='new',release='v2'),'Mixed')]:
+            later=dict(base,**change,correct=0,seconds=20)
+            rows=[base]*5+[later]*5
+            counts=api['collective_counts'](rows)
+            self.assertEqual(counts[kind+' Change.qa.correct.worse'],1)
+            self.assertFalse(api['collective_counts']([dict(r,instruction_version=None) for r in rows]))
+            self.assertIn('Review correct, seconds',str(api['collective'](rows)))
+            self.assertNotIn('Change',str(api['collective_counts'](rows[:5]+[dict(base,model='unknown')]+rows[5:])))
+            self.assertFalse(api['collective_counts'](rows[:-1]))
+        alternating=[base,dict(base,model='new',correct=0)]*5
+        self.assertEqual(api['collective_counts'](alternating)['Models.qa.correct.worse'],1)
+        self.assertNotIn('Change',str(api['collective_counts'](alternating)))
+
+    def test_adaptive_coach(self):
+        import runpy
+        api=runpy.run_path(str(SCRIPT))
+        coach=api['adaptive_coach']
+        base=dict(role='qa',trigger='task',task='checks',model='m',competency='bounds',correct=1)
+        self.assertFalse(coach('qa',[dict(base,indicators={'defects':2}),dict(base,correct=None),
+                                    dict(base,correct=0,scope='personal'),dict(base,role='sage',correct=0)])['focus'])
+        bad=dict(base,indicators={'escaped':1},lesson='private',evidence='a')
+        other=dict(base,competency='inputs')
+        result=coach('qa',[bad,bad|dict(evidence='b'),other,dict(other,causes=['handoff'])])
+        self.assertEqual((result['competency'],result['focus'],result['failures'],result['samples']),
+                         ('bounds','missing-test',2,2))
+        self.assertNotIn('private',json.dumps(result))
+        self.assertEqual(coach('qa',[dict(base,causes=['handoff'])])['focus'],'collaboration')
+        for d,term in [('conflict','conflicting'),('outdated','stale')]:
+            self.assertIn(term,coach('qa',[dict(base,trigger='correction',diagnosis=d)])['review'])
+        self.assertFalse(coach('qa',[bad]+[base]*10)['focus'])
+
+    def test_adaptive_followup(self):
+        import runpy
+        coach=runpy.run_path(str(SCRIPT))['adaptive_coach']
+        bad=dict(role='developer',trigger='task',model='m',task='repair',correct=0,lesson='one',
+                 evidence='first',causes=['defect'])
+        good=dict(bad,evidence='next',correct=1,causes=[],first_pass=1,used_prior=True,level='adapted')
+        for patch in [dict(model='unknown'),dict(task='other'),dict(lesson='two'),dict(used_prior=False),
+                      dict(evidence='first'),dict(first_pass=None),dict(scope='personal'),dict(level='applied')]:
+            self.assertNotIn('transfer',coach('developer',[bad,good|patch])['trend'])
+        self.assertIn('transfer',coach('developer',[bad,good])['trend'])
+        correction=dict(bad,trigger='correction',focus='missing-test')
+        self.assertIn('transfer',coach('developer',[correction,good])['trend'])
+        repeat=coach('developer',[bad,good,dict(bad,evidence='again',used_prior=True)])
+        self.assertIn('Recurrence',repeat['trend'])
+        self.assertIn('control',repeat['review'])
+        self.assertIn('retired',coach('developer',[bad,good,dict(bad,trigger='approval',stage='retired')])['trend'])
+
+    def test_adaptive_practice(self):
+        import runpy
+        api=runpy.run_path(str(SCRIPT))
+        for role in api['ROLES']:
+            for topic,target in [('missing-test','exception'),('adaptability','changed')]:
+                coach=api['adaptive_coach'](role,[dict(role=role,trigger='task',focus=topic,correct=0)])
+                for n in (80,81):
+                    cases=api['training_cases'](role,n,coach)
+                    self.assertEqual(set(cases),{'normal','exception','changed'})
+                    self.assertIn(target,cases['normal'][0])
+                    _,data,answer=cases[target]
+                    self.assertEqual(answer['valid'],data['proposal']==answer['result'])
+                    self.assertEqual(answer['valid'],n==80)
+
+
+    def test_required_first_check(self):
+        cmd='checkpoint --trigger task --role builder --task testing --model known --evidence receipt --id guard --correct 1'
+        self.raw(cmd,ok=False)
+        self.ledger_start('guard')
+        for bad in ('',' --first-pass 1',' --first-check unknown',' --first-check exempt --reason legacy',
+                    ' --first-check pass --verification reported',' --first-check pass --verification test --no-skills --skill abc=neutral'):
+            self.raw(cmd+bad,ok=False)
+        self.ledger_check('guard','unknown','original')
+        self.ledger_check('guard','pass','final')
+        self.raw(cmd+' --first-pass 1 --reason no-evidence',ok=False)
+        self.raw(cmd+' --reason no-evidence')
+        self.assertIsNone(self.raw('history')[0]['first_pass'])
+        self.assertTrue(self.raw(cmd+' --reason no-evidence')['replayed'])
+
     def test_ledger_replay(self):
         self.ledger_start('a','--goal goal')
         self.ledger_start('a','--goal goal')
@@ -560,7 +691,7 @@ class Sage(unittest.TestCase):
             self.ledger_start(key)
             for i,result in enumerate(results):
                 self.ledger_check(key,result,'check'+str(i))
-            self.ledger_close(key)
+            self.ledger_close(key,'--reason no-evidence' if 'unknown' in results else '' if results else '--first-check unknown --reason no-evidence')
         rows={r['id']:r for r in self.call('history')}
         self.assertEqual((rows['clean']['first_pass'],rows['clean']['redo'],rows['clean']['correct']),(1,0,1))
         self.assertEqual((rows['failed']['first_pass'],rows['failed']['correct']),(0,0))
@@ -586,7 +717,7 @@ class Sage(unittest.TestCase):
         request=self.ledger_request()
         self.ledger_start('before','--direct')
         self.call('ledger hook',data=request)
-        self.ledger_close('before')
+        self.ledger_close('before','--first-check unknown --reason unavailable')
         self.call('model-source on')
         self.ledger_start('direct','--direct')
         self.ledger_start('delegated')
@@ -595,10 +726,10 @@ class Sage(unittest.TestCase):
             self.call('ledger hook',data=dict(request,request_id='wrong',**change))
         for event in (request,request,dict(request,attempt_number=2,token_usage=dict(total_tokens=13))):
             self.call('ledger hook',data=event)
-        self.ledger_close('delegated')
-        self.ledger_close('direct')
+        self.ledger_close('delegated','--first-check unknown --reason unavailable')
+        self.ledger_close('direct','--first-check unknown --reason unavailable')
         self.call('ledger hook',data=dict(request,request_id='late'))
-        self.assertTrue(self.ledger_close('direct')['replayed'])
+        self.assertTrue(self.ledger_close('direct','--first-check unknown --reason unavailable')['replayed'])
         before,delegated,direct=self.call('history')
         for row in (before,delegated):
             self.assertNotIn('metered',row)
@@ -612,7 +743,7 @@ class Sage(unittest.TestCase):
         for key in ('first','next'):
             self.ledger_start(key,'--direct')
             self.call('ledger hook',data=request)
-            self.ledger_close(key)
+            self.ledger_close(key,'--first-check unknown --reason unavailable')
         first,second=self.call('history')
         self.assertEqual(first['tokens'],37)
         self.assertIsNone(second.get('tokens'))
@@ -623,12 +754,12 @@ class Sage(unittest.TestCase):
         self.ledger_start('first','--direct')
         self.ledger_start('second','--direct')
         self.call('ledger hook',data=request)
-        self.ledger_close('first')
-        self.ledger_close('second')
+        self.ledger_close('first','--first-check unknown --reason unavailable')
+        self.ledger_close('second','--first-check unknown --reason unavailable')
         self.ledger_start('partial','--direct')
         self.call('ledger hook',data=dict(request,request_id='good'))
         self.call('ledger hook',data=dict(request,request_id='missing',token_usage={}))
-        self.ledger_close('partial')
+        self.ledger_close('partial','--first-check unknown --reason unavailable')
         first,second,partial=self.call('history')
         for row in (first,second,partial):
             self.assertIsNone(row.get('tokens'))
@@ -646,7 +777,7 @@ class Sage(unittest.TestCase):
             self.call(key+' off')
             self.call(key+' on')
             self.call('ledger hook',data=dict(self.ledger_request(),request_id=key+'2'))
-            self.ledger_close(key)
+            self.ledger_close(key,'--first-check unknown --reason unavailable')
         for row in self.call('history'):
             self.assertIsNone(row.get('tokens'))
             self.assertNotIn('metered',row)
@@ -654,10 +785,11 @@ class Sage(unittest.TestCase):
     def test_assignment_integrity(self):
         self.ledger_start('mine')
         self.call('record --role sage --model test --task report --evidence run --correct 1 --id mine',ok=False)
-        self.call('ledger check --assignment mine --result pass --evidence proof --verification reported')
+        self.call('ledger check --assignment mine --result pass --evidence proof --verification reported',ok=False)
+        self.call('ledger check --assignment mine --result pass --evidence proof --verification source')
         self.ledger_close('mine','--verification test',ok=False)
         self.ledger_close('mine')
-        self.assertEqual(self.call('history')[0]['verification'],'reported')
+        self.assertEqual(self.call('history')[0]['verification'],'source')
 
     def test_ledger_disabled(self):
         request=self.ledger_request()
@@ -670,7 +802,7 @@ class Sage(unittest.TestCase):
         self.call('ledger hook',data=request)
         self.call('automation on')
         self.assertEqual(self.call('ledger status')['open'],['a'])
-        self.ledger_close('a')
+        self.ledger_close('a','--first-check unknown --reason unavailable')
         row,=self.call('history')
         self.assertNotIn('metered',row)
         self.assertIsNone(row.get('correct'))
@@ -684,7 +816,7 @@ class Sage(unittest.TestCase):
         self.ledger_start('changed')
         self.ledger_close('changed','--first-check revise --correct 1 --verification source --redo 1')
         self.ledger_start('untested')
-        gaps=self.ledger_close('untested','--first-check unknown --correct 1 --compact')
+        gaps=self.ledger_close('untested','--first-check unknown --reason no-evidence --correct 1 --compact')
         self.assertIn('first_pass',gaps['unmeasured'])
         first,change,last=self.call('history')
         self.assertEqual((first['correct'],first['first_pass'],first['redo']),(1,1,0))
@@ -692,8 +824,43 @@ class Sage(unittest.TestCase):
         self.assertIsNone(last['first_pass'])
         self.assertIsNone(last['redo'])
         self.ledger_start('gap','--goal audit')
-        result=self.call('checkpoint --role vizier --task testing --trigger goal --goal audit --id end --model unknown --evidence done --compact')
-        self.assertEqual(result['unfinished'],['gap'])
+        goal='checkpoint --role vizier --task testing --trigger goal --goal audit --id end --model unknown --evidence done --compact'
+        self.raw(goal+' --roster gap',ok=False)
+        self.assertIn('gap',self.call('ledger status')['open'])
+        self.ledger_close('gap','--first-check exempt --reason not-applicable')
+        self.raw(goal,ok=False)
+        self.raw(goal+' --roster gap,missing',ok=False)
+        self.assertFalse(self.raw(goal+' --roster gap')['replayed'])
+        self.ledger_start('late','--goal audit',ok=False)
+
+    def test_coaching_scope_and_default_competency(self):
+        self.raw(CHECKPOINT+' --trigger failure --id local --correct 0 --focus stale-source --scope task')
+        self.assertNotIn('coaching',self.raw('brief --role designer --task unrelated'))
+        self.raw(CHECKPOINT+' --trigger correction --id setback --lesson private-key --focus missing-test')
+        self.raw(CANDIDATE+' --id confirmed')
+        self.raw('brief --role designer --task map --assignment learning')
+        self.raw(CHECKPOINT.replace('local-evidence','design-2')+' --trigger task --id learning --lesson private-key --level adapted --first-check pass --verification visual')
+        self.assertIn('transfer',self.raw('mastery --role designer')['coaching']['trend'])
+
+    def test_periods_include_late_resolutions(self):
+        import datetime,runpy
+        api=runpy.run_path(str(SCRIPT))
+        now=datetime.datetime.now().astimezone()
+        def task(key,days,**more):
+            return dict(id=key,role='developer',task='unit',model='unknown',trigger='task',scope='project',
+                        recorded=(now-datetime.timedelta(days=days)).isoformat(),**more)
+        rows=[task('old',30),task('recent',29),task('bug',1,generation=1,review_result='fail'),
+              task('fixed',0,generation=1,resolves='bug')]
+        with sqlite3.connect(':memory:') as db:
+            api['ledger_init'](db)
+            for schema in ('authority(id,project)','automation(project,state)','settings(project,mode)'):
+                db.execute('CREATE TABLE '+schema)
+            db.execute("INSERT INTO authority VALUES(1,'p')")
+            api['publish_counts'](db,'p',True,'suggest',True,rows)
+            for period,n in [('all',4),('current',2),('month',3)]:
+                roles=api['portfolio_data'](db,period)['roles']
+                self.assertEqual(sum(r['tasks'] for r in roles),n)
+                self.assertEqual(sum(r['openReviews'] for r in roles),0)
 
     def test_transfer_evidence(self):
         self.call(CANDIDATE+' --id intro')

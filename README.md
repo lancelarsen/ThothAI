@@ -134,6 +134,10 @@ User-level skill refresh affects the entrypoints available to your other project
 
 ### Sage's Performance Ledger
 
+**Current Generation** shows work under the new [first-check rules](skills/thoth-sage/GUIDE.md#first-check-accountability). Switch to **Last 30 Days** or **All Time** for historical context. Sage checks assignment IDs against the goal roster and requires a first result or a reason for the gap. Vizier supplies the dispatch list. Work outside Thoth remains unobserved.
+
+**Adaptive Coaching** targets a specialist's recent setbacks and checks subsequent lesson use. **Collective Intelligence** compares matched work across team combinations, skills, models and instruction changes. Main receives aggregate counts from eligible projects. Shared lessons still require review.
+
 Did a change pass its first check? Did a specialist apply a lesson or need the same correction twice? Vizier starts a record with the usual brief. Sage links the checks, revisions, observed role outcomes and final result. **First Pass** counts passes out of known first checks. **Coverage** tells you how much work had a first check recorded. Missing evidence stays unknown.
 
 The **Project Dashboard** and **Main Dashboard** share an Obsidian and Gold design with dark and light modes. Main shows aggregate counts across eligible projects on this computer at `~/.thoth-sage/order.html`. It includes Main's own work and eligible outcomes from projects using private contribution mode. Project names and task details stay out of the comparison. [See the Performance Ledger](skills/thoth-sage/GUIDE.md#performance-ledger) for capture, eligibility and privacy controls.

@@ -20,7 +20,8 @@ Issue each Python command separately using the verified literal absolute path. C
 
 ```text
 python -I sage.py checkpoint --id t42-qa-fix1 --role qa --model unknown --task migration --evidence check-17 --trigger correction
-python -I sage.py checkpoint --id t42-qa-close --role qa --model unknown --task migration --evidence check-18 --trigger task --correct 1 --first-pass 0 --redo 1
+python -I sage.py brief --role qa --task migration --assignment t42-qa-close
+python -I sage.py checkpoint --id t42-qa-close --role qa --model unknown --task migration --evidence check-18 --trigger task --correct 1 --first-check revise --verification test --redo 1
 ```
 
 | Trigger | When to Run | What to Check |
@@ -133,12 +134,13 @@ Use Sage during work, including projects that last less than a day. On writable 
 4. Before the final goal report, Vizier records all participating task outcomes and then one `--trigger goal` checkpoint using the original goal ID. Verify the retrospective covers the participants. Check corrections, unknowns, effort, what worked, real application of prior lessons and guidance to revisit. Review unresolved items with their owners. Follow existing permissions for validated universal candidates immediately. No private history moves to another project. Use `retrospective --id EVENT` to read one saved review. The lookup uses the checkpoint ID.
 5. Active reviews run after 90 accumulated minutes on the next checkpoint. Sage counts intervals up to 30 minutes between eligible observations and excludes longer gaps. This approximates activity. The next active UTC day consolidates the previous active day. Idle projects do not wake up. Weekly backlog and monthly instruction reviews remain in place.
 
-For example, the same project goal could produce these three calls after status verification.
+For example, the same project goal could produce these calls after status verification.
 
 ```text
+python -I sage.py brief --role designer --task table --assignment ui7-work --goal ui7
 python -I sage.py checkpoint --compact --goal ui7 --id ui7-fix --role designer --task table --evidence e1 --model unknown --trigger correction --focus inconsistent-design --diagnosis skipped
-python -I sage.py checkpoint --compact --goal ui7 --id ui7-work --role designer --task table --evidence e2 --model unknown --trigger task --correct 1 --first-pass 0 --redo 1
-python -I sage.py checkpoint --compact --goal ui7 --id ui7-end --role vizier --task integration --evidence e3 --model unknown --trigger goal
+python -I sage.py checkpoint --compact --goal ui7 --id ui7-work --role designer --task table --evidence e2 --model unknown --trigger task --correct 1 --first-check revise --verification test --redo 1
+python -I sage.py checkpoint --compact --goal ui7 --id ui7-end --role vizier --task integration --evidence e3 --model unknown --trigger goal --roster ui7-work
 ```
 
 ## Academy of Thoth
@@ -190,6 +192,16 @@ Open `.thoth/local/status.json` for the installed project version, weekly and mo
 
 Setup, writable Thoth checks and local Sage changes refresh this ignored view. A scheduled review of other projects updates the journal. Each checkout catches up on its next writable use. Disabled automation leaves the file untouched. The journal and installation records remain authoritative. Keep this file local and out of Git.
 
+## First Check Accountability
+
+Before dispatch, Vizier keeps the assignment IDs in the work plan and runs a tracked brief for each participating role, including their own substantive work. Solo specialists own the same steps. Return the first acceptance result with an opaque receipt before rework. Include the method, cause when known, final result, role indicators, skills and review evidence in the handoff. Use the acceptance question in the brief with the project criteria. Do not treat exploratory tool runs as acceptance tests.
+
+Sage requires an existing assignment and records the first result permanently. For a single verified outcome use `--first-check pass` or `--first-check fail` with `--verification test`, source, review, receipt or visual. A revised handoff without separate receipts requires `--first-check revise`, verification, actual `--redo` and `--correct`. Prefer separate checks below. A reported claim alone does not verify a delivery.
+
+For unverified work use `--first-check unknown --reason no-evidence`. Other reasons are unavailable, interrupted and legacy. When the first recorded check was unknown, supply the reason alone at close. Reserve `--first-check exempt --reason not-applicable` for work without an acceptance criterion. Never use it for missing evidence. Unknown checks count against coverage. Exempt work is listed separately. Target 100% classification and 95% verified coverage of eligible work.
+
+At goal close use `--roster a1,a2,a3` with the actual dispatched assignment IDs, including Vizier when participating. Resolve failed writes, missing starts, mismatched IDs and open work before retrying. The helper cannot see unreported host dispatches. Never invent a pass or start time. Existing history stays unchanged. Carry completed legacy work in its historical goal. Use a new goal for work begun after the update.
+
 ## Performance Ledger
 
 When automation is on and permitted, Vizier opens one assignment per specialist in the ordinary brief and closes it at the task checkpoint. A specialist working alone owns their record. Use short opaque IDs. Carry the same goal through all related checkpoints. Keep risk, role and task consistent. Repeating the same receipt is safe. A read-only brief without an assignment does not start a clock.
@@ -203,7 +215,7 @@ python -I sage.py ledger check --assignment b17 --result pass --verification tes
 python -I sage.py checkpoint --compact --trigger task --role builder --task testing --id b17 --goal g7 --model unknown --evidence close17 --indicator regressions=0
 ```
 
-The example counts one revision, a missed first pass and a successful final result. A check may be pass, revise, fail or unknown. Use a cause of defect, requirement, design, handoff, missed-lesson or other for a missed check. Keep user corrections and reproduced failures as their own checkpoints. A pre-existing defect, changed scope, infrastructure retry or practice exercise is not a failed first delivery. Start a new assignment for changed requirements. If only the final outcome is known, supply `--first-check unknown` with that outcome. Retain older incomplete observations. Do not guess what happened.
+The example counts one revision, a missed first pass and a successful final result. A check may be pass, revise, fail or unknown. Use a cause of defect, requirement, design, handoff, missed-lesson or other for a missed check. Keep user corrections and reproduced failures as their own checkpoints. A pre-existing defect, changed scope, infrastructure retry or practice exercise is not a failed first delivery. Start a new assignment for changed requirements. If only the final outcome is known, supply `--first-check unknown --reason no-evidence` with that outcome. Retain older incomplete observations. Do not guess what happened.
 
 - The brief lists the role's allowed fields. Repeat `--indicator KEY=VALUE` for supported observations only. Flags require a checked yes or no. Counts require actual evidence, including for zero. Do not infer a clean security result, accurate decision or useful research just from task completion.
 - Use the matching lesson ID and evidence level when a retrieved lesson was applied, adapted or validated. Sage distinguishes a retrieval opportunity from demonstrated use. Use the existing review and skill fields above. Keep actual effort in `--seconds` separate from elapsed wall time, which includes pauses.
@@ -212,6 +224,14 @@ The example counts one revision, a missed first pass and a successful final resu
 
 ### Two Private Dashboards
 
-Open `.thoth/local/mastery.html` for this project. Open `~/.thoth-sage/order.html` for Main on the same computer and user account. Use the theme switch for light or dark mode. Performance and Quality show what was measured. Charts cover seven local calendar days. The headline counts cover recorded history. Reload after a writable checkpoint or `refresh-status`. Sage regenerates snapshots during work. There is no polling service.
+Open `.thoth/local/mastery.html` for this project. Open `~/.thoth-sage/order.html` for Main on the same computer and user account. Use the theme switch for light or dark mode. Performance and Quality show what was measured. Charts cover seven local calendar days. Headline counts follow the selected period. Reload after a writable checkpoint or `refresh-status`. Sage regenerates snapshots during work. There is no polling service.
 
 Main combines numeric summaries from enabled Main and eligible private-mode projects after their helpers refresh. Task-only and personal observations stay out. Manual, suggest-only and isolated child projects do not participate. Changing mode does not grant retroactive permission. Project names, task labels, raw histories, model names, receipts and private notes stay out of the aggregate. A small group can still reveal outcomes. Keep both files private. Respect owner edits and check skipped refreshes. Existing projects need a reviewed update with Sage enabled.
+
+## Adaptive Coaching and Collective Intelligence
+
+Current Generation starts with accountable task closures. Last 30 Days uses local calendar dates. All Time retains earlier sparse observations. The trend charts show the last seven calendar days within each selection. The Academy budget and Library inventory remain live. Main refreshes eligible counts on the same account. Older summaries need a project refresh for the new periods.
+
+Sage uses recent competency setbacks to target a practical exercise. Check proposed guidance against current authority, recurring mistakes, a changed case and a nearby control. Retire outdated guidance only after review. Follow the existing universal proposal workflow for validated, generalized lessons. Never transmit a private brief or automatically approve shared changes.
+
+Use known model and release identities. Sage stamps the helper release and a role instruction marker. Record an instructions checkpoint when guidance changes. Supply `--instruction-version` when an authoritative identifier is available. Report each used skill or supply `--no-skills` only for confirmed non-use. Omission stays unknown. Performance compares groups of five per side for complete measures, including goal partners, skills, models and setting changes. An unlisted partner may be unreported. These associations do not establish cause. Inspect regressions locally before recommending changes. Main receives aggregate comparison counts, never task, model, skill or project names.
