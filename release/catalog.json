@@ -346,7 +346,7 @@
       "dependencies": [],
       "id": "core",
       "required": true,
-      "version": "2026.1213.10"
+      "version": "2026.1214.1"
     },
     {
       "assets": [
@@ -398,7 +398,7 @@
       ],
       "id": "role.architect",
       "required": false,
-      "version": "2026.1213.10"
+      "version": "2026.1214.1"
     },
     {
       "assets": [
@@ -478,7 +478,7 @@
       ],
       "id": "role.coordinator",
       "required": false,
-      "version": "2026.1213.10"
+      "version": "2026.1214.1"
     },
     {
       "assets": [
@@ -530,7 +530,7 @@
       ],
       "id": "role.designer",
       "required": false,
-      "version": "2026.1213.10"
+      "version": "2026.1214.1"
     },
     {
       "assets": [
@@ -596,7 +596,7 @@
       ],
       "id": "role.developer",
       "required": false,
-      "version": "2026.1213.10"
+      "version": "2026.1214.1"
     },
     {
       "assets": [
@@ -662,7 +662,7 @@
       ],
       "id": "role.documentation",
       "required": false,
-      "version": "2026.1213.10"
+      "version": "2026.1214.1"
     },
     {
       "assets": [
@@ -714,7 +714,7 @@
       ],
       "id": "role.gatekeeper",
       "required": false,
-      "version": "2026.1213.10"
+      "version": "2026.1214.1"
     },
     {
       "assets": [
@@ -780,7 +780,7 @@
       ],
       "id": "role.qa",
       "required": false,
-      "version": "2026.1213.10"
+      "version": "2026.1214.1"
     },
     {
       "assets": [
@@ -832,7 +832,7 @@
       ],
       "id": "role.researcher",
       "required": false,
-      "version": "2026.1213.10"
+      "version": "2026.1214.1"
     },
     {
       "assets": [
@@ -898,7 +898,7 @@
       ],
       "id": "role.sage",
       "required": false,
-      "version": "2026.1213.10"
+      "version": "2026.1214.1"
     },
     {
       "assets": [
@@ -950,7 +950,7 @@
       ],
       "id": "role.scribe",
       "required": false,
-      "version": "2026.1213.10"
+      "version": "2026.1214.1"
     },
     {
       "assets": [
@@ -1016,7 +1016,7 @@
       ],
       "id": "role.security",
       "required": false,
-      "version": "2026.1213.10"
+      "version": "2026.1214.1"
     },
     {
       "assets": [
@@ -1040,14 +1040,14 @@
       ],
       "id": "writing",
       "required": false,
-      "version": "2026.1213.10"
+      "version": "2026.1214.1"
     }
   ],
   "recordType": "thoth-release-catalog",
   "release": {
-    "canonicalBundleDigest": "46fce43c36bd6d0a1c47786562aa1227a804b4b5f54c9736b9b50f46124e9134",
+    "canonicalBundleDigest": "1102d10dcdd63ae2fc29441e06a1c89543c370e01619ba65c6ed2ad67fd6e674",
     "packageName": "thoth-workspace",
-    "version": "2026.1213.10"
+    "version": "2026.1214.1"
   },
   "schemaVersion": 3
 }

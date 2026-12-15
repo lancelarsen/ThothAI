@@ -189,7 +189,7 @@ def exercise(project, env, assets, cache, existing):
     assert "Specialist Mastery" in (project / "AGENTS.md").read_text(encoding="utf8")
     dashboard = project / ".thoth/local/mastery.html"
     assert all(word in dashboard.read_text(encoding="utf8") for word in ("Library of Thoth", "Specialists", "Academy", "Costs"))
-    brief = check([*sage, "brief", "--role", "builder", "--task", "testing", "--risk", "security"], project, env)
+    brief = check([*sage, "brief", "--role", "builder", "--task", "testing", "--risk", "security", "--assignment", "work", "--goal", "short"], project, env)
     assert len(brief.strip()) <= 2450 and json.loads(brief)["review"]["name"] == "Watchman"
     assert "Continuous Professional Development" in (project / "AGENTS.md").read_text(encoding="utf8")
     assert not json.loads(check([*sage, "academy", "--next"], project, env))["due"]
@@ -198,7 +198,12 @@ def exercise(project, env, assets, cache, existing):
               "--trigger", trigger, "--role", role, "--task", "testing", "--model", "fixture",
               "--evidence", key, *extra], project, env))
     assert observe("builder", "correction", "fix", "--focus", "missing-test")["queued"] == 1
-    observe("builder", "task", "work", "--correct", "1")
+    assert "Performance Ledger" in (project / "AGENTS.md").read_text(encoding="utf8")
+    assert json.loads(check([*sage, "ledger", "status"], project, env))["open"] == ["work"]
+    observe("builder", "task", "work", "--first-check", "pass", "--verification", "test", "--indicator", "regressions=0")
+    ledger = json.loads(check([*sage, "ledger", "status"], project, env))
+    assert not ledger["openCount"] and ledger["coverage"]["passes"] == ledger["coverage"]["started"] == 1
+    assert "light-mode" in dashboard.read_text(encoding="utf8")
     closed=observe("vizier", "goal", "end")
     assert closed["retrospective"]["roles"]["developer"]["corrections"] == 1
     assert observe("vizier", "goal", "end")["replayed"]

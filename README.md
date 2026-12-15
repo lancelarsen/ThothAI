@@ -132,7 +132,13 @@ User-level skill refresh affects the entrypoints available to your other project
 
 ## Specialist Mastery
 
-Open `.thoth/local/mastery.html` in your project after a writable Sage checkpoint. The private dashboard works offline. Switch between **Overview**, **Specialists**, **Library**, **Academy** and **Costs**. Check who needs a second opinion, which tools helped and whether a lesson held up when the assignment changed. A missing measurement stays visible.
+### Sage's Performance Ledger
+
+Did a change pass its first check? Did a specialist apply a lesson or need the same correction twice? Vizier starts a record with the usual brief. Sage links the checks, revisions, observed role outcomes and final result. **First Pass** counts passes out of known first checks. **Coverage** tells you how much work had a first check recorded. Missing evidence stays unknown.
+
+The **Project Dashboard** and **Main Dashboard** share an Obsidian and Gold design with dark and light modes. Main shows aggregate counts across eligible projects on this computer at `~/.thoth-sage/order.html`. It includes Main's own work and eligible outcomes from projects using private contribution mode. Project names and task details stay out of the comparison. [See the Performance Ledger](skills/thoth-sage/GUIDE.md#performance-ledger) for capture, eligibility and privacy controls.
+
+Open `.thoth/local/mastery.html` in your project after a writable Sage checkpoint. The private dashboard works offline. Switch between **Overview**, **Specialists**, **Performance**, **Quality**, **Library**, **Academy** and **Costs**. Check who needs a second opinion, which tools helped and whether a lesson held up when the assignment changed. A missing measurement stays visible.
 
 Before substantive work, Sage gives each participating specialist a short brief with a role-specific toolkit and relevant experience. A high-risk assignment calls for independent review. A setback can prompt a practical trial. Earning Master takes a passing trial and three independently reviewed assignments, including an exception and a change in conditions.
 
