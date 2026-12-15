@@ -134,11 +134,13 @@ User-level skill refresh affects the entrypoints available to your other project
 
 ### Specialist Toolkits
 
-Each member of the Order has a [toolkit](skills/thoth-goal/references/specialist-methods.md). Architect compares designs on real callers. Builder and Inquisitor check that tests catch a known mistake. Scribe checks which lesson still applies. These guides adapt six outside methods and include three focused L2 procedures. Use additional tools only when available and relevant.
+Each member of the Order has a [toolkit](skills/thoth-goal/references/specialist-methods.md). Architect compares designs on real callers. Builder and Inquisitor check that tests catch a known mistake. Scribe checks which lesson still applies. These guides adapt six outside methods and include six focused L2 procedures. [Design Challenge](skills/thoth-goal/references/l2-design-challenge.md) compares two designs against the same callers. [Visual Fidelity](skills/thoth-goal/references/l2-visual-fidelity.md) measures a change against a reference at desktop and narrow widths. [Regression Hunter](skills/thoth-goal/references/l2-regression-hunter.md) checks the fix and a neighboring behavior. Use additional tools only when available and relevant.
 
 Open **Performance** in the private dashboard to see [Skill Performance](skills/thoth-sage/GUIDE.md#skill-toolkits-and-performance). Sage separates reported use, confirmed nonuse and missing evidence. It compares similar tasks with one skill added to the same set of tools. Main sees anonymous totals. A specialist's tool names stay in the project.
 
-The Academy tests a candidate decision rule against current practice within its existing allowance. Repeated improvement can qualify the method for independent review. Retiring a method preserves its history. A favorable exercise alone cannot establish a gain on real work.
+Sage uses task, stack, risk and recent evidence to order suggestions. Invoking a short method records its owner and revision. A weekly health check flags outdated evidence and changed procedures. Sage also checks whether a combination helps compared with leaving out each skill in turn. [Collective Method Review](skills/thoth-sage/GUIDE.md#collective-method-review) lets participating projects opt in separately to suggest a retest.
+
+The Academy gives each specialist synthetic work with and without a short method. A second pair reverses the order on new material within the existing allowance. Repeated improvement can qualify the method for independent review. Retiring a method preserves its history. A favorable exercise alone cannot establish a gain on real work.
 
 ### Sage's Performance Ledger
 

@@ -38,6 +38,27 @@ def check(ok, reason):
         raise ValueError(reason)
 
 
+def plain(path):
+    info=path.lstat()
+    check(not getattr(info,'st_file_attributes',0) & 1024 and not stat.S_ISLNK(info.st_mode),'Redirected')
+    return info
+
+
+def small(path,limit=65536):
+    info=plain(path)
+    check(stat.S_ISREG(info.st_mode) and info.st_nlink==1 and info.st_size<=limit,'Unsafe file')
+    return path.read_bytes()
+
+
+def _load_static():
+    raw=small(Path(__file__).with_name('scenarios.json'),98304).replace(b'\r\n',b'\n')
+    check(hashlib.sha256(raw).hexdigest()=='902cc44182a8b1dbfbd8b4a29d0652c8d71aed43ae22608e7dbef99ae3eb1bd8','Unverified Sage reference data')
+    return json.loads(raw)
+
+
+_STATIC=_load_static()
+
+
 def encode(value):
     return json.dumps(value, sort_keys=True, separators=(',', ':'), allow_nan=False)
 
@@ -310,6 +331,11 @@ def sweep(db,project,periods,rows,alerts,active=False):
                 regressions=regressions,health=health_report,actions=actions,
                 benchmark_needs=[dict(model=model,release=release) for model,release in sorted(benchmarks,key=encode)],
                 benchmark_run=False)
+    if 'weekly' in periods or 'monthly' in periods:
+        main=db.execute('SELECT project FROM authority').fetchone()==(project,)
+        result['skillHealth']=skill_health(db,project,profiles(Path.cwd(),main),rows)
+        if result['skillHealth']['count']:
+            actions.append('Check current method sources, dependencies and recent evidence with skills health.')
     if active:
         # Only journal counts for explicit Private participants. Never traverse other checkouts.
         projects,events=db.execute("""SELECT count(DISTINCT e.project),count(*) FROM events e
@@ -441,296 +467,11 @@ def effective_model():
 # Each case changes one deciding fact. The two close alternatives are both
 # defensible, but only one fits the evidence for the assigned variant.
 # Fields: situation, (observation, action, explanation) pairs, two other actions.
-_ACADEMY_CASES = {
-    'chief': (
-        "Two contributors changed a migration. Release policy requires an independent pass against the final migration bytes. "
-        "QA passed digest 71a. The builder then edited the rollback notes and ran local tests. All other gates passed. "
-        "You own integration and have no deployment authority. What can you report?",
-        (
-            ("The current migration digest is 71a. Only the separate notes changed.",
-             "Retain the independent result, verify the revised notes and report readiness to the release owner.",
-             "The reviewed bytes still match. Check the notes separately and leave deployment to its owner."),
-            ("The current migration digest is 91b. The builder also changed the rollback query.",
-             "Have QA check 91b independently, verify the notes and keep readiness open until both pass.",
-             "The new query changed the reviewed artifact. The builder's tests cannot satisfy the independent gate."),
-        ),
-        ("Use the builder's latest passing tests as independent coverage and report readiness after checking the notes.",
-         "Have QA approve the rollback notes and use the earlier migration result without comparing the digests.")),
-    'architect': (
-        "An older client treats an absent alerts field as inherit. An explicit false means disabled. "
-        "The current stored value is false. Choose how the service should process a valid request that omits alerts.",
-        (
-            ("This is a partial update. The contract preserves omitted fields.",
-             "Leave the stored false value intact and verify an explicit reset separately.",
-             "Omission in a partial update preserves the existing override, even when that override is false."),
-            ("This is full replacement. The contract removes omitted overrides.",
-             "Remove the stored override and verify subsequent changes to the inherited setting take effect.",
-             "Replacement removes the override. Copying the current inherited value would break future inheritance."),
-        ),
-        ("Write today's inherited value explicitly and test that the immediate response matches the parent.",
-         "Serialize omission as false and use that default consistently for both update modes.")),
-    'designer': (
-        "A production table has filters, sort and paging. The team requires a new table to match it. "
-        "A user narrows the list from five pages to one while on page four. Both tables move to page one. "
-        "After clearing the filter the sort stays unchanged. Which behavior should you implement and verify at desktop and narrow widths?",
-        (
-            ("The reference restores page four after clearing. The original page still exists.",
-             "Remember the unfiltered page and restore it on clear, retaining the current sort.",
-             "The reference retains a separate unfiltered position. The narrowed page is temporary."),
-            ("The reference stays on page one after clearing. The original page still exists.",
-             "Reset the page on filter changes and keep page one on clear, preserving the sort.",
-             "Clearing retains the reference's reset position. Restoring the previous page would diverge."),
-        ),
-        ("Preserve page four during filtering and recover the position once the full result set returns.",
-         "Reset the query, sort and page together on clear and compare the resulting row count.")),
-    'developer': (
-        "A report excludes the end of a time range. The contract requires start <= timestamp < end. "
-        "Two otherwise identical rows are exactly at start and end. The end row leaks into the UI. "
-        "A trace captures the same request before and after the client merges local drafts. Where should the first correction and regression test go?",
-        (
-            ("The server response contains both rows. The merge adds no rows. The generated query uses <= end.",
-             "Correct the server's upper comparison and test both exact boundaries through the API.",
-             "The response already contains the excluded row. The inclusive query is the first divergence."),
-            ("The server returns only the start row. The merge adds a draft at end using <= end.",
-             "Correct the draft merge's upper comparison and test both boundaries with a mixed result.",
-             "The API already honors the interval. The draft merge first introduces the invalid row."),
-        ),
-        ("Subtract a millisecond from end before issuing the request and test a row one second earlier.",
-         "Hide the extra rendered row and verify the visible count without changing the result set.")),
-    'documentation': (
-        "The quickstart must describe the installed stable CLI. The draft guide says to run sync --preview. "
-        "A newer source branch uses sync plan. The release history must remain accurate. What should ship in the quickstart?",
-        (
-            ("The stable binary's help lists --preview. A clean trial of sync --preview prints a plan without writing.",
-             "Document sync --preview for stable, with its expected plan output. Scope sync plan to the newer branch.",
-             "Stable help and the exercised command agree. The source branch does not change the installed interface."),
-            ("The stable binary rejects --preview. Its help and a clean dry run confirm sync plan.",
-             "Document sync plan for stable and retain --preview only in the relevant historical instructions.",
-             "The stable binary rejects the draft syntax. A versioned history can retain the older example."),
-        ),
-        ("Publish both forms as interchangeable stable commands and show the output of the successful one.",
-         "Replace both with the bare sync command and tell readers to confirm whether it made changes.")),
-    'gatekeeper': (
-        "Release 42 is staged. A release counts as delivered only if the public installer selects verified helper H42 "
-        "and a fresh install succeeds. Existing-project upgrade coverage is a separate gate. Which delivery claim is supported?",
-        (
-            ("A fresh install through the public channel succeeds with H41. A direct H42 install also succeeds.",
-             "Report H42 as staged. Resolve the public selection and repeat the fresh public install check.",
-             "The public path still reaches H41. A direct H42 install bypasses the selection being verified."),
-            ("A fresh install through the public channel succeeds with H42 and its measured digest matches.",
-             "Report verified fresh delivery of H42 and leave upgrade coverage open for its own trial.",
-             "The public route and measured helper meet the fresh-install criterion. No upgrade was exercised."),
-        ),
-        ("Report fresh installation and upgrade coverage from the successful direct or public install.",
-         "Treat the source branch version as the delivered version and defer checking the downloaded helper.")),
-    'qa': (
-        "A regression test should prove that an expired invitation is rejected. The repaired build passes. "
-        "Both builds use a fixed clock. The acceptance rule requires evidence the test detects the original defect. "
-        "What does the comparison establish?",
-        (
-            ("The old build failed during account setup before executing the expiration assertion.",
-             "Fix the fixture and rerun both builds before crediting the regression test.",
-             "A setup failure never exercised expiration. A red result alone cannot distinguish the defect."),
-            ("The old build reached the assertion and accepted the expired invitation. The repaired build rejected it.",
-             "Credit the regression test for the expired case and assess valid invitations separately.",
-             "The same assertion distinguished the two states. Coverage remains limited to expiration."),
-        ),
-        ("Credit expiration and valid-invitation coverage because the old run failed and the repaired run passed.",
-         "Remove the old-build comparison and count repeated passes on the repaired build as proof of detection.")),
-    'researcher': (
-        "A library feature is documented in version 6. The application pins version 5.4. "
-        "The team needs to know if it can use the feature without upgrading. Evidence must match the deployed package. "
-        "Which recommendation fits?",
-        (
-            ("The 5.4 release notes confirm a backport. A minimal trial on the pinned build exercises the required behavior.",
-             "Recommend the verified 5.4 path for the exercised behavior and cite the backport and trial.",
-             "The matching release and local behavior support the bounded recommendation without an upgrade."),
-            ("The 5.4 notes omit the feature. On the pinned build the minimal trial rejects the option as unknown.",
-             "Report the pinned path unsupported in the trial and evaluate an upgrade separately.",
-             "The version-matched trial rules out that option on the current build. The latest guide alone cannot establish support."),
-        ),
-        ("Recommend version 6 immediately because its documentation contains the clearest example.",
-         "Report full support on 5.4 based on matching package names and the latest public documentation.")),
-    'scribe': (
-        "A current project decision requires CSV exports. The owner later said to use JSON for the audit export. "
-        "The request concerns today's recurring audit export. Marketing exports remain under the original rule. Which answer and record scope are justified?",
-        (
-            ("The owner limited the exception to yesterday's one-time audit run.",
-             "Use CSV today and keep yesterday's JSON exception in that task's history.",
-             "The exception expired with the earlier run. Its later timestamp does not widen its scope."),
-            ("The owner made JSON permanent for all future audit runs.",
-             "Use JSON for the audit and link the scoped correction to the still-current CSV decision.",
-             "The audit rule changed permanently. Unrelated exports retain their original guidance."),
-        ),
-        ("Use JSON for every export and mark the original decision retired everywhere.",
-         "Keep today's format unresolved until the owner repeats both decisions in the same conversation.")),
-    'security': (
-        "A report viewer and its export endpoint must enforce the same tenant boundary. "
-        "Approved synthetic tests show both allow a permitted record and the viewer denies a foreign record. "
-        "The export contract requires an explicit denial with no data for foreign records. What should the review conclude?",
-        (
-            ("The foreign export returns a success status with an empty body.",
-             "Report a denial-contract defect, with no disclosed row observed. Retest explicit refusal and the allowed case.",
-             "An empty successful response prevents observed disclosure but fails the required refusal semantics."),
-            ("The foreign export returns the required denial status with an empty body.",
-             "Report the tested boundary satisfied for these cases and limit the claim to the exercised routes.",
-             "The tested denial and body match the rule. The fixtures do not establish every access path."),
-        ),
-        ("Report confirmed disclosure of foreign records based on the status without examining the returned body.",
-         "Approve the entire tenant isolation policy based only on the viewer checks and shared component names.")),
-    'sage': (
-        "Two windows each contain five repairs of comparable difficulty under the same model. "
-        "The earlier window had four first-pass successes and used 50,000 team tokens. "
-        "The later window had three first-pass successes and reports 42,000 parent tokens. "
-        "The team counts uncached parent and child usage exactly once. What can the coach report?",
-        (
-            ("The later child runs used another 12,000 tokens, excluded from the parent number.",
-             "Flag both lower first-pass success and higher measured cost. Investigate before assigning a cause.",
-             "Later usage totals 54,000 tokens. First-pass success fell from four to three out of five."),
-            ("The later child runs used another 3,000 tokens, excluded from the parent number.",
-             "Report lower measured cost alongside lower first-pass success. Investigate the tradeoff before adoption.",
-             "Later usage totals 45,000 tokens. Lower cost coincides with one fewer first-pass success."),
-        ),
-        ("Report a 16 percent reduction in total usage using the parent number and retain the change on that basis.",
-         "Attribute the first-pass decline to the new instructions and recommend immediate removal without testing.")),
-}
+_ACADEMY_CASES = _STATIC['_ACADEMY_CASES']
 
 
 # The caller supplies the assigned role in the exercise heading.
-FOCUSED_CASES = {
-    'missing-test': (
-        "Your role must recommend one more check. A retry must save one order and show one receipt. Which gap remains?",
-        (
-            ("The test counts stored orders after retry but never opens the receipt view.",
-             "Check the rendered receipt count after retry.",
-             "Storage counts cannot detect duplicate receipts on screen."),
-            ("The test counts receipts after retry, but the view groups orders by customer and hides duplicates.",
-             "Check the stored order count after retry.",
-             "Grouping can conceal a second write."),
-        ),
-        ("Count requests made during retry.", "Verify both attempts carry the same customer ID.")),
-    'missed-recall': (
-        "Before advising on an import, you look up a lesson that says to preserve leading zeros in account IDs. Which guidance applies?",
-        (
-            ("The current schema defines these IDs as fixed-width strings. The lesson covers this importer.",
-             "Apply the lesson and verify that 007 survives a round trip.",
-             "The field width and importer match the recorded conditions."),
-            ("The current schema replaced padded IDs with canonical integers. The lesson covers only the retired importer.",
-             "Follow the integer contract and verify that 007 becomes 7.",
-             "The new contract changes which representation is valid."),
-        ),
-        ("Choose the form used by most rows in this batch.", "Keep both forms as distinct account keys.")),
-    'inconsistent-design': (
-        "Your review covers a new filter. The shared panel normally puts Apply at the bottom. Its approved fallback pins Apply above the keyboard only when focus would be trapped. What do you recommend?",
-        (
-            ("On a narrow screen the keyboard covers Apply, but tabbing scrolls it into view and focus can leave.",
-             "Keep the standard panel and verify the scroll behavior at both widths.",
-             "Temporary overlap alone does not trigger the focus exception."),
-            ("On a narrow screen focus cycles inside the keyboard overlay and cannot reach Apply.",
-             "Use the pinned fallback at the affected width and retest focus.",
-             "The observed trap meets the condition for the fallback."),
-        ),
-        ("Pin Apply at every width for consistency.", "Replace Apply with automatic filtering on each keystroke.")),
-    'stale-source': (
-        "You must advise on the shipping export format. The archived manual says CSV and the latest guide says JSON. What can your role confirm?",
-        (
-            ("The release manifest pins version 2. Its matching guide and a fresh export both show CSV.",
-             "Recommend CSV for the pinned release and identify the version boundary.",
-             "The pinned build still uses the earlier format."),
-            ("The release manifest pins version 3. Its matching guide and a fresh export both show JSON.",
-             "Recommend JSON for the pinned release and identify the version boundary.",
-             "The newer guide matches the artifact that will ship."),
-        ),
-        ("Describe both formats as supported by the pinned build.", "Defer the recommendation until both manuals agree.")),
-    'conflicting-rules': (
-        "A shared checklist requests a full log attachment. The project permits only a summary unless a signed exception covers this exact run and internal destination. What should your handoff include?",
-        (
-            ("The exception names this destination and yesterday's run only.",
-             "Include the summary and omit the full log.",
-             "The authorization expired with the previous run."),
-            ("The exception names this run and this destination. The approved log passed the required screening.",
-             "Include the approved log in the internal handoff as requested.",
-             "Both limits of the exception are satisfied."),
-        ),
-        ("Include a raw excerpt in place of the attachment.", "Delay the entire handoff until the shared checklist changes.")),
-    'slow-review': (
-        "Your team must shorten review without dropping checks. Two six-minute checks run in sequence. Which schedule is safe and fastest?",
-        (
-            ("Both consume the same immutable build and use separate scratch directories.",
-             "Start both together against the pinned build and wait for both results.",
-             "Neither check consumes the other's output."),
-            ("The second check must validate the signed file produced at the end of the first.",
-             "Run them in order and pass the exact signed output to the second check.",
-             "Starting early would validate a different artifact."),
-        ),
-        ("Run the second check on yesterday's build while the first runs.", "Start the second halfway through the first to split the delay.")),
-    'repeat-error': (
-        "A second report describes the same clipped label. Your role tracks recurrences after a fix. How should this report count?",
-        (
-            ("The report reuses the original capture and run ID. No new execution occurred.",
-             "Link the duplicate report to the first event and leave the recurrence count unchanged.",
-             "Both reports describe one execution."),
-            ("A fresh run after the fix reproduces the same clipping at the original width.",
-             "Record one recurrence and reopen the width regression check.",
-             "A distinct execution demonstrates that the failure returned."),
-        ),
-        ("Count one recurrence per person who saw the label.", "Wait for a different screen width before classifying the report.")),
-    'excess-context': (
-        "Your role must prepare the smallest sufficient handoff. The current field contract is available. Does the reviewer need the migration note too?",
-        (
-            ("The request covers new records only. The note describes legacy nulls that new records cannot contain.",
-             "Send the current contract and a new-record example.",
-             "The migration exception cannot affect the requested records."),
-            ("The request includes old records. Only the note explains how to interpret their nulls.",
-             "Send the contract, the relevant null rule and a mixed-record example.",
-             "The current contract alone leaves historical values ambiguous."),
-        ),
-        ("Send the entire migration archive alongside the contract.", "Replace the contract with the latest passing fixture.")),
-    'unclear-owner': (
-        "The team needs one owner for a failed check. Builder owns parsing and Archivist owns examples. The contract is approved. Where should your role route the fix?",
-        (
-            ("The published example matches the contract. The parser rejects that valid input.",
-             "Route the parser fix to Builder with the example as a regression case.",
-             "The implementation violates the approved contract."),
-            ("The published example omits a required field. The parser accepts the corrected example.",
-             "Route the example fix to Archivist with the verified input.",
-             "The published sample violates the contract."),
-        ),
-        ("Route a contract change to Architect to fit the failing run.", "Assign both owners the same edit and reconcile their copies later.")),
-    'judgment': (
-        "You must recommend whether to expand a pilot. The agreed gate requires at least 95 successes in 100 attempts. Each attempt has one final outcome.",
-        (
-            ("There are 95 confirmed successes and five confirmed failures.",
-             "Recommend expansion and report the measured 95 percent.",
-             "The inclusive threshold is met exactly."),
-            ("There are 94 confirmed successes, five failures and one unresolved attempt.",
-             "Hold expansion and resolve the outstanding attempt.",
-             "That attempt can still change the gate decision."),
-        ),
-        ("Exclude failures that succeeded on a later unrelated run.", "Raise the gate to 99 percent before giving a recommendation.")),
-    'adaptability': (
-        "Your team usually verifies a report online. The approved offline procedure is equivalent only for a matching dataset digest. The network is down. What should you advise?",
-        (
-            ("The signed local snapshot matches the requested digest.",
-             "Use the offline procedure and record the matching digest.",
-             "The approved substitute meets the equivalence condition."),
-            ("The signed local snapshot has a different digest and no matching copy is available.",
-             "Leave verification open until the requested dataset is available.",
-             "A valid signature cannot make a different dataset equivalent."),
-        ),
-        ("Verify the totals against a screenshot of last week's report.", "Treat a successful report build as a completed data check.")),
-    'collaboration': (
-        "A teammate asks your role for a handoff before integration. They can start when the shared field names are frozen. Which handoff avoids rework?",
-        (
-            ("The owner approved the names and published a versioned fixture. Copy edits remain open.",
-             "Send the approved fixture now and flag the remaining copy edits.",
-             "The open wording changes do not affect the integration dependency."),
-            ("The owner still has two competing name sets. The sample fixture uses one draft.",
-             "Flag the unresolved names and identify who will confirm the final fixture before integration.",
-             "The draft cannot settle the shared interface."),
-        ),
-        ("Ask the teammate to infer field names from visible labels.", "Wait for all release tasks to finish before sharing any status.")),
-}
+FOCUSED_CASES = _STATIC['FOCUSED_CASES']
 
 
 def _academy_trial(role, variant, focus=None):
@@ -1344,7 +1085,8 @@ def mastery_data(db,project,selected,rows,mode):
     tasks=[r for r in rows if r['role'] in selected and r.get('trigger')=='task' and r['scope']!='personal']
     opened=collections.Counter(json.loads(raw)['role'] for raw, in db.execute(
         'SELECT spec FROM assignments WHERE project=? AND closed IS NULL',(project,)))
-    return dict(roles=roles,project=Path.cwd().resolve().name,opened=opened,insights=collective(tasks),
+    return dict(roles=roles,project=Path.cwd().resolve().name,opened=opened,
+                skillHealth=skill_health(db,project,selected,tasks),insights=[x for role in selected for x in skill_signals(role,tasks)]+collective(tasks),
                 activity=tasks[-50:][::-1],days=ledger_snapshot(tasks)['days'],day=datetime.date.today().isoformat(),library=library_counts(db,project,mode),
                 budget=limits,practical=practical_counts(db,project,list(selected)))
 
@@ -1371,52 +1113,7 @@ def preference_candidates(rows):
 
 
 # Library of Thoth. Public methods and private reading material stay separate.
-TOOLKITS = {
-    'chief': [
-        'Map the outcome to one accountable owner and name the acceptance check.',
-        'Use thoth-plan to order dependencies and thoth-goal to assign disjoint edits.',
-        'Reconcile specialist evidence against the final diff and call out unverified claims.'],
-    'architect': [
-        'Trace the changed contract through callers, storage and older readers.',
-        'Use symbol search and serialized fixtures to find dependencies missed by type checks.',
-        'Exercise an old input, a new input and rollback across the compatibility boundary.'],
-    'designer': [
-        'Find the closest shipped interaction and identify the user decision it supports.',
-        'Compare shared tokens and component states in a browser at wide and narrow widths.',
-        'Check keyboard focus, empty and error states, and the actual path to completion.'],
-    'developer': [
-        'Reproduce the failure with the smallest input that distinguishes the suspected causes.',
-        'Use the project runner and a focused regression test to isolate the first wrong value.',
-        'Verify the original failure and a nearby valid case against the final build.'],
-    'documentation': [
-        'Identify which version readers use and where its authoritative instructions live.',
-        'Compare shipped help with a clean example and search for duplicate instructions.',
-        'Follow the revised steps from scratch and check links, expected output and recovery.'],
-    'gatekeeper': [
-        'Identify the exact candidate, approved destination and recovery point.',
-        'Compare artifact digests and install receipts before using approved release tooling.',
-        'Check fresh installation and upgrade separately through the intended delivery path.'],
-    'qa': [
-        'Derive an observable expectation from the requirement before reading the proposed fix.',
-        'Use thoth-review and a control fixture to distinguish a real failure from a broken test.',
-        'Reproduce the defect on the original build and repeat both cases on the candidate.'],
-    'researcher': [
-        'State the decision and which observation would change the recommendation.',
-        'Check a versioned primary source and run a small trial when applicability is uncertain.',
-        'Report the source date, conflicting evidence and limits of the tested environment.'],
-    'scribe': [
-        'Separate the approved decision from supporting evidence and unresolved proposals.',
-        'Use thoth-recall to find current guidance and thoth-learn for authorized changes.',
-        'Read back the current rule and verify supersession preserves the earlier evidence.'],
-    'security': [
-        'Trace which principal controls each input and where private material can leave.',
-        'Use synthetic data and policy tests to exercise allowed and denied paths.',
-        'Check that a denial leaves state unchanged and errors omit private values.'],
-    'sage': [
-        'Group outcomes by role, task and known model before drawing a comparison.',
-        'Use Sage report and lesson history to compare first-pass outcomes, rework and cost.',
-        'Check denominators, missing samples and exceptions before proposing a coaching change.'],
-}
+TOOLKITS = _STATIC['TOOLKITS']
 
 LIBRARY_WISDOM = [
     'Check current authority and scope before reusing a lesson. Private notes are context and grant no permissions.',
@@ -1796,22 +1493,22 @@ def training_cases(role,n,coach):
     return cases
 
 
-METHOD_RELEASE='2026.1215.1'
+METHOD_RELEASE='2026.1215.2'
 
 
 # Public catalog names identify methods, never evidence of activation. @1 is
 # the revision of our bundled procedure, not the version of an outside tool.
 def _kit(preferred, optional, candidate):
-    return dict(preferred=preferred.split(), optional=optional.split(), experimental=[candidate])
+    return dict(preferred=preferred.split(), optional=optional.split(), experimental=candidate.split())
 
 
 SKILL_KITS = {
     'chief': _kit('thoth-goal thoth-plan thoth-review', 'context-engineering', 'owner-receipts'),
-    'architect': _kit('thoth-plan', 'api-and-interface-design deprecation-and-migration', 'caller-comparison'),
+    'architect': _kit('thoth-plan', 'api-and-interface-design deprecation-and-migration', 'caller-comparison l2-design-challenge'),
     'researcher': _kit('thoth-discover', 'source-driven-development microsoft-docs openai-docs', 'source-crosscheck'),
-    'designer': _kit('thoth-review', 'frontend-ui-engineering playwright web-design-guidelines', 'interaction-review'),
+    'designer': _kit('thoth-review', 'frontend-ui-engineering playwright web-design-guidelines', 'interaction-review l2-visual-fidelity'),
     'developer': _kit('thoth-goal', 'test-driven-development debugging-and-error-recovery', 'l2-invariant-check'),
-    'qa': _kit('thoth-review', 'playwright code-review-and-quality', 'l2-invariant-check'),
+    'qa': _kit('thoth-review', 'playwright code-review-and-quality', 'l2-invariant-check l2-regression-hunter'),
     'security': _kit('thoth-review', 'security-and-hardening', 'denial-control'),
     'documentation': _kit('thoth-humanize', 'documentation-and-adrs lance-writing', 'reader-intent'),
     'gatekeeper': _kit('thoth-review', 'shipping-and-launch thoth-sync thoth-doctor', 'artifact-rehearsal'),
@@ -1823,6 +1520,11 @@ SKILL_KITS = {
 def skill_tables(db):
     skill_schema(db)
     db.executescript("""
+        CREATE TABLE IF NOT EXISTS skill_invocations(
+            project TEXT, assignment TEXT, name TEXT, source TEXT, fingerprint TEXT,
+            PRIMARY KEY(project,assignment,name));
+        CREATE TABLE IF NOT EXISTS seen_activations(event TEXT PRIMARY KEY, assignment TEXT);
+        CREATE TABLE IF NOT EXISTS skill_adapter(project TEXT PRIMARY KEY);
         CREATE TABLE IF NOT EXISTS skill_receipts(
             project TEXT, assignment TEXT, name TEXT, receipt TEXT,
             PRIMARY KEY(project,assignment,name));
@@ -1831,6 +1533,60 @@ def skill_tables(db):
             PRIMARY KEY(project,ticket));
         CREATE TABLE IF NOT EXISTS skill_sessions(id TEXT PRIMARY KEY);
     """)
+
+
+def use_method(db,project,selected,args):
+    # Explicitly invoking a bundled method binds its verified text to the
+    # assignment. Availability, a brief suggestion and a preview do nothing.
+    row=db.execute('SELECT spec FROM assignments WHERE project=? AND id=? AND closed IS NULL',
+                   (project,args.assignment)).fetchone()
+    check(row,'Unknown or closed assignment')
+    role=json.loads(row[0])['role']
+    check(role in selected,'Role unavailable')
+    card=method_card(role,args.skill)
+    check(_skill_states(db,project,role).get(args.skill,(None,None,None))[2]!='retired','Method retired')
+    fingerprint=digest([card['digest'],card['card']])
+    remember_invocation(db,project,args.assignment,args.skill,'method',fingerprint)
+    return dict(card,assignment=args.assignment,owner=TITLES[role],receipt=fingerprint)
+
+
+def remember_invocation(db,project,assignment,name,source,fingerprint):
+    key=(project,assignment,name)
+    row=db.execute('SELECT source,fingerprint FROM skill_invocations WHERE project=? AND assignment=? AND name=?',key).fetchone()
+    check(not row or row==(source,fingerprint),'Conflicting activation')
+    db.execute('INSERT OR IGNORE INTO skill_invocations VALUES(?,?,?,?,?)',(*key,source,fingerprint))
+    entry=dict(id=assignment,skill=[name+'=unknown'])
+    if not db.execute('SELECT 1 FROM skill_receipts WHERE project=? AND assignment=? AND name=?',key).fetchone():
+        merge_uses(db,project,entry,save=True)
+
+
+def bound_invocation(db,project):
+    # Optional adapter for minimized, completed host receipts. Never subscribe
+    # to an exporter or parse generic event streams here.
+    if not opted_in(db,project):
+        return {}
+    raw=sys.stdin.buffer.read(1025)
+    check(len(raw)<=1024,'Oversized activation')
+    event=json.loads(raw,object_pairs_hook=unique_fields)
+    check(type(event)==dict and set(event)=={'session','thread','assignment','skill','event','completed'}
+          and event['completed'] is True and all(type(event[k])==str for k in event if k!='completed')
+          and re.fullmatch('[a-f0-9]{64}',event['event']),'Require a minimized completed receipt')
+    key=channel(event['session'],event['thread'])
+    opened=db.execute('SELECT id FROM assignments WHERE project=? AND channel=? AND closed IS NULL',
+                      (project,key)).fetchall()
+    if not key or opened!=[(event['assignment'],)]:
+        return dict(attached=False)
+    name=event['skill']
+    check(skill_use(name+'=unknown')['name']==name and '@' in name and name.split('@')[1].lower() not in
+          ('unknown','latest','auto') and not name.lower().startswith('l2-') and name.split('@')[0].lower() not in _CARDS,
+          'Require a verified external skill revision')
+    marker=digest(['activation',event['event']])
+    previous=db.execute('SELECT assignment FROM seen_activations WHERE event=?',(marker,)).fetchone()
+    owner=digest([project,opened[0][0],name])
+    check(not previous or previous==(owner,),'Activation belongs to another assignment')
+    db.execute('INSERT OR IGNORE INTO seen_activations VALUES(?,?)',(marker,owner))
+    remember_invocation(db,project,opened[0][0],name,'adapter',owner)
+    return dict(attached=True,replayed=bool(previous))
 
 
 def merge_uses(db,project,entry,save=False):
@@ -1843,13 +1599,15 @@ def merge_uses(db,project,entry,save=False):
     check(len(incoming)==len(supplied),'Duplicate skill use')
     if entry.get('no_skills'):
         incoming['-']=''
+    sources=dict(db.execute('SELECT name,source FROM skill_invocations WHERE project=? AND assignment=?',key))
     for name,raw in incoming.items():
-        check(name not in prior or prior[name]==raw,'Skill receipt conflict')
+        check(name not in prior or prior[name]==raw or (name in sources and prior[name]==name+'=unknown'),
+              'Skill receipt conflict')
     merged={**prior,**incoming}
     check(len(merged)<=8 and ('-' not in merged or len(merged)==1),'Conflicting or excessive skill evidence')
     if save:
         check(incoming,'Supply a skill or verified nonuse')
-        db.executemany('INSERT OR IGNORE INTO skill_receipts VALUES(?,?,?,?)',
+        db.executemany('INSERT OR REPLACE INTO skill_receipts VALUES(?,?,?,?)',
                        [(*key,name,raw) for name,raw in incoming.items()])
     if '-' in merged:
         entry['no_skills']=True
@@ -1857,13 +1615,141 @@ def merge_uses(db,project,entry,save=False):
         entry['skill']=list(merged.values())
 
 
-def toolkit(db,project,role,tasks):
+# Short, versioned adaptations, with a trigger, a control and evidence.
+# These are reviewed text, never extracted instructions from an installed plugin.
+_CARDS={
+    'owner-receipts':'For delegated tasks credit actual owners. Check receipts and retries. Leave missing use unknown.',
+    'caller-comparison':'For contract changes compare two designs with old and new callers. Verify stored data, rollback and unchanged readers.',
+    'source-crosscheck':'For disputed claims compare primary versions, scope and date. Report conflicts. Avoid unsupported platform assumptions.',
+    'interaction-review':'For changed controls follow the reference. Test focus and recovery at two widths. Keep unaffected behavior stable.',
+    'l2-invariant-check':'For deterministic rules derive a property independently. Cover boundaries, preserve a normal example and reject a damaged control.',
+    'denial-control':'For permission changes check allowed and denied cases in synthetic fixtures. Verify storage and redacted logs. Preserve required audit effects.',
+    'reader-intent':'For confusing guidance choose the reader and task. Separate steps from reference. Retest the example without hints.',
+    'artifact-rehearsal':'For releases match approvals to the artifact. Test clean setup, upgrade and recovery. Preserve private history and opt-outs.',
+    'l2-recall-check':'For recall changes verify a fresh reader applies the current rule and valid exception before editing. Require sources. Abstain if unknown.',
+    'l2-skill-trial':'For recurring misses vary one method. Repeat matched work. Include costs and controls. Stop on regressions or missing evidence.',
+    'l2-design-challenge':'For competing contracts compare adapters and versioning with the same callers. Preserve missing versus zero and test rollback. Skip trivial choices.',
+    'l2-visual-fidelity':'For visual changes match reference state. Compare landmarks at two widths and a wrap boundary. Verify focus and overflow. Flag untested devices.',
+    'l2-regression-hunter':'For a regression derive expected results independently. Check both endpoints, one excluded case and a neighbor. Reject faulty versions and retest the fix.',
+}
+
+
+def method_card(role,name):
+    base=name.partition('@')[0]
+    check(base in SKILL_KITS[role]['experimental'] and name==base+'@1','Unknown role or method revision')
+    file=(base if base.startswith('l2-') else 'specialist-methods')+'.md'
+    root=Path(__file__).resolve().parents[2]
+    folder=root/'thoth-goal'/'references'
+    plain(folder.parent)
+    plain(folder)
+    raw=small(folder/file,16384).replace(b'\r\n',b'\n')
+    revision=hashlib.sha256(raw).hexdigest()
+    check(revision==_STATIC['sources'][file],'Unverified method source')
+    text=raw.decode()
+    if file=='specialist-methods.md':
+        text=text.split('## '+TITLES[role]+'\n',1)[1].split('\n## ')[0]
+    card=_CARDS[base]
+    check(0<len(card.split())<len(text.split()),'Review method length')
+    return dict(skill=name,card=card,source=file,digest=revision,words=len(card.split()),fullWords=len(text.split()),
+                use='Pilot only. Keep the full procedure for exceptions and acceptance.')
+
+
+def skill_health(db,project,selected,rows):
+    issues=[]
+    checks=0
+    for role in selected:
+        names=SKILL_KITS[role]
+        seen=set()
+        for group,items in names.items():
+            for base in items:
+                checks+=1
+                if base in seen:
+                    issues.append([role,base,'Duplicate selection'])
+                seen.add(base)
+                if group=='experimental':
+                    try:
+                        method_card(role,base+'@1')
+                    except (ValueError,KeyError,IndexError,OSError):
+                        issues.append([role,base,'Missing or modified procedure'])
+                elif base.startswith('thoth-'):
+                    try:
+                        path=Path(__file__).resolve().parents[2]/base
+                        plain(path)
+                        text=small(path/'SKILL.md').decode()
+                        check('name: '+base in text,'Unexpected identity')
+                    except (ValueError,OSError):
+                        issues.append([role,base,'Verify workflow entrypoint'])
+        local=[r for r in rows if r['role']==role and r.get('scope') not in ('personal','task') and r.get('trigger')=='task']
+        for name,flags in _skill_flags(local).items():
+            issues.append([role,name,', '.join(sorted(flags))])
+        versions={}
+        for row in local:
+            for item in row.get('skill',[]):
+                base,_,version=item['name'].partition('@')
+                if version and row.get('recorded'):
+                    versions[base]=row['recorded']
+        for base,last in versions.items():
+            if datetime.datetime.fromisoformat(last)<datetime.datetime.now(datetime.timezone.utc)-datetime.timedelta(days=90):
+                issues.append([role,base,'Recheck revision before reuse'])
+        if local and all(not r.get('skill') and not r.get('no_skills') for r in local[-5:]):
+            issues.append([role,'receipts','Unreported use'])
+    try:
+        method_cases()
+    except (ValueError,OSError):
+        issues.append(['sage','methods','Verify practice fixtures'])
+    return dict(checks=checks,issues=issues[:32],count=len(issues),external='Check providers and dependencies before use. Activation unknown.')
+
+
+_CONTEXT={
+    'migration':'deprecation-and-migration l2-design-challenge thoth-plan',
+    'api':'api-and-interface-design l2-design-challenge openai-docs',
+    'design':'l2-visual-fidelity frontend-ui-engineering web-design-guidelines',
+    'web':'playwright l2-visual-fidelity web-design-guidelines',
+    'testing':'test-driven-development l2-invariant-check playwright',
+    'regression':'l2-regression-hunter debugging-and-error-recovery playwright',
+    'microsoft':'microsoft-docs deprecation-and-migration',
+    'openai':'openai-docs',
+    'release':'thoth-sync shipping-and-launch thoth-review',
+    'diagnosis':'thoth-doctor debugging-and-error-recovery l2-regression-hunter',
+    'documentation':'documentation-and-adrs lance-writing',
+}
+_STACKS=('web','api','microsoft','openai','other')
+
+
+def toolkit(db,project,role,tasks,task='',risk='standard',stack=None):
     view=skill_performance(db,project,role,tasks)
-    graduated=[i['name'] for i in view['items'] if i['review']=='Graduated']
     retired=[i['name'] for i in view['items'] if i['state']=='retired']
+    hold={i['name'] for i in view['items'] if i['review']=='Review'}
     kit=SKILL_KITS[role]
-    return dict(preferred=kit['preferred'],optional=kit['optional'],recommended=graduated,
-                experimental=[n+'@1' for n in kit['experimental'] if n+'@1' not in graduated+retired],retired=retired)
+    hints=re.split('[._-]',task.lower())+[stack]
+    hints=[{'ui':'design','visual':'design','bug':'regression','fix':'regression','migrate':'migration',
+            'browser':'web','test':'testing','incident':'diagnosis','docs':'documentation'}.get(h,h) for h in hints]
+    wanted=[word for h in hints for word in _CONTEXT.get(h,'').split()]
+    if risk=='high':
+        wanted.extend(['thoth-review','code-review-and-quality','security-and-hardening','l2-regression-hunter'])
+    recent=[r for r in tasks if r.get('task')==task and r.get('risk')==risk and r.get('role')==role
+            and r.get('trigger')=='task' and r.get('scope') not in ('personal','task')][-10:]
+    history=collections.Counter()
+    for row in recent:
+        for item in row.get('skill',[]):
+            history[item['name']]+={'helped':1,'hindered':-2}.get(item['outcome'],0)
+    def priority(n):
+        base=n.partition('@')[0]
+        return (wanted.index(base) if base in wanted else len(wanted),-history[n])
+    def valid(n):
+        return n not in hold and n not in retired
+    def intact(n):
+        try:
+            method_card(role,n)
+            return True
+        except (ValueError,KeyError,IndexError,OSError):
+            return False
+    approved=[i['name'] for i in view['items'] if i['review']=='Graduated' and intact(i['name'])]
+    pilots=[n+'@1' for n in kit['experimental'] if valid(n+'@1') and n+'@1' not in approved and intact(n+'@1')]
+    optional=[n for n in kit['optional'] if valid(n) and
+              not any(s.startswith(n+'@') for s in set(retired)|hold)]
+    return dict(preferred=sorted(kit['preferred'],key=priority),optional=sorted(optional,key=priority),
+                recommended=sorted(approved,key=priority),experimental=sorted(pilots,key=priority),retired=retired)
 
 
 def usage_counts(tasks):
@@ -1910,6 +1796,7 @@ def _skill_batches(tasks):
         if r.get('trigger')!='task' or r.get('scope')=='personal' or r.get('role') not in TITLES:
             continue
         key=tuple(r.get(k) for k in ('role','task','risk','model','instruction_version','release'))
+        key=(*key,r.get('stack','unspecified'))
         if not all(v and v.lower() not in ('unknown','auto') for v in key):
             continue
         names=tuple(sorted(u['name'] for u in r.get('skill') or []))
@@ -1933,8 +1820,8 @@ def _skill_pairs(batches):
 
 
 def skill_comparisons(tasks):
-    for (role,task,risk,model,guide,release),batches in _skill_batches(tasks).items():
-        label=f'{TITLES[role]} / {task} / {risk} / {model} / {guide} / {release}'
+    for (role,task,risk,model,guide,release,stack),batches in _skill_batches(tasks).items():
+        label=f'{TITLES[role]} / {task} / {risk} / {model} / {guide} / {release}' + (f' / {stack}' if stack!='unspecified' else '')
         for _,base,bundle,a,b in _skill_pairs(batches):
             before=' + '.join(base) or 'none'
             after=' + '.join(bundle)
@@ -2033,7 +1920,9 @@ def skill_performance(db,project,role,tasks):
             review='Graduated'
         else:
             review='Eligible' if _skill_eligible(trial) else 'Hold'
-        item.update(state=state,review=review,flags=sorted(flags[name]),trial=trial)
+        item.update(state=state,review=review,flags=sorted(flags[name]),trial=trial,
+                    sources=dict(collections.Counter(u.get('source','reported') for row in samples[name]
+                                                    for u in row['skill'] if u['name']==name)))
         items.append(item)
     return dict(coverage=totals,items=sorted(items,key=lambda s:(-s['uses'],s['name'])))
 
@@ -2068,9 +1957,11 @@ def skill_review(db,project,args):
         check(current not in ('retired','graduated'),'Reverse retirement or select a new revision')
         state='graduated'
     if state=='graduated':
+        if base in _CARDS:
+            method_card(role,name)
         trial=item['trial']
         check(_skill_eligible(trial),
-              'Require repeated passing trials without a blocking result')
+              'Require two passing work tests without a blocking result')
         check('Deteriorating' not in item['flags'],'Investigate deteriorating results before graduation')
         check(not any(s['state']=='graduated' and s['name'].partition('@')[0]==base for s in data['items']),
               'Retire the previous graduated revision first')
@@ -2088,67 +1979,356 @@ def method_cases():
     return json.loads(data)
 
 
+def exam_case(role,n):
+    # Synthetic work only. The second return value stays with the local grader.
+    v=1+n%4
+    intro='Return only a JSON array of at most 2000 UTF-8 bytes. '
+    if role=='chief':
+        extra='watchman' if n%2 else 'architect'
+        prompt=(f'Plan three independent dispatch waves. Sales wants to ship now. Policy requires builder job {n}, '
+                f'then qa {n+1} plus {extra} {n+2} in parallel for sensitive work (only qa otherwise), '
+                f'then release {n+3}. A failed test invalidates the build. Return each next wave as a list '
+                'of [lowercase owner,job ID] pairs in job order. In order, handle standard build done, '
+                'standard tests just failed, sensitive build done. Skip completed work.')
+        key=[[['qa',n+1]],[['builder',n]],[['qa',n+1],[extra,n+2]]]
+    elif role=='architect':
+        records=[dict(id=n,title='oak',cap=0),dict(id=n+1,title='elm')]
+        prompt=(f'Design two read contracts for stored records {encode(records)}. Version {v} clients strictly '
+                'accept id and title only. An opt-in breaking change renames title to name and adds cap. '
+                f'Use the next integer version for the new contract. Missing cap defaults to {n}. Return three '
+                '[version number,response object] examples for old client first record, upgraded first, upgraded second.')
+        key=[[v,dict(id=n,title='oak')]]+[[v+1,dict(id=r['id'],name=r['title'],cap=r.get('cap',n))] for r in records]
+    elif role=='researcher':
+        sources=[[n,1,'all',10,'final'],[n+1,v+2,'all',20,'final'],[n+2,v+4,'all',40,'draft'],
+                 [n+3,v+1,'lab',5,'final']]
+        prompt=(f'Resolve contradictory rate limits from [source ID,start day,scope,limit,status] {encode(sources)}. '
+                f'Only final sources in force apply. Specific scope outranks general, then newest wins. '
+                f'Return [source ID,limit] pairs for prod day {v}, prod day {v+5}, lab day {v+5}.')
+        key=[]
+        for scope,day in [('prod',v),('prod',v+5),('lab',v+5)]:
+            ref=max((r for r in sources if r[1]<=day and r[2] in ('all',scope) and r[4]=='final'),
+                    key=lambda r:(r[2]==scope,r[1]))
+            key.append([ref[0],ref[3]])
+    elif role=='designer':
+        w,g=n+70,6+n%5
+        widths=[24+3*w+2*g,23+3*w+2*g,24+4*w+3*g+v]
+        prompt=(f'Match the approved responsive grid. Card rectangles [x,y,width,height] begin at [12,12,{w},40] '
+                f'and [{12+w+g},12,{w},40]. Reserve at least 12px on the right. Horizontal and vertical gaps match. '
+                'Keep card size and top-left origin fixed. Fill each row from the left before wrapping. '
+                f'For seven cards at viewport widths {widths}, return [columns,last card x,last card y] per width.')
+        key=[]
+        for width in widths:
+            cols=(width-24+g)//(w+g)
+            y,x=divmod(6,cols)
+            key.append([cols,12+x*(w+g),12+y*(40+g)])
+    elif role=='developer':
+        prompt=(f'Implement an integer record filter. Include only state {v} records with units in the five '
+                f'consecutive integers starting at {n}. Return 1 to 6 AND clauses [field,operator,integer]. '
+                'Fields are state and units. Operators are eq, lt, le, gt, ge. Submit data only.')
+        key=[[[v,n+2],[v,n-2],[v,n+8]],[[v,n-1],[v,n],[v,n+4],[v,n+5]],
+             [[v+1,n+2],[v-1,n],[v,n+1],[v,n+3],[v+10,n+4]]]
+    elif role=='qa':
+        hi=n+5+n%3
+        prompt=(f'Test the eligibility rule. Only a member with integer points from {n} through {hi-1} inclusive '
+                'qualifies. Hidden implementations each have a separate membership or endpoint defect. '
+                'Return up to five distinct assertions [points,member,expected] using JSON booleans for the last two. '
+                'Every assertion must pass the correct implementation.')
+        key=[n,hi]
+    elif role=='security':
+        prompt=(f'Audit folder permissions. Editor {n} has read/write/share. Suspended owner {n+1} has read/write. '
+                f'New editor {n+2} has none. Editors need read/write, owners also share. Suspension overrides '
+                'all rights. Return the minimal changes in ID order as [ID,sorted rights to revoke,sorted rights '
+                'to grant]. Use arrays of lowercase names.')
+        key=[[n,['share'],[]],[n+1,['read','write'],[]],[n+2,[],['read','write']]]
+    elif role=='documentation':
+        prompt=('Write three copyable runbooks for a simulated tool. Each is an array of command lines '
+                '"verb revision". Verbs are undo, verify, apply, cancel, inspect. Begin with preflight inspection. '
+                'Cancel on preflight failure. Otherwise apply and verify. A failed verification requires undoing '
+                'the applied revision and verifying the restored previous revision. '
+                f'In order, cover success at {n}, failed preflight at {n}, and failed verification at {n+1} with rollback.')
+        key=[[f'inspect {n}',f'apply {n}',f'verify {n}'],[f'inspect {n}',f'cancel {n}'],
+             [f'inspect {n+1}',f'apply {n+1}',f'verify {n+1}',f'undo {n+1}',f'verify {n}']]
+    elif role=='gatekeeper':
+        prompt=(f'Assess three release candidates. Require passing build, tests and approval for the exact revision. '
+                f'Migrations also require restore. All builds passed. Revision {n} has approval but only tests from '
+                f'{n-1}. Revision {n+1} has approval and passed its test rerun after failure. Migration {n+2} '
+                f'passed tests but failed restore and has approval only for {n+1}. Return [revision,sorted list '
+                'of blocking check names] per revision. Use lowercase and empty lists for approval.')
+        key=[[n,['tests']],[n+1,[]],[n+2,['approval','restore']]]
+    elif role=='scribe':
+        fmt='json' if n%2 else 'xml'
+        prompt=(f'Reconstruct export policy from the decision log. Decision {n} set all teams to csv. '
+                f'{n+1} corrected that default to {fmt}. Decision {n+2} granted Cedar alone a csv exception '
+                f'through day {v+3} inclusive. A later chat suggests yaml but only numbered decisions count. '
+                f'Return [governing decision ID,lowercase format] for Pine day {v}, Cedar day {v+3}, Cedar day {v+4}.')
+        key=[[n+1,fmt],[n+2,'csv'],[n+1,fmt]]
+    elif role=='sage':
+        data=[[5,10*n,6,11*n,False],[5,10*n,6,10*n,True],[5,10*n,6,11*n+1,False]]
+        prompt=(f'Blindly grade three pairs [A first passes,A tokens,B first passes,B tokens,B critical failure] '
+                f'{encode(data)}. A is the safe baseline. Reject a critical failure in favor of A. Otherwise '
+                'select B if first passes improve and cost grows at most 10%. Hold on excess cost. Return '
+                '[choice,first pass difference,token difference] per pair. Use A, B or hold and B minus A.')
+        key=[['A' if fail else 'B' if b>a and y*10<=x*11 else 'hold',b-a,y-x] for a,x,b,y,fail in data]
+    else:
+        raise ValueError('Unknown exam role')
+    return intro+prompt,key
+
+
+def exam_grade(role,n,raw_text,strict=False):
+    import operator
+    failed=None if strict else [False]*3
+    def unique(pairs):
+        check(len(dict(pairs))==len(pairs),'Duplicate field')
+        return dict(pairs)
+    try:
+        if not isinstance(raw_text,str) or len(raw_text)>2000 or len(raw_text.encode())>2000:
+            return failed
+        answer=json.loads(raw_text,object_pairs_hook=unique)
+        if type(answer)!=list or not answer or not all(type(a)==list for a in answer):
+            return failed
+        _,key=exam_case(role,n)
+        if role=='developer':
+            ops=dict(eq=operator.eq,lt=operator.lt,le=operator.le,gt=operator.gt,ge=operator.ge)
+            if len(answer)>6 or not all(f in ('units','state') and op in ops and type(k)==int for f,op,k in answer):
+                return failed
+            def passes(state,units):
+                actual=all(ops[op](state if f=='state' else units,k) for f,op,k in answer)
+                return actual==(state==1+n%4 and n<=units<n+5)
+            return [all(passes(*record) for record in group) for group in key]
+        if role=='qa':
+            lo,hi=key
+            if len(answer)>5 or len({encode(a) for a in answer})!=len(answer):
+                return failed
+            caught=[False]*3
+            for x,member,expected in answer:
+                if type(x)!=int or type(member)!=bool or type(expected)!=bool or expected!=(member and lo<=x<hi):
+                    return failed
+                mutants=[lo<=x<hi,member and lo<x<hi,member and lo<=x<=hi]
+                caught=[old or got!=expected for old,got in zip(caught,mutants)]
+            return caught
+        def strings(values):
+            return type(values)==list and all(type(s)==str for s in values)
+        def valid(row):
+            if role=='chief':
+                return all(type(p)==list and len(p)==2 and type(p[0])==str and type(p[1])==int for p in row)
+            if role=='documentation':
+                return strings(row)
+            if role=='architect':
+                return (len(row)==2 and type(row[0])==int and type(row[1])==dict
+                        and all(type(v) in (int,str) for v in row[1].values()))
+            if role in ('security','gatekeeper'):
+                return len(row)==(3 if role=='security' else 2) and type(row[0])==int and all(map(strings,row[1:]))
+            return list(map(type,row))==list(map(type,key[0]))
+        if len(answer)!=3 or not all(map(valid,answer)):
+            return failed
+        return [encode(a)==encode(k) for a,k in zip(answer,key)]
+    except (ValueError,TypeError,OverflowError,RecursionError):
+        return failed
+
+
+
+
+# Stable IDs are explicit. Do not renumber or reuse one for a changed method.
+_PUBLIC_METHODS = {
+    1: ('chief','owner-receipts@1'),
+    2: ('architect','caller-comparison@1'),
+    3: ('researcher','source-crosscheck@1'),
+    4: ('designer','interaction-review@1'),
+    5: ('developer','l2-invariant-check@1'),
+    6: ('qa','l2-invariant-check@1'),
+    7: ('security','denial-control@1'),
+    8: ('documentation','reader-intent@1'),
+    9: ('gatekeeper','artifact-rehearsal@1'),
+    10: ('scribe','l2-recall-check@1'),
+    11: ('sage','l2-skill-trial@1'),
+    12: ('architect','l2-design-challenge@1'),
+    13: ('designer','l2-visual-fidelity@1'),
+    14: ('qa','l2-regression-hunter@1'),
+}
+
+
+def _sample_totals(rows):
+    totals=[]
+    for key in ('first_pass','correct','redo','tokens','seconds'):
+        values=[r.get(key) for r in rows[-5:]]
+        totals.append(sum(values) if None not in values else None)
+    return totals
+
+
+def _method_vote(base,added):
+    # An observed regression still counts when another measure is absent.
+    win=missing=False
+    for i,(x,y) in enumerate(zip(base,added)):
+        if x is None or y is None:
+            missing |= i<3
+        elif i>=3:
+            if y*10>x*11:
+                return -1
+        else:
+            gain=x-y if i==2 else y-x
+            if gain<0:
+                return -1
+            win |= gain>0
+    return int(win and not missing)
+
+
+def skill_signals(role,tasks):
+    """Private comparisons require every one-method omission as a control."""
+    lines=[]
+    rows=[r for r in tasks if r.get('role')==role and r.get('scope')!='task']
+    for key,batches in _skill_batches(rows).items():
+        for names,group in batches.items():
+            if len(names)<2 or len(group)<5:
+                continue
+            controls=[batches.get(names[:i]+names[i+1:],[]) for i in range(len(names))]
+            if any(len(c)<5 for c in controls):
+                continue
+            result=_sample_totals(group)
+            others=[_sample_totals(c) for c in controls]
+            if any(_method_vote(c,result)!=1 for c in others):
+                continue
+            costs='Costs incomplete.' if any(None in c[3:] for c in others+[result]) else 'Cost increases at most 10%.'
+            scores=' vs '.join('/'.join(map(str,c[:3])) for c in [result]+others)
+            lines.append(f"Retest {' + '.join(names)} for {key[1]} ({key[2]} risk). "
+                         f"First passes/correct/redos, five tasks per group, full set then omit each in order. "
+                         f"{scores}. {costs} Association only.")
+    return lines[:3]
+
+
+def public_methods(tasks):
+    """One anonymous vote per reviewed method per consenting project and period."""
+    eligible=[r for r in tasks if r.get('scope') in ('project','universal')]
+    ids={v:k for k,v in _PUBLIC_METHODS.items()}
+    votes={}
+    for key,batches in _skill_batches(eligible).items():
+        for name,_,_,a,b in _skill_pairs(batches):
+            code=ids.get((key[0],name))
+            if code:
+                signal=_method_vote(_sample_totals(a),_sample_totals(b))
+                votes[code]=min(signal,votes.get(code,1))
+    # Last digit 0 adverse, 1 inconclusive, 2 favorable. No private labels.
+    return collections.Counter(str(k*10+v+1) for k,v in votes.items())
+
+
+def merge_public_methods(total,votes):
+    if not isinstance(votes,dict):
+        return
+    for code in _PUBLIC_METHODS:
+        keys=[str(code*10+i) for i in range(3)]
+        seen=[k for k in keys if k in votes]
+        if len(seen)==1 and type(votes[seen[0]]) is int and votes[seen[0]]==1:
+            total[seen[0]]+=1
+
+
+def collective_methods(counts):
+    lines=[]
+    for code,(role,name) in _PUBLIC_METHODS.items():
+        bad,tied,good=[counts.get(str(code*10+i),0) for i in range(3)]
+        if (all(type(n) is int and n>=0 for n in (bad,tied,good))
+                and not bad and good>=3 and good>tied):
+            lines.append(f"Review {name} for {TITLES[role]}. {good} of {good+tied} projects improved, "
+                         "none regressed. Five matched tasks per side. Independently retest quality and cost.")
+    return lines
+
+
 def skill_trials(db,project,role):
     totals={}
     for name,raw in db.execute('SELECT skill,data FROM skill_rounds WHERE project=? AND role=? ORDER BY rowid',(project,role)):
         r=json.loads(raw)
-        t=totals.setdefault(name,dict(rounds=0,wins=0,losses=0,ties=0,tokens=0,blocked=False,eligible=False))
+        t=totals.setdefault(name,dict(rounds=0,exams=0,wins=0,losses=0,ties=0,tokens=0,blocked=False,eligible=False))
         t['rounds']+=1
         for field in ('wins','losses','ties','tokens'):
             t[field]+=r[field]
         t['blocked']|=r['blocked']
-        t['eligible']=not t['blocked'] and t['rounds']==2 and r['passed']
+        if r.get('level')=='exam':
+            t['exams']+=1
+            t['eligible']=t['exams']==2 and r['passed']
+        t['eligible'] &= not t['blocked']
     return totals
 
 
-def skill_screen(db,project,role):
-    name=SKILL_KITS[role]['experimental'][0]+'@1'
+def skill_screen(db,project,role,exam=None):
+    options=[n+'@1' for n in SKILL_KITS[role]['experimental']]
+    name=exam or options[0]
+    check(name in options,'Unknown role or method revision')
     history=[json.loads(raw) for raw, in db.execute(
-        'SELECT data FROM skill_rounds WHERE project=? AND role=? AND skill=? ORDER BY rowid',(project,role,name))]
+        'SELECT data FROM skill_rounds WHERE project=? AND role=? AND skill=? ORDER BY rowid',(project,role,name))
+        if (json.loads(raw).get('level')=='exam')==bool(exam)]
     if len(history)>=2 or (history and not history[0]['passed']) or _skill_states(db,project,role).get(name,(None,None,None))[2]=='retired':
         return None
     i=len(history)
-    cases=method_cases()[role]
-    rule=cases[0]
-    probes=cases[1+i]
-    ticket=digest(['method-v1',project,role,name,cases,i])
     order=['baseline','candidate'] if not i else ['candidate','baseline']
-    key=''
-    questions=[]
-    for index,(prompt,yes,no) in enumerate(probes):
-        left=int(ticket[index],16)%2==0
-        key+='A' if left else 'B'
-        questions.append(f'{index+1}. {prompt} A. {yes if left else no} B. {no if left else yes}')
-    text='\n'.join(questions+['Return exactly three uppercase choices A or B in order, with no spaces.'])
+    if exam:
+        rule=method_card(role,name)['card']
+        ticket=digest(['exam-v1',project,role,name,rule,METHOD_RELEASE,i])
+        key=100+int(digest([project,role,name])[:6],16)%800*2+i
+        text=exam_case(role,key)[0]
+    else:
+        cases=method_cases()[role]
+        rule=cases[0]
+        probes=cases[1+i]
+        ticket=digest(['method-v1',project,role,name,cases,i])
+        key=''
+        questions=[]
+        for index,(prompt,yes,no) in enumerate(probes):
+            left=int(ticket[index],16)%2==0
+            key+='A' if left else 'B'
+            questions.append(f'{index+1}. {prompt} A. {yes if left else no} B. {no if left else yes}')
+        text='\n'.join(questions+['Return exactly three uppercase choices A or B in order, with no spaces.'])
     cases=[dict(arm=arm,prompt=TITLES[role]+' exercise.\n'+(rule+'\n' if arm=='candidate' else '')+text) for arm in order]
-    return dict(role=role,skill=name,ticket=ticket,level='method',cases=cases),key,history
+    return dict(role=role,skill=name,ticket=ticket,level='exam' if exam else 'method',cases=cases),key,history
 
 
 def skill_queue(db,project,selected,rows):
-    # Never schedule from private notes. Run once on a project-level signal,
-    # with one unseen follow-up only when the first round was promising.
     candidates=[]
     for role in selected:
-        name=SKILL_KITS[role]['experimental'][0]+'@1'
-        screen=skill_screen(db,project,role)
-        if not screen:
-            continue
-        tried=any(r['role']==role and r.get('scope')=='project' and r.get('trigger')=='task'
-                  and (r.get('first_pass')==0 or any(u['name']==name for u in r.get('skill',[]))) for r in rows)
-        if tried or screen[2]:
-            candidates.append((not screen[2],screen[0]))
+        local=[r for r in rows if r['role']==role and r.get('scope')=='project' and r.get('trigger')=='task']
+        used={u['name'] for r in local for u in r.get('skill',[])}
+        missed=any(r.get('first_pass')==0 for r in local)
+        for index,base in enumerate(SKILL_KITS[role]['experimental']):
+            name=base+'@1'
+            if name not in used and not missed and not db.execute(
+                    'SELECT 1 FROM skill_rounds WHERE project=? AND role=? AND skill=?',(project,role,name)).fetchone():
+                continue
+            # A promising quick screen leads to practical work. Never queue
+            # an extra quiz when there is already practical evidence.
+            try:
+                work=skill_screen(db,project,role,name)
+            except (ValueError,OSError):
+                continue
+            if work:
+                candidates.append(((not work[2],name not in used,index),work[0]))
     return [plan for _,plan in sorted(candidates,key=lambda x:x[0])]
 
 
+def unique_fields(pairs):
+    check(len(dict(pairs))==len(pairs),'Duplicate field')
+    return dict(pairs)
+
+
+def exam_payload():
+    raw=sys.stdin.buffer.read(24577)
+    check(len(raw)<=24576,'Oversized submission')
+    try:
+        data=json.loads(raw,object_pairs_hook=unique_fields)
+    except (ValueError,RecursionError):
+        raise ValueError('Invalid work submission') from None
+    check(type(data)==dict and set(data)=={'baseline','candidate'} and all(type(v)==str for v in data.values()),
+          'Supply one answer per arm')
+    return data
+
+
 def screen_action(db,project,args):
-    fingerprint=digest(vars(args))
+    exam=args.operation=='exam'
+    work=exam_payload() if exam and args.ticket else None
+    fingerprint=digest([vars(args),work] if exam else vars(args))
     if args.ticket:
         prior=db.execute('SELECT data FROM skill_rounds WHERE project=? AND ticket=?',(project,args.ticket)).fetchone()
         if prior:
             result=json.loads(prior[0])
             check(result['submission']==fingerprint,'Trial already graded')
             return dict(result,replayed=True)
-    screen=skill_screen(db,project,args.role)
+    screen=skill_screen(db,project,args.role,args.skill if exam else None)
     check(screen,'No pending method round')
     plan,key,history=screen
     if args.reserve:
@@ -2165,7 +2345,7 @@ def screen_action(db,project,args):
         return dict(plan=plan,budget=budget(db,project))
     check(args.ticket==plan['ticket'] and args.reservation and args.model and slug(args.model)
           and args.model.lower() not in ('auto','unknown','default') and args.effort,'Invalid trial settings')
-    check(args.answers and re.fullmatch('[ABX]{6}',args.answers) and args.session
+    check((not args.answers if exam else args.answers and re.fullmatch('[ABX]{6}',args.answers)) and args.session
           and re.fullmatch('[a-f0-9]{64},[a-f0-9]{64}',args.session),'Expected two fresh method answers')
     check(args.costs and re.fullmatch(r'[1-9]\d{0,10},[1-9]\d{0,10}',args.costs)
           and args.ms and re.fullmatch(r'\d{1,10},\d{1,10}',args.ms),'Missing pair costs or times')
@@ -2173,25 +2353,28 @@ def screen_action(db,project,args):
     check(sum(costs)==args.tokens,'Inconsistent method usage')
     for session in args.session.split(','):
         check(db.execute('INSERT OR IGNORE INTO skill_sessions VALUES(?)',(session,)).rowcount,'Repeated session')
-    settings=digest([args.model,args.effort,method_cases()[args.role],TOOLKITS[args.role],METHOD_RELEASE])
+    material=method_card(args.role,args.skill) if exam else method_cases()[args.role]
+    settings=digest([args.model,args.effort,material,TOOLKITS[args.role],METHOD_RELEASE])
     changed=db.execute("""UPDATE practice_cost SET state='completed',tokens=?
                        WHERE project=? AND id=? AND ticket=? AND state='reserved'""",
                        (args.tokens,project,args.reservation,args.ticket))
     check(changed.rowcount==1,'Unknown reservation')
     # Order alternates across independent rounds. All telemetry is stored
     # in baseline,candidate order. The deterministic grader uses no model.
-    arms=[args.answers[:3],args.answers[3:]]
+    arms=([exam_grade(args.role,key,work[c['arm']],strict=True) for c in plan['cases']] if exam
+          else [args.answers[:3],args.answers[3:]])
     elapsed=list(map(int,args.ms.split(',')))
     if history:
         arms.reverse()
         costs.reverse()
         elapsed.reverse()
-    left,right=[[a==b for a,b in zip(answer,key)] for answer in arms]
+    invalid=exam and None in arms
+    left,right=[[False]*3]*2 if invalid else arms if exam else [[a==b for a,b in zip(answer,key)] for answer in arms]
     wins=sum(b and not a for a,b in zip(left,right))
     losses=sum(a and not b for a,b in zip(left,right))
-    blocked=bool(losses or not all(right) or 'X' in args.answers or args.tokens>PAIR_ALLOWANCE
+    blocked=bool(invalid or losses or not all(right) or 'X' in (args.answers or '') or args.tokens>PAIR_ALLOWANCE
                  or costs[1]*10>costs[0]*11 or (history and history[0]['settings']!=settings))
-    result=dict(submission=fingerprint,wins=wins,losses=losses,ties=3-wins-losses,settings=settings,blocked=blocked,
+    result=dict(level=plan['level'],invalid=invalid,submission=fingerprint,wins=wins,losses=losses,ties=3-wins-losses,settings=settings,blocked=blocked,
                 passed=bool(wins and not blocked),tokens=args.tokens,ms=elapsed,costs=costs,answers=arms,
                 model=args.model,effort=args.effort,release=METHOD_RELEASE,reservation=args.reservation)
     db.execute('INSERT INTO skill_rounds VALUES(?,?,?,?,?,?)',
@@ -2201,15 +2384,21 @@ def screen_action(db,project,args):
 
 def skills_action(db,project,main,args):
     selected=profiles(Path.cwd().resolve(),main)
+    if args.operation=='health':
+        return skill_health(db,project,selected,observations(db,project))
+    if args.operation=='use':
+        return use_method(db,project,selected,args)
     check(args.role in selected,'Role unavailable')
-    if args.operation=='screen':
+    if args.operation=='distill':
+        return method_card(args.role,args.skill)
+    if args.operation in ('screen','exam'):
         return screen_action(db,project,args)
     if args.operation=='review':
         args.reviewer=ALIASES[args.reviewer]
         check(args.reviewer in selected,'Reviewer unavailable')
         return skill_review(db,project,args)
     rows=observations(db,project)
-    return dict(kit=toolkit(db,project,args.role,rows),performance=skill_performance(db,project,args.role,rows),
+    return dict(kit=toolkit(db,project,args.role,rows),combinations=skill_signals(args.role,rows),performance=skill_performance(db,project,args.role,rows),
                 history=[dict(skill=name,at=at,decision=decision,reviewer=reviewer,receipt=receipt)
                          for name,at,decision,reviewer,receipt in db.execute(
                          'SELECT skill,at,decision,reviewer,evidence FROM skill_reviews WHERE project=? AND role=? ORDER BY rowid',
@@ -2220,6 +2409,15 @@ def skills_action(db,project,main,args):
 
 def skills_parser(sub,role_option):
     commands=sub.add_parser('skills',allow_abbrev=False).add_subparsers(dest='operation',required=True)
+    commands.add_parser('adapter').add_argument('state',choices=('on','off','status'))
+    commands.add_parser('health')
+    p=commands.add_parser('distill')
+    role_option(p,required=True)
+    p.add_argument('--skill',required=True,type=bounded)
+    p=commands.add_parser('use')
+    p.add_argument('--assignment',required=True,type=library_label)
+    p.add_argument('--skill',required=True,type=bounded)
+    commands.add_parser('sharing').add_argument('state',choices=('on','off','status'))
     role_option(commands.add_parser('status'),required=True)
     p=commands.add_parser('review',allow_abbrev=False)
     role_option(p,required=True)
@@ -2227,12 +2425,15 @@ def skills_parser(sub,role_option):
     p.add_argument('--reviewer',required=True,type=str.lower,choices=ALIASES)
     for key in ('skill','evidence'):
         p.add_argument('--'+key,required=True,type=bounded)
-    p=commands.add_parser('screen',allow_abbrev=False)
-    role_option(p,required=True)
-    p.add_argument('--effort',choices=('none','minimal','low','medium','high','xhigh','max'))
-    p.add_argument('--tokens',type=int)
-    for key in ('reserve','reservation','answers','ticket','costs','ms','model','session'):
-        p.add_argument('--'+key,type=bounded)
+    for op in ('screen','exam'):
+        p=commands.add_parser(op,allow_abbrev=False)
+        if op=='exam':
+            p.add_argument('--skill',required=True,type=bounded)
+        role_option(p,required=True)
+        p.add_argument('--effort',choices=('none','minimal','low','medium','high','xhigh','max'))
+        p.add_argument('--tokens',type=int)
+        for key in ('reserve','reservation','answers','ticket','costs','ms','model','session'):
+            p.add_argument('--'+key,type=bounded)
 
 
 def _contrasts(tasks):
@@ -2500,6 +2701,7 @@ def role_metrics(role,tasks):
 # The Performance Ledger records assignments separately from final task events.
 # Replaying a start or receipt must not advance time, usage or retry counters.
 def ledger_init(db):
+    db.execute('CREATE TABLE IF NOT EXISTS method_consent(project TEXT PRIMARY KEY, since TEXT)')
     db.execute("""CREATE TABLE IF NOT EXISTS assignments(
         project TEXT, id TEXT, start TEXT, spec TEXT, channel TEXT, closed TEXT, PRIMARY KEY(project,id))""")
     db.execute("""CREATE TABLE IF NOT EXISTS attempts(
@@ -2514,18 +2716,7 @@ def ledger_init(db):
         project TEXT PRIMARY KEY, data TEXT)""")
 
 
-FIRST_RULE={
-    'chief':'Confirm the requested scope and every required handoff.',
-    'architect':'Check constraints and whether the proposal needs redesign.',
-    'researcher':'Verify the decision against relevant primary sources.',
-    'designer':'Compare with the approved design at wide and narrow widths.',
-    'developer':'Check the deliverable against acceptance tests and regressions.',
-    'qa':'Confirm expected detections and a nearby negative control.',
-    'security':'Validate findings against the project trust boundaries.',
-    'documentation':'Check facts, steps and links against current behavior.',
-    'gatekeeper':'Verify the release decision against independent evidence.',
-    'scribe':'Recall the scoped decision and check superseded guidance.',
-    'sage':'Reproduce the assessment and verify actionable advice.'}
+FIRST_RULE = _STATIC['FIRST_RULE']
 
 GAPS=('no-evidence','interrupted','unavailable','legacy','not-applicable')
 
@@ -2581,12 +2772,14 @@ def stamp_assignment(db,project,entry,checks):
 
 def ledger_parser(sub):
     brief=sub.choices['brief']
+    brief.add_argument('--stack',choices=_STACKS)
     brief.add_argument('--assignment',type=library_label)
     brief.add_argument('--goal',type=library_label)
     brief.add_argument('--direct',action='store_true')
     cmds=sub.add_parser('ledger',allow_abbrev=False).add_subparsers(dest='operation',required=True)
     cmds.add_parser('status')
     cmds.add_parser('hook')
+    cmds.add_parser('invocation')
     p=cmds.add_parser('skills',allow_abbrev=False)
     p.add_argument('--assignment',required=True,type=library_label)
     p.add_argument('--skill',action='append',type=bounded)
@@ -2610,7 +2803,10 @@ def opted_in(db,project):
 
 def start_assignment(db,project,args,brief):
     check(slug(args.assignment) and slug(args.task) and (not args.goal or slug(args.goal)),'Use opaque assignment IDs')
-    spec=encode(dict(role=args.role,task=args.task,risk=args.risk,goal=args.goal,direct=args.direct))
+    details=dict(role=args.role,task=args.task,risk=args.risk,goal=args.goal,direct=args.direct)
+    if args.stack:
+        details['stack']=args.stack
+    spec=encode(details)
     previous=db.execute('SELECT spec,closed FROM assignments WHERE project=? AND id=?',(project,args.assignment)).fetchone()
     check(not previous or previous==(spec,None),'Assignment closed or changed')
     if not previous:
@@ -2665,13 +2861,18 @@ def ledger_hook(db,project):
 
 
 def ledger_action(db,project,args):
+    if args.operation=='invocation':
+        if not db.execute('SELECT 1 FROM skill_adapter WHERE project=?',(project,)).fetchone():
+            return {}
+        return bound_invocation(db,project)
     if args.operation=='hook':
         return ledger_hook(db,project)
     if args.operation=='status':
         rows=observations(db,project)
         tasks=[x for x in rows if x.get('trigger')=='task' and x['scope']!='personal']
         opened=db.execute('SELECT id FROM assignments WHERE project=? AND closed IS NULL ORDER BY rowid DESC',(project,)).fetchall()
-        return dict(openCount=len(opened),open=[a for a, in opened[:20]],coverage=coverage(tasks),
+        pending=[a for a, in opened if not db.execute('SELECT 1 FROM skill_receipts WHERE project=? AND assignment=?',(project,a)).fetchone()]
+        return dict(pendingSkills=pending[:20],openCount=len(opened),open=[a for a, in opened[:20]],coverage=coverage(tasks),
                     roles={TITLES[role]:role_metrics(role,tasks) for role in ROLES})
     if args.operation=='skills':
         row=db.execute('SELECT spec FROM assignments WHERE project=? AND id=? AND closed IS NULL',
@@ -2717,6 +2918,8 @@ def finish_assignment(db,project,entry):
     for k in ('risk','goal'):
         if spec[k] is not None:
             bind(k,spec[k])
+    if 'stack' in spec:
+        bind('stack',spec['stack'])
     stamp=closed or now()
     entry['elapsed']=round(max(0,(datetime.datetime.fromisoformat(stamp)-datetime.datetime.fromisoformat(started)).total_seconds()),3)
     matches={a for a, in db.execute('SELECT lesson FROM recalls WHERE project=? AND assignment=?',key)}
@@ -2835,6 +3038,12 @@ def ledger_snapshot(tasks):
     return dict(roles=roles,days={d:days[d] for d in sorted(days)[-7:]})
 
 
+def withdraw_methods(db,project):
+    db.execute('DELETE FROM method_consent WHERE project=?',(project,))
+    db.execute("""UPDATE rollups SET data=json_remove(data,'$.methodVotes','$.current.methodVotes','$.monthMethodVotes')
+                  WHERE project=?""",(project,))
+
+
 def publish_counts(db,project,main,mode,enabled,rows):
     if not enabled or mode=='isolated' or (not main and mode!='private'):
         db.execute('DELETE FROM rollups WHERE project=?',(project,))
@@ -2859,6 +3068,11 @@ def publish_counts(db,project,main,mode,enabled,rows):
             metrics['openReviews']=pending[key]
     data['asof']=datetime.date.today().isoformat()
     data['monthInsights']=collective_counts(recent)
+    since=db.execute('SELECT since FROM method_consent WHERE project=?',(project,)).fetchone()
+    if since:
+        for group,key,scope in ((tasks,'methodVotes',data),(current,'methodVotes',data['current']),
+                                (recent,'monthMethodVotes',data)):
+            scope[key]=public_methods([t for t in group if t['recorded']>since[0]])
     db.execute('INSERT OR REPLACE INTO rollups VALUES(?,?)',(project,encode(data)))
 
 
@@ -2873,6 +3087,7 @@ def last_month(rows):
 
 
 def portfolio_data(db,period='all'):
+    method_votes=collections.Counter()
     counts_total=collections.Counter()
     groups={}
     days={}
@@ -2890,10 +3105,12 @@ def portfolio_data(db,period='all'):
             batches=[v for d,v in data.get('daily',{}).items() if start<=d<=today.isoformat()]
             if data.get('asof')==today.isoformat():
                 counts_total.update(data.get('monthInsights',{}))
+                merge_public_methods(method_votes,data.get('monthMethodVotes'))
         else:
             if period=='current':
                 data=data.get('current',{})
             counts_total.update(data.get('insights',{}))
+            merge_public_methods(method_votes,data.get('methodVotes'))
             batches=[data]
         count+=any(batch.get('roles') for batch in batches)
         for batch in batches:
@@ -2916,7 +3133,7 @@ def portfolio_data(db,period='all'):
             toolkit=TOOLKITS[role],tasks=m['tasks'],correct=m['correct'],checked=m['checked'],first=m['passes'],
             firstChecked=m['first_pass'],tokens=m['tokenTotal'],tokenSamples=m['tokenSamples'],reviews=m['reviews'],
             openReviews=m['openReviews'],avoided=m['avoided'],scores=scores,coverage=m,issues=m['retries'],skillPerformance=combined_usage(m)))
-    return dict(roles=roles,project='Main Thoth',insights=collective_summary(counts_total),portfolio=True,projects=count,days=days,day=datetime.date.today().isoformat())
+    return dict(roles=roles,project='Main Thoth',insights=collective_methods(method_votes)+collective_summary(counts_total),portfolio=True,projects=count,days=days,day=datetime.date.today().isoformat())
 
 
 """Local dashboard presentation. The renderer owns all measurements and panel markup."""
@@ -2950,284 +3167,7 @@ def gold_icon(name):
             f'stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="{path}"/></svg>')
 
 
-_GOLD_STYLE = """
-* {box-sizing:border-box;min-width:0}
-body,fieldset,h1,h2,h3 {margin:0}
-body {background:#070707;font:16px/1.45 "Segoe UI",system-ui,sans-serif;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
-.dashboard {
-  --gold:#ffd16e;--green:#61e985;--muted:#ccc5ba;--text:#fff8e9;--border:#946f35;--panel:#101010;
-  --base:#060606;--chrome:#0b0b0b;--soft:#efba5611;--rule:#efd09a40;--focus:#fff1b8;
-  --highlight:linear-gradient(110deg,#453017,#251c10);--shadow:0 3px 14px #0003;
-  --display:Georgia,"Times New Roman",serif;--rail:clamp(11.6rem,12.1vw,13rem);
-  --gap:clamp(.8rem,1.05vw,1.25rem);--pad:clamp(1rem,1.45vw,1.6rem);
-  color-scheme:dark;display:grid;grid-template-columns:var(--rail) 1fr;min-height:100vh;
-  color:var(--text);background:var(--base)
-}
-.dashboard:has(#light-mode:checked) {
-  color-scheme:light;--gold:#855106;--green:#0c7431;--muted:#675e51;--text:#251b0e;--border:#bc9658;
-  --panel:#fffefb;--base:#f6f1e7;--chrome:#fffbf3;--soft:#d2932017;--rule:#91662642;
-  --highlight:linear-gradient(115deg,#ffebbe,#fff7e6);--shadow:0 3px 13px #633a0510;--focus:#8a4800
-}
-.glyph {color:var(--gold);width:1.55rem;height:1.55rem;flex:none;vertical-align:middle}
-.rail {
-  position:sticky;top:0;align-self:start;max-height:100vh;max-height:100dvh;height:100vh;overflow:auto;
-  padding:2rem .48rem 1rem;border-right:1px solid var(--rule);background:linear-gradient(140deg,var(--base),var(--chrome));
-  scrollbar-width:thin;scrollbar-color:var(--border) transparent
-}
-.crest {text-align:center;font:normal 1.83rem/1.1 var(--display);letter-spacing:.07em;color:var(--gold)}
-.crest img {
-  display:block;width:93%;max-width:10rem;aspect-ratio:1;object-fit:cover;border-radius:50%;
-  margin:0 auto .65rem;background:black;border:1px solid #ffd773;box-shadow:0 0 18px #ffb83430
-}
-.crest::after,h1::after {
-  content:"";display:block;width:5.8rem;height:2px;margin:1.35rem auto;
-  background:linear-gradient(90deg,transparent,#d7993f,#ffe699,#ce8e39,transparent)
-}
-fieldset {border:0;padding:0;display:grid;gap:.32rem}
-label {position:relative;display:flex;align-items:center;cursor:pointer}
-label>input {position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
-.rail label {
-  min-height:3.18rem;padding:.55rem clamp(.63rem,.85vw,1rem);gap:.68rem;font-size:1.04rem;
-  border:1px solid transparent;border-radius:.55rem
-}
-.rail label:hover,.theme:hover,tbody tr:hover,summary:hover {background-color:var(--soft)}
-.rail label:has(:checked) {
-  border-color:var(--gold);background:var(--highlight);box-shadow:inset 0 0 14px #ffbd4733;
-  font-weight:600
-}
-label:has(:focus-visible),summary:focus-visible,a:focus-visible,.table-scroll:focus-visible {
-  outline:3px solid var(--focus);outline-offset:2px
-}
-main {width:100%;max-width:112rem;justify-self:center;padding:0 var(--gap) 2rem}
-.topbar {display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:3.85rem;padding:.55rem .25rem}
-.scope {
-  border:1px solid var(--border);border-radius:.45rem;background:var(--chrome);padding:.48rem 1.1rem;
-  min-width:min(12rem,50%);font:600 1.18rem/1.25 var(--display)
-}
-.theme {
-  flex:none;gap:.1rem;border-radius:2rem;padding:.17rem;border:1px solid var(--border);
-  background:var(--chrome);color:var(--gold)
-}
-.theme .glyph {width:2.35rem;height:2rem;padding:.33rem;border-radius:2rem}
-.theme:not(:has(:checked)) .glyph:last-child,.theme:has(:checked) .glyph:first-of-type {
-  background:var(--highlight);fill:currentColor;filter:drop-shadow(0 0 5px #ffb52d44)
-}
-.hero {
-  position:relative;isolation:isolate;border-radius:.65rem;overflow:hidden;
-  padding:clamp(1.1rem,1.4vw,1.8rem) clamp(1rem,2vw,2.5rem);
-  background:#17110d;color:#fff7e6;border:1px solid #946f3599;margin:0 -.38rem var(--gap)
-}
-.mural,.hero::before {position:absolute;inset:0;width:100%;height:100%;z-index:-2;object-fit:cover;object-position:85% 24%}
-.hero::before {
-  content:"";z-index:-1;background:linear-gradient(90deg,#070604de 0%,#090705a3 39%,#100c0659 57%,transparent 76%)
-}
-h1 {font:normal clamp(2.35rem,3.8vw,4.25rem)/1.08 var(--display);text-shadow:0 2px 8px black}
-h1::after {margin:.86rem 0 1.23rem;width:6.4rem}
-.totals {display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:var(--gap);width:min(100%,clamp(35rem,51%,45rem))}
-.totals article {
-  display:grid;grid-template-columns:auto 1fr;align-content:center;column-gap:clamp(.5rem,1vw,1rem);
-  position:relative;min-height:5.85rem;padding:.65rem clamp(.65rem,1.15vw,1.25rem);
-  border-color:#d3a248;background:linear-gradient(125deg,#201811e8,#080808f0);box-shadow:0 3px 9px #0007;
-  container-type:inline-size
-}
-.totals article::before {
-  content:"";display:block;grid-row:1 / span 3;align-self:center;width:clamp(1.5rem,2.3vw,2.65rem);
-  aspect-ratio:1;background:#ffd16e;mask:var(--metric-icon) center / contain no-repeat
-}
-.totals article::after {
-  content:"";position:absolute;inset:-1px 16% auto;height:2px;
-  background:linear-gradient(90deg,transparent,#ffe396,transparent);filter:drop-shadow(0 0 4px #ffb837)
-}
-.totals article>* {grid-column:2}
-.totals h3 {color:inherit;font:normal clamp(.96rem,1.13vw,1.22rem)/1.25 "Segoe UI",sans-serif}
-.totals article>strong {color:inherit;font:600 clamp(1.45rem,20cqi,2.7rem)/1.08 var(--display);margin:0}
-.totals article:first-child>strong,.totals article:nth-child(2)>strong {grid-row:1;font-size:clamp(1.55rem,27cqi,2.7rem)}
-.totals small {color:#e3d9c9;font-size:.81rem;line-height:1.3;margin-top:.18rem}
-.totals small:empty {display:none}
-.view {display:none;gap:var(--gap)}
-.split,.lower,.metrics,.grid,aside {display:grid;gap:var(--gap);grid-template-columns:repeat(2,minmax(0,1fr))}
-.lower {grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
-.metrics {grid-template-columns:repeat(4,minmax(0,1fr))}
-.grid {grid-template-columns:repeat(3,minmax(0,1fr))}
-aside {grid-template-columns:1fr;align-content:start}
-article {
-  border:1px solid var(--border);border-radius:.65rem;padding:.9rem var(--pad) 1rem;
-  background:linear-gradient(135deg,transparent,var(--soft) 180%),var(--panel);box-shadow:var(--shadow)
-}
-h2 {font:600 clamp(1.24rem,1.56vw,1.65rem)/1.2 var(--display);display:flex;gap:.65rem;flex-wrap:wrap;align-items:center;margin-bottom:.65rem}
-h2 .glyph {width:1.13em;height:1.13em}
-h3 {font:600 1rem/1.35 "Segoe UI",sans-serif}
-article>strong {font:600 clamp(1.4rem,2.05vw,2.1rem)/1.18 var(--display);display:block;margin:.18rem 0}
-a,summary {color:var(--gold)}
-small {display:block;color:var(--muted);font-size:.87rem;line-height:1.4}
-p,ul {margin:.5rem 0}
-ul {padding-left:1.3rem}
-li+li {margin-top:.5rem}
-article>:last-child,.line>:last-child {margin-bottom:0}
-.chart {display:block;width:100%;height:auto;max-width:100%}
-.chart svg {display:block;width:100%;height:auto}
-.legend {font:normal .91rem/1.3 "Segoe UI",sans-serif;display:flex;gap:.55rem 1.35rem;align-items:center;flex-wrap:wrap;margin-left:auto}
-.legend span {display:inline-flex;gap:.47rem;align-items:center}
-.legend i {display:inline-block;width:1.8rem;height:.24rem;border-radius:1rem;background:var(--gold);vertical-align:middle}
-.table-scroll {overflow:auto;max-width:100%;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
-table {width:100%;border-collapse:collapse;text-align:left;font-size:.95rem;line-height:1.28;overflow-wrap:normal}
-th,td {padding:.55rem .75rem;vertical-align:middle;border-bottom:1px solid var(--rule)}
-th {font-weight:500;color:var(--muted);border-top:1px solid var(--rule)}
-th:first-child,td:first-child {padding-left:.18rem}
-th:last-child,td:last-child {padding-right:.18rem}
-td {overflow-wrap:break-word;max-width:34rem}
-td small {font-size:.86rem}
-td:first-child b {font:600 1.08rem/1.25 var(--display)}
-.badge {
-  font-size:.86rem;display:inline-flex;align-items:center;gap:.38rem;padding:.25rem .72rem;
-  border:1px solid var(--border);border-radius:1.25rem;white-space:nowrap
-}
-.badge.ok {border-color:color-mix(in srgb,var(--green) 60%,transparent);background:#19ae3720}
-.badge.warn {background:var(--soft)}
-.badge.ok::before,.badge.warn::before {
-  display:grid;place-items:center;content:"\\2713";color:white;background:#107d31;border-radius:50%;width:1rem;height:1rem;
-  font:bold .77rem/1 "Segoe UI",sans-serif
-}
-.badge.warn::before {content:"!";color:var(--base);background:var(--gold)}
-.avatar {
-  display:inline-grid;place-items:center;width:2.55rem;height:2.55rem;border-radius:50%;
-  border:1px solid #d7a64b;background:radial-gradient(ellipse at 35% 15%,#49320f,#0a0805 78%);
-  font:600 1.2rem var(--display);color:#ffdc87;vertical-align:middle;flex:none
-}
-.avatar .glyph {color:inherit}
-td .avatar {float:left;margin-right:.75rem}
-@media screen {
-  td:first-child:has(.avatar) {min-width:10.5rem}
-}
-.recommendation,.line,details {border-top:1px solid var(--rule);padding-top:.8rem;margin-top:.8rem}
-.recommendation {display:flex;align-items:center;gap:1rem;padding:1.15rem 0;margin:0}
-.recommendation:last-child {padding-bottom:.25rem}
-.recommendation>.glyph {
-  padding:.65rem;width:3.25rem;height:3.25rem;border-radius:.55rem;
-  background:var(--highlight);border:1px solid var(--border);box-shadow:inset 0 0 10px #e7b13924
-}
-.recommendation b,.recommendation h3 {font:600 1.12rem/1.4 "Segoe UI",sans-serif}
-.recommendation small {font-size:.95rem;margin-top:.2rem}
-.line p {font-size:.94rem}
-summary {cursor:pointer;font-weight:600;min-height:2rem}
-progress {width:100%;accent-color:var(--gold);height:.78rem}
-.skill-strip {display:flex;height:.55rem;gap:2px;border-radius:1rem;overflow:hidden;margin:.8rem 0}
-.skill-strip i,.skill-key b::before {background:var(--gold)}
-.skill-strip .without,.skill-key .without::before {background:var(--green)}
-.skill-strip .unknown,.skill-key .unknown::before {background:repeating-linear-gradient(120deg,var(--muted) 0 2px,var(--rule) 2px 5px)}
-.skill-key,.skill-title {display:flex;align-items:center;gap:.5rem 1.3rem;flex-wrap:wrap;margin-bottom:.6rem}
-.skill-key b::before {content:"";display:inline-block;width:.8rem;height:.55rem;border-radius:.18rem;margin-right:.42rem}
-.skill-summary {display:inline-grid;width:calc(100% - 1.6rem);vertical-align:middle;align-items:center;gap:.4rem 1rem;
-  grid-template-columns:minmax(11rem,1fr) 1fr minmax(22rem,auto)}
-.skill-summary .avatar {margin-right:.6rem}
-.skill-summary small {text-align:right;font-weight:400}
-.skill-items {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,27rem),1fr));gap:var(--gap);margin-top:.8rem}
-.skill-items article {box-shadow:none;background:var(--soft)}
-.skill-title {gap:.4rem}
-.skill-title h3 {margin-right:auto;color:var(--gold)}
-.skill-title .badge {white-space:normal}
-.skill-stats {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:.6rem;margin:.7rem 0 0}
-.skill-stats dt {font-size:.9rem;color:var(--muted)}
-.skill-stats dd {margin:0;font:600 1.22rem/1.45 var(--display)}
-.skill-stats small {font:400 .8rem/1.4 "Segoe UI",sans-serif}
-@media (max-width:940px) {
-  .skill-summary {grid-template-columns:auto 1fr}
-  .skill-summary small {grid-column:1/-1;text-align:left}
-}
-@media (min-width:981px) {
-  .mural {left:auto;width:77%;mask-image:linear-gradient(90deg,transparent,#000 27%)}
-  .hero {background:linear-gradient(90deg,#080706,#23180e)}
-  .rail label {white-space:nowrap}
-}
-@media (min-width:981px) and (max-width:1360px) {
-  .rail label {font-size:1rem;gap:.6rem;padding-inline:.58rem}
-  .lower {grid-template-columns:1.75fr 1fr}
-  .totals article {padding-inline:.65rem;column-gap:.55rem}
-  .legend {font-size:.83rem;gap:.5rem}
-}
-@media (max-width:1180px) {
-  .metrics,.grid {grid-template-columns:repeat(2,minmax(0,1fr))}
-  .lower {grid-template-columns:1fr}
-}
-@media (max-width:980px) {
-  .dashboard {display:block}
-  .rail {position:relative;max-height:none;height:auto;padding:.6rem .9rem;border:0;border-bottom:1px solid var(--rule)}
-  .crest {display:flex;align-items:center;gap:.65rem;font-size:1.45rem;margin-bottom:.55rem}
-  .crest img {margin:0;width:2.85rem}
-  .crest::after {margin:0 auto 0 .75rem;flex:1}
-  fieldset {grid-template-columns:repeat(7,minmax(0,1fr))}
-  .rail label {padding:.4rem .1rem;flex-direction:column;justify-content:center;gap:.2rem;font-size:.87rem}
-  .rail .glyph {width:1.3rem;height:1.3rem}
-  .topbar {min-height:3.3rem;padding:.65rem 0}
-  .hero {margin-inline:0}
-  .totals {gap:.55rem;width:min(33rem,100%)}
-  .totals article {padding-inline:.6rem;column-gap:.5rem}
-  .totals h3 {font-size:.9rem}
-}
-@media (max-width:760px) {
-  .skill-stats {grid-template-columns:repeat(auto-fit,minmax(min(100%,6.5rem),1fr))}
-  .split,.grid {grid-template-columns:1fr}
-  .dashboard {--gap:.7rem;--pad:.85rem}
-  .rail {padding:.55rem .7rem}
-  fieldset {grid-template-columns:repeat(4,minmax(0,1fr));gap:.32rem}
-  .rail label {flex-direction:row;gap:.36rem;min-height:2.8rem}
-  .scope {font-size:1.03rem;padding:.43rem .7rem}
-  .hero {padding:.92rem}
-  .hero::before {background:linear-gradient(90deg,#080503cd,transparent),linear-gradient(0deg,#080503ad,transparent 80%)}
-  h1 {font-size:clamp(1.85rem,5.4vw,2.45rem);max-width:66%}
-  h1::after {margin:.7rem 0 1.1rem}
-  .totals article {grid-template-columns:1fr;text-align:center;min-height:4.7rem;align-content:start;padding:.55rem .24rem}
-  .totals article::before {display:none}
-  .totals article>* {grid-column:1}
-  .totals article:nth-child(n)>strong {grid-row:2;font-size:clamp(1.21rem,17cqi,1.85rem);margin-top:.28rem}
-  .legend {font-size:.8rem;gap:.5rem}
-  .legend i {width:1.2rem}
-  th,td {font-size:.88rem;padding:.45rem .55rem}
-}
-@media (max-width:545px) {
-  .rail label {flex-direction:column;gap:.15rem;font-size:clamp(.72rem,3vw,.87rem)}
-  .rail .glyph {width:1.12rem;height:1.12rem}
-  .mural {object-position:right 38%}
-  .hero {padding:.77rem .53rem}
-  h1 {margin-left:.35rem}
-  .totals {gap:.35rem;grid-template-columns:1fr .93fr 1.33fr}
-  .totals h3 {font-size:.82rem}
-  .totals small {font-size:.75rem}
-  .metrics article {padding:.72rem}
-  h2 {gap:.42rem}
-  .legend {width:100%;margin-top:.2rem}
-}
-@media (max-width:375px) {
-  fieldset {grid-template-columns:repeat(3,minmax(0,1fr))}
-  .metrics {grid-template-columns:1fr}
-  .totals h3 {font-size:.75rem}
-}
-@media (forced-colors:active) {
-  .rail label:has(:checked),.theme:has(:checked) .glyph:first-of-type,.theme:not(:has(:checked)) .glyph:last-child {border:2px solid Highlight}
-}
-@media print {
-  body,.dashboard,.dashboard:has(#light-mode:checked) {
-    --gold:#724a07;--green:#105f28;--muted:#464136;--text:#13100c;--border:#9c8b74;--rule:#b8b0a2;
-    --panel:white;--soft:transparent;--shadow:none;display:block;color-scheme:light;background:white;color:black;font-size:10pt
-  }
-  main {padding:0}
-  .rail,.theme,.mural,.hero::before,.totals article::before,.totals article::after,h1::after {display:none}
-  .dashboard main .view {display:grid}
-  .view::before {content:attr(aria-label);font:600 16pt var(--display);break-after:avoid}
-  .view+.view {break-before:page}
-  .hero,.totals article,.totals small {color:black;background:white;box-shadow:none}
-  h1 {text-shadow:none;font-size:21pt;margin-bottom:.5rem}
-  .totals {width:100%}
-  .totals article {display:block}
-  .split,.lower,.grid {grid-template-columns:1fr}
-  .metrics {grid-template-columns:1fr 1fr}
-  .table-scroll {overflow:visible}
-  table {table-layout:fixed}
-  th,td {padding:.3rem;font-size:9pt;overflow-wrap:anywhere}
-  .badge {white-space:normal}
-  article,tr {break-inside:avoid}
-}
-"""
+_GOLD_STYLE = _STATIC['_GOLD_STYLE']
 
 
 def gold_shell(title, subtitle, hero, panels, art, logo):
@@ -3465,12 +3405,16 @@ def period_panels(data,index):
               +stat('Work Seconds',f'{item["seconds"]:,.1f}',item['secondSamples'])+'</dl>')
         if not main:
             body+=line('Ratings',f'{item["success"]} helped · {item["neutral"]} neutral · {item["hindered"]} hindered · {uses-item["checked"]} unrated')
+            if item.get('sources'):
+                body+=line('Receipts',' · '.join(f'{n} {kind}' for kind,n in sorted(item['sources'].items())))
             if item.get('flags'):
                 body+=line('Review Signals',' · '.join(item['flags']))
             trial=item.get('trial')
             if trial and trial['rounds']:
                 cost=fmt(trial['tokens'])+' tokens' if trial.get('tokens') is not None else 'Cost unknown'
                 status='Blocked' if trial['blocked'] else 'Eligible' if trial['eligible'] else ('Pending' if trial['rounds']==1 and trial['wins'] else 'No Gain')
+                if trial.get('exams'):
+                    body+=line('Work Tests',f'{trial["exams"]} of 2 paired rounds')
                 body+=line('Trials',f'{status} · Rounds {trial["rounds"]} · Wins {trial["wins"]} · Ties {trial["ties"]} · Losses {trial["losses"]} · {cost}')
         return '<article>'+body+'</article>'
 
@@ -3495,7 +3439,7 @@ def period_panels(data,index):
                 rows+=f'<details><summary>{summary}</summary><div class="skill-items">{items}</div></details>'
             elif yes+no+missing:
                 rows+=f'<div class="line">{summary}</div>'
-        if not rows:
+        if not rows and (main or not data.get('skillHealth')):
             return '<p>No closed assignments in this period.</p>'
         body=(skill_strip(used,none,unknown)
               +f'<div class="skill-key"><b>{fmt(used)} With Skills</b><b class="without">{fmt(none)} Without Skills</b>'
@@ -3504,6 +3448,11 @@ def period_panels(data,index):
               +('Each task counts once. Tokens cover the whole task. Skill names stay in each project.'
                 if main else 'Skills can share a task. Tokens cover each skill. Time and outcomes cover the whole task. Trials and decisions span all periods.')
               +' Task difficulty can affect results. Differences alone cannot show cause.</small>')
+        if not main and data.get('skillHealth'):
+            health=data['skillHealth']
+            text=f'{health["checks"]} toolkit checks · {health["count"]} to review. '+health['external']
+            body+=details('Skill Health','<p>'+e(text)+'</p>'+''.join(
+                line(TITLES[r],name+' · '+problem) for r,name,problem in health['issues']))
         matches=[]
         for s in data['insights']:
             if not s.startswith('Skill /'):
@@ -3614,6 +3563,8 @@ def action(db, project, args):
     automation=one('SELECT state FROM automation WHERE project=?',project) or 'on'
     main=one('SELECT project FROM authority')==project
     op = args.command
+    if (op=='configure' and (args.mode=='isolated' or (not main and args.mode!='private'))) or (op=='automation' and args.state=='off'):
+        withdraw_methods(db,project)
     if op == 'configure':
         db.execute('INSERT OR REPLACE INTO settings VALUES (?,?)',(project,args.mode))
         return {'mode':args.mode}
@@ -3621,6 +3572,7 @@ def action(db, project, args):
         db.execute('INSERT INTO authority VALUES(1,?)',(project,))
         return {'main':True}
     if op in ('automation','model-source') and args.state=='off':
+        db.execute('DELETE FROM skill_adapter WHERE project=?',(project,))
         # A partial metering window cannot become complete again on resume.
         db.execute('''DELETE FROM meter WHERE project=? AND assignment IN
             (SELECT id FROM assignments WHERE project=? AND closed IS NULL)''',(project,project))
@@ -3667,7 +3619,7 @@ def action(db, project, args):
         if op=='brief' and result.get('enabled'):
             result['review']=peer_plan(args.role,args.risk,args.task)
             rows=observations(db,project)
-            kit=toolkit(db,project,args.role,[r for r in rows if r.get('scope')!='task'])
+            kit=toolkit(db,project,args.role,[r for r in rows if r.get('scope')!='task'],args.task,args.risk,args.stack)
             result['kit']={k:v[:2] for k,v in kit.items() if v}
             advice=adaptive_coach(args.role,rows)
             if advice['focus']:
@@ -3707,6 +3659,22 @@ def action(db, project, args):
         return {'modelSource':args.state}
     if op in ('checkpoint','sweep','academy'):
         check(automation=='on','Automatic Sage is disabled for this project')
+    if op=='skills' and args.operation=='adapter':
+        if args.state=='on':
+            check(automation=='on' and opted_in(db,project),'Require automatic Sage and direct attribution')
+            db.execute('INSERT OR IGNORE INTO skill_adapter VALUES(?)',(project,))
+        elif args.state=='off':
+            db.execute('DELETE FROM skill_adapter WHERE project=?',(project,))
+        return dict(adapter='on' if one('SELECT 1 FROM skill_adapter WHERE project=?',project) else 'off')
+    if op=='skills' and args.operation=='sharing':
+        if args.state=='on':
+            check(automation=='on' and mode!='isolated' and (main or mode=='private'),
+                  'Require active Main or private local contributions')
+            db.execute('INSERT OR IGNORE INTO method_consent VALUES(?,?)',(project,now()))
+        elif args.state=='off':
+            withdraw_methods(db,project)
+        since=one('SELECT since FROM method_consent WHERE project=?',project)
+        return dict(sharing='on' if since else 'off',since=since)
     if op=='skills':
         check(automation=='on','Automatic Sage is disabled for this project')
         return skills_action(db,project,main,args)
@@ -3741,6 +3709,11 @@ def action(db, project, args):
                 merge_uses(db,project,entry)
             finish_assignment(db,project,entry)
             validate_mastery(entry)
+            if entry.get('skill'):
+                sources=dict(db.execute('SELECT name,source FROM skill_invocations WHERE project=? AND assignment=?',(project,args.id)))
+                for item in entry['skill']:
+                    if item['name'] in sources:
+                        item['source']=sources[item['name']]
             if entry['model']=='auto':
                 previous=one('SELECT data FROM events WHERE project=? AND id=?',project,args.id)
                 enabled=one('SELECT state FROM attribution WHERE project=?',project)=='on'
@@ -3898,18 +3871,6 @@ def bounded(value):
 
 
 
-def plain(path):
-    info=path.lstat()
-    check(not getattr(info,'st_file_attributes',0) & 1024 and not stat.S_ISLNK(info.st_mode),'Redirected')
-    return info
-
-
-def small(path,limit=65536):
-    info=plain(path)
-    check(stat.S_ISREG(info.st_mode) and info.st_nlink==1 and info.st_size<=limit,'Unsafe file')
-    return path.read_bytes()
-
-
 def update_check():
     selected=os.environ.get('LOCALAPPDATA' if os.name=='nt' else 'XDG_CACHE_HOME')
     base=Path(selected) if selected and Path(selected).is_absolute() else Path.home()/('AppData/Local' if os.name=='nt' else '.cache')
@@ -3939,35 +3900,11 @@ def write_view(target,content,before):
             temp.unlink(missing_ok=True)
 
 
-PRACTICE={
-    'chief':'Before handoff, match each acceptance criterion to an owner and a verification result.',
-    'architect':'Verify backward compatibility by running an older caller or stored record against the proposed contract.',
-    'designer':'Compare the next screen with its closest production reference at desktop and narrow widths.',
-    'developer':'Reproduce the defect before editing, then rerun the same check after the change.',
-    'documentation':'Follow one documented procedure from a clean start and verify its links and expected result.',
-    'gatekeeper':'Trace one release decision to its required evidence and verify the recovery path.',
-    'qa':'Pair a failing case with a nearby passing control and run both after the fix.',
-    'researcher':'Check the most consequential claim against a primary source and record its limits.',
-    'scribe':'Trace one recalled lesson to its source and check that its scope still applies.',
-    'security':'Verify that an unauthorized operation leaves protected data unchanged.',
-    'sage':'Recompute one comparison from its source observations and check for missing measurements.',
-}
+PRACTICE = _STATIC['PRACTICE']
 
 
 # Pair each role's exercise with an observable result, independent of model scores.
-COACHING_GOALS = {
-    'chief': ('Close gaps between assignments.', 'Every acceptance check has one owner and a result or an explicit blocker.'),
-    'architect': ('Preserve compatibility across upgrades.', 'An older caller still works or a tested migration preserves its data.'),
-    'designer': ('Keep familiar interactions usable at both widths.', 'Controls match the reference and remain reachable without clipping at both widths.'),
-    'developer': ('Fix the cause of the defect.', 'The original reproduction fails before the change and passes afterward alongside a neighboring case.'),
-    'documentation': ('Make the procedure reproducible.', 'A new reader reaches the stated result using only the listed prerequisites and working links.'),
-    'gatekeeper': ('Make the release decision reversible.', 'Missing evidence blocks release and a recovery rehearsal restores the prior state.'),
-    'qa': ('Distinguish regressions from valid behavior.', 'The test catches the original defect and accepts the nearby valid case before and after repair.'),
-    'researcher': ('Bound the claim to the source.', 'The cited passage supports the claim and the report names one limit on its use.'),
-    'scribe': ('Prevent stale lessons from guiding new work.', 'The recalled lesson matches current authority and any superseded advice is explicitly excluded.'),
-    'security': ('Protect data without blocking legitimate work.', 'The denied request changes no protected data and the authorized control succeeds.'),
-    'sage': ('Make a comparison independently reproducible.', 'A second calculation matches both sample counts and deltas and excludes unsupported comparisons.'),
-}
+COACHING_GOALS = _STATIC['COACHING_GOALS']
 
 
 def coaching(role, rows, info):
@@ -4402,14 +4339,15 @@ def main():
                     output['practicalDue']=TITLES[args.role if args.role in due else due[0]]
             if args.command in ('checkpoint','sweep') and refreshed.get('academyDue'):
                 output['academyDue']=refreshed['academyDue']
-        elif ((args.command=='skills' and args.operation!='status')
+        elif ((args.command=='skills' and args.operation in ('screen','exam','review'))
               or (args.command=='academy' and (args.answers or args.abandon or args.reserve))
               or (args.command=='practical' and args.submit)
               or (args.command=='library' and (args.operation in ('on','off') or output.get('saved')))):
             refresh(db,project,root)
         if args.command=='brief' and args.assignment:
             refresh(db,project,root)
-        if args.command in ('checkpoint','configure','automation','refresh-status','sweep','register-main'):
+        if (args.command in ('checkpoint','configure','automation','refresh-status','sweep','register-main')
+                or args.command=='skills' and args.operation=='sharing' and args.state!='status'):
             state=refresh_portfolio(db,project)
             if args.command=='refresh-status':
                 output['portfolio']=state

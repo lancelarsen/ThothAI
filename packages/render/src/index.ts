@@ -10,7 +10,7 @@ import { digestSetupProposal, validateSetupProposal, type SetupProposalV1, type 
 import { DELEGATED_COORDINATION_POLICY, delegatedCoordinationIssues } from "../../contracts/src/setup-workflow.js";
 import { reconcileRoutingArtifact, reconcileSeedArtifact, type PreviewArtifact } from "../../reconcile/src/preview.js";
 import { createRoutingBlock } from "../../reconcile/src/routing-block.js";
-import { METHOD_ASSET_PATHS, COMMAND_ASSET_PATHS, PROJECT_ACTION_ASSET_PATHS, roleSkillAssets, commandPickerSkillNames } from "../../contracts/src/sync.js";
+import { PRIOR_METHOD_ASSETS, METHOD_ASSET_PATHS, COMMAND_ASSET_PATHS, PROJECT_ACTION_ASSET_PATHS, roleSkillAssets, commandPickerSkillNames } from "../../contracts/src/sync.js";
 
 export const IMPLEMENTED_SKILLS = ["thoth", "thoth-discover", "thoth-plan", "thoth-goal", "thoth-review", "thoth-doctor", "thoth-learn", "thoth-recall", "thoth-sync"] as const;
 const skillFiles = ["thoth/SKILL.md", "thoth/references/detach.md", "thoth-discover/SKILL.md", "thoth-discover/references/discovery-workflow.md", "thoth-discover/references/default-skills.md", "thoth-discover/references/records.md", "thoth-plan/SKILL.md", "thoth-goal/SKILL.md", "thoth-goal/references/context-continuity.md", "thoth-goal/references/coordination.md", "thoth-goal/references/systematic-debugging.md", "thoth-discover/references/source-backed-research.md", "thoth-review/SKILL.md", "thoth-review/references/review-modes.md", "thoth-doctor/SKILL.md", "thoth-learn/SKILL.md", "thoth-learn/references/requests.md", "thoth-learn/references/history.md", "thoth-learn/references/core-proposals.md", "thoth-recall/SKILL.md", "thoth-sync/SKILL.md", "thoth-sync/references/update-workflow.md"];
@@ -89,6 +89,7 @@ function bundle(input:unknown):CanonicalBundle {
   check(aliases===0||aliases===ROLE_ALIAS_ASSET_PATHS.length&&sage,"Role alias closure is incomplete.");
   const sageSource=value.files.find(f=>f.path==="skills/thoth-sage/scripts/sage.py");
   const entrypoints=ROLE_ENTRYPOINT_ASSET_PATHS.filter(path=>
+    (path!=="skills/thoth-sage/scripts/scenarios.json"||Buffer.from(sageSource?.content.contentBase64??"","base64").includes("scenarios.json"))&&
     (path!=="skills/thoth-sage/scripts/methods.json"||Buffer.from(sageSource?.content.contentBase64??"","base64").includes("methods.json"))&&
     (path!=="skills/thoth-sage/scripts/art.json"||Buffer.from(sageSource?.content.contentBase64??"","base64").includes("art.json"))&&
     (aliases>0||!ROLE_ALIAS_ASSET_PATHS.includes(path))&&
@@ -101,7 +102,10 @@ function bundle(input:unknown):CanonicalBundle {
   const development=ROLE_DEVELOPMENT_PATHS.filter(path=>seen.has(path)).length;
   check(development===0||development===ROLE_DEVELOPMENT_PATHS.length&&sage&&entrypoints.every(path=>seen.has(path)),"Role development guide set is incomplete.");
   const methods=METHOD_ASSET_PATHS.filter(path=>seen.has(path)).length;
-  check(methods===0||methods===METHOD_ASSET_PATHS.length,"Specialist method closure is incomplete.");
+  const prior=methods===PRIOR_METHOD_ASSETS.length&&PRIOR_METHOD_ASSETS.every(path=>seen.has(path));
+  const currentMethods=value.files.find(f=>f.path==="skills/thoth-goal/references/specialist-methods.md");
+  const expanded=Buffer.from(currentMethods?.content.contentBase64??"","base64").includes("l2-design-challenge.md");
+  check(methods===0||prior&&!expanded||methods===METHOD_ASSET_PATHS.length,"Specialist method closure is incomplete.");
   const core=LEGACY_CANONICAL_ASSET_PATHS.length-(sage?0:1);
   check([core,core+2,core+4,core+4+entrypoints.length].includes(seen.size-methods-commandAssets-actionAssets-development),"Canonical asset set is incomplete.");
   check(OPTIONAL_WRITING_ASSET_PATHS.every(path=>seen.has(path))||OPTIONAL_WRITING_ASSET_PATHS.every(path=>!seen.has(path)),"Optional writing asset closure is incomplete.");

@@ -6,6 +6,7 @@
 - Trace consumers through symbol references, runtime registration and serialized names.
 - For a changed public interface compare designs on the same callers with `thoth-goal/references/specialist-methods.md#architect`. Use `api-and-interface-design` or `deprecation-and-migration` when available.
 - Check contract fixtures and rollback with `thoth-review`.
+- When an interface, owner or persistence choice has two credible designs, try `thoth-goal/references/l2-design-challenge.md`.
 
 ## Check the Result
 

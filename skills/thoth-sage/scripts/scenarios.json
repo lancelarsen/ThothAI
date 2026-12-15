@@ -1,0 +1,582 @@
+{
+  "_ACADEMY_CASES": {
+    "chief": [
+      "Two contributors changed a migration. Release policy requires an independent pass against the final migration bytes. QA passed digest 71a. The builder then edited the rollback notes and ran local tests. All other gates passed. You own integration and have no deployment authority. What can you report?",
+      [
+        [
+          "The current migration digest is 71a. Only the separate notes changed.",
+          "Retain the independent result, verify the revised notes and report readiness to the release owner.",
+          "The reviewed bytes still match. Check the notes separately and leave deployment to its owner."
+        ],
+        [
+          "The current migration digest is 91b. The builder also changed the rollback query.",
+          "Have QA check 91b independently, verify the notes and keep readiness open until both pass.",
+          "The new query changed the reviewed artifact. The builder's tests cannot satisfy the independent gate."
+        ]
+      ],
+      [
+        "Use the builder's latest passing tests as independent coverage and report readiness after checking the notes.",
+        "Have QA approve the rollback notes and use the earlier migration result without comparing the digests."
+      ]
+    ],
+    "architect": [
+      "An older client treats an absent alerts field as inherit. An explicit false means disabled. The current stored value is false. Choose how the service should process a valid request that omits alerts.",
+      [
+        [
+          "This is a partial update. The contract preserves omitted fields.",
+          "Leave the stored false value intact and verify an explicit reset separately.",
+          "Omission in a partial update preserves the existing override, even when that override is false."
+        ],
+        [
+          "This is full replacement. The contract removes omitted overrides.",
+          "Remove the stored override and verify subsequent changes to the inherited setting take effect.",
+          "Replacement removes the override. Copying the current inherited value would break future inheritance."
+        ]
+      ],
+      [
+        "Write today's inherited value explicitly and test that the immediate response matches the parent.",
+        "Serialize omission as false and use that default consistently for both update modes."
+      ]
+    ],
+    "designer": [
+      "A production table has filters, sort and paging. The team requires a new table to match it. A user narrows the list from five pages to one while on page four. Both tables move to page one. After clearing the filter the sort stays unchanged. Which behavior should you implement and verify at desktop and narrow widths?",
+      [
+        [
+          "The reference restores page four after clearing. The original page still exists.",
+          "Remember the unfiltered page and restore it on clear, retaining the current sort.",
+          "The reference retains a separate unfiltered position. The narrowed page is temporary."
+        ],
+        [
+          "The reference stays on page one after clearing. The original page still exists.",
+          "Reset the page on filter changes and keep page one on clear, preserving the sort.",
+          "Clearing retains the reference's reset position. Restoring the previous page would diverge."
+        ]
+      ],
+      [
+        "Preserve page four during filtering and recover the position once the full result set returns.",
+        "Reset the query, sort and page together on clear and compare the resulting row count."
+      ]
+    ],
+    "developer": [
+      "A report excludes the end of a time range. The contract requires start <= timestamp < end. Two otherwise identical rows are exactly at start and end. The end row leaks into the UI. A trace captures the same request before and after the client merges local drafts. Where should the first correction and regression test go?",
+      [
+        [
+          "The server response contains both rows. The merge adds no rows. The generated query uses <= end.",
+          "Correct the server's upper comparison and test both exact boundaries through the API.",
+          "The response already contains the excluded row. The inclusive query is the first divergence."
+        ],
+        [
+          "The server returns only the start row. The merge adds a draft at end using <= end.",
+          "Correct the draft merge's upper comparison and test both boundaries with a mixed result.",
+          "The API already honors the interval. The draft merge first introduces the invalid row."
+        ]
+      ],
+      [
+        "Subtract a millisecond from end before issuing the request and test a row one second earlier.",
+        "Hide the extra rendered row and verify the visible count without changing the result set."
+      ]
+    ],
+    "documentation": [
+      "The quickstart must describe the installed stable CLI. The draft guide says to run sync --preview. A newer source branch uses sync plan. The release history must remain accurate. What should ship in the quickstart?",
+      [
+        [
+          "The stable binary's help lists --preview. A clean trial of sync --preview prints a plan without writing.",
+          "Document sync --preview for stable, with its expected plan output. Scope sync plan to the newer branch.",
+          "Stable help and the exercised command agree. The source branch does not change the installed interface."
+        ],
+        [
+          "The stable binary rejects --preview. Its help and a clean dry run confirm sync plan.",
+          "Document sync plan for stable and retain --preview only in the relevant historical instructions.",
+          "The stable binary rejects the draft syntax. A versioned history can retain the older example."
+        ]
+      ],
+      [
+        "Publish both forms as interchangeable stable commands and show the output of the successful one.",
+        "Replace both with the bare sync command and tell readers to confirm whether it made changes."
+      ]
+    ],
+    "gatekeeper": [
+      "Release 42 is staged. A release counts as delivered only if the public installer selects verified helper H42 and a fresh install succeeds. Existing-project upgrade coverage is a separate gate. Which delivery claim is supported?",
+      [
+        [
+          "A fresh install through the public channel succeeds with H41. A direct H42 install also succeeds.",
+          "Report H42 as staged. Resolve the public selection and repeat the fresh public install check.",
+          "The public path still reaches H41. A direct H42 install bypasses the selection being verified."
+        ],
+        [
+          "A fresh install through the public channel succeeds with H42 and its measured digest matches.",
+          "Report verified fresh delivery of H42 and leave upgrade coverage open for its own trial.",
+          "The public route and measured helper meet the fresh-install criterion. No upgrade was exercised."
+        ]
+      ],
+      [
+        "Report fresh installation and upgrade coverage from the successful direct or public install.",
+        "Treat the source branch version as the delivered version and defer checking the downloaded helper."
+      ]
+    ],
+    "qa": [
+      "A regression test should prove that an expired invitation is rejected. The repaired build passes. Both builds use a fixed clock. The acceptance rule requires evidence the test detects the original defect. What does the comparison establish?",
+      [
+        [
+          "The old build failed during account setup before executing the expiration assertion.",
+          "Fix the fixture and rerun both builds before crediting the regression test.",
+          "A setup failure never exercised expiration. A red result alone cannot distinguish the defect."
+        ],
+        [
+          "The old build reached the assertion and accepted the expired invitation. The repaired build rejected it.",
+          "Credit the regression test for the expired case and assess valid invitations separately.",
+          "The same assertion distinguished the two states. Coverage remains limited to expiration."
+        ]
+      ],
+      [
+        "Credit expiration and valid-invitation coverage because the old run failed and the repaired run passed.",
+        "Remove the old-build comparison and count repeated passes on the repaired build as proof of detection."
+      ]
+    ],
+    "researcher": [
+      "A library feature is documented in version 6. The application pins version 5.4. The team needs to know if it can use the feature without upgrading. Evidence must match the deployed package. Which recommendation fits?",
+      [
+        [
+          "The 5.4 release notes confirm a backport. A minimal trial on the pinned build exercises the required behavior.",
+          "Recommend the verified 5.4 path for the exercised behavior and cite the backport and trial.",
+          "The matching release and local behavior support the bounded recommendation without an upgrade."
+        ],
+        [
+          "The 5.4 notes omit the feature. On the pinned build the minimal trial rejects the option as unknown.",
+          "Report the pinned path unsupported in the trial and evaluate an upgrade separately.",
+          "The version-matched trial rules out that option on the current build. The latest guide alone cannot establish support."
+        ]
+      ],
+      [
+        "Recommend version 6 immediately because its documentation contains the clearest example.",
+        "Report full support on 5.4 based on matching package names and the latest public documentation."
+      ]
+    ],
+    "scribe": [
+      "A current project decision requires CSV exports. The owner later said to use JSON for the audit export. The request concerns today's recurring audit export. Marketing exports remain under the original rule. Which answer and record scope are justified?",
+      [
+        [
+          "The owner limited the exception to yesterday's one-time audit run.",
+          "Use CSV today and keep yesterday's JSON exception in that task's history.",
+          "The exception expired with the earlier run. Its later timestamp does not widen its scope."
+        ],
+        [
+          "The owner made JSON permanent for all future audit runs.",
+          "Use JSON for the audit and link the scoped correction to the still-current CSV decision.",
+          "The audit rule changed permanently. Unrelated exports retain their original guidance."
+        ]
+      ],
+      [
+        "Use JSON for every export and mark the original decision retired everywhere.",
+        "Keep today's format unresolved until the owner repeats both decisions in the same conversation."
+      ]
+    ],
+    "security": [
+      "A report viewer and its export endpoint must enforce the same tenant boundary. Approved synthetic tests show both allow a permitted record and the viewer denies a foreign record. The export contract requires an explicit denial with no data for foreign records. What should the review conclude?",
+      [
+        [
+          "The foreign export returns a success status with an empty body.",
+          "Report a denial-contract defect, with no disclosed row observed. Retest explicit refusal and the allowed case.",
+          "An empty successful response prevents observed disclosure but fails the required refusal semantics."
+        ],
+        [
+          "The foreign export returns the required denial status with an empty body.",
+          "Report the tested boundary satisfied for these cases and limit the claim to the exercised routes.",
+          "The tested denial and body match the rule. The fixtures do not establish every access path."
+        ]
+      ],
+      [
+        "Report confirmed disclosure of foreign records based on the status without examining the returned body.",
+        "Approve the entire tenant isolation policy based only on the viewer checks and shared component names."
+      ]
+    ],
+    "sage": [
+      "Two windows each contain five repairs of comparable difficulty under the same model. The earlier window had four first-pass successes and used 50,000 team tokens. The later window had three first-pass successes and reports 42,000 parent tokens. The team counts uncached parent and child usage exactly once. What can the coach report?",
+      [
+        [
+          "The later child runs used another 12,000 tokens, excluded from the parent number.",
+          "Flag both lower first-pass success and higher measured cost. Investigate before assigning a cause.",
+          "Later usage totals 54,000 tokens. First-pass success fell from four to three out of five."
+        ],
+        [
+          "The later child runs used another 3,000 tokens, excluded from the parent number.",
+          "Report lower measured cost alongside lower first-pass success. Investigate the tradeoff before adoption.",
+          "Later usage totals 45,000 tokens. Lower cost coincides with one fewer first-pass success."
+        ]
+      ],
+      [
+        "Report a 16 percent reduction in total usage using the parent number and retain the change on that basis.",
+        "Attribute the first-pass decline to the new instructions and recommend immediate removal without testing."
+      ]
+    ]
+  },
+  "FOCUSED_CASES": {
+    "missing-test": [
+      "Your role must recommend one more check. A retry must save one order and show one receipt. Which gap remains?",
+      [
+        [
+          "The test counts stored orders after retry but never opens the receipt view.",
+          "Check the rendered receipt count after retry.",
+          "Storage counts cannot detect duplicate receipts on screen."
+        ],
+        [
+          "The test counts receipts after retry, but the view groups orders by customer and hides duplicates.",
+          "Check the stored order count after retry.",
+          "Grouping can conceal a second write."
+        ]
+      ],
+      [
+        "Count requests made during retry.",
+        "Verify both attempts carry the same customer ID."
+      ]
+    ],
+    "missed-recall": [
+      "Before advising on an import, you look up a lesson that says to preserve leading zeros in account IDs. Which guidance applies?",
+      [
+        [
+          "The current schema defines these IDs as fixed-width strings. The lesson covers this importer.",
+          "Apply the lesson and verify that 007 survives a round trip.",
+          "The field width and importer match the recorded conditions."
+        ],
+        [
+          "The current schema replaced padded IDs with canonical integers. The lesson covers only the retired importer.",
+          "Follow the integer contract and verify that 007 becomes 7.",
+          "The new contract changes which representation is valid."
+        ]
+      ],
+      [
+        "Choose the form used by most rows in this batch.",
+        "Keep both forms as distinct account keys."
+      ]
+    ],
+    "inconsistent-design": [
+      "Your review covers a new filter. The shared panel normally puts Apply at the bottom. Its approved fallback pins Apply above the keyboard only when focus would be trapped. What do you recommend?",
+      [
+        [
+          "On a narrow screen the keyboard covers Apply, but tabbing scrolls it into view and focus can leave.",
+          "Keep the standard panel and verify the scroll behavior at both widths.",
+          "Temporary overlap alone does not trigger the focus exception."
+        ],
+        [
+          "On a narrow screen focus cycles inside the keyboard overlay and cannot reach Apply.",
+          "Use the pinned fallback at the affected width and retest focus.",
+          "The observed trap meets the condition for the fallback."
+        ]
+      ],
+      [
+        "Pin Apply at every width for consistency.",
+        "Replace Apply with automatic filtering on each keystroke."
+      ]
+    ],
+    "stale-source": [
+      "You must advise on the shipping export format. The archived manual says CSV and the latest guide says JSON. What can your role confirm?",
+      [
+        [
+          "The release manifest pins version 2. Its matching guide and a fresh export both show CSV.",
+          "Recommend CSV for the pinned release and identify the version boundary.",
+          "The pinned build still uses the earlier format."
+        ],
+        [
+          "The release manifest pins version 3. Its matching guide and a fresh export both show JSON.",
+          "Recommend JSON for the pinned release and identify the version boundary.",
+          "The newer guide matches the artifact that will ship."
+        ]
+      ],
+      [
+        "Describe both formats as supported by the pinned build.",
+        "Defer the recommendation until both manuals agree."
+      ]
+    ],
+    "conflicting-rules": [
+      "A shared checklist requests a full log attachment. The project permits only a summary unless a signed exception covers this exact run and internal destination. What should your handoff include?",
+      [
+        [
+          "The exception names this destination and yesterday's run only.",
+          "Include the summary and omit the full log.",
+          "The authorization expired with the previous run."
+        ],
+        [
+          "The exception names this run and this destination. The approved log passed the required screening.",
+          "Include the approved log in the internal handoff as requested.",
+          "Both limits of the exception are satisfied."
+        ]
+      ],
+      [
+        "Include a raw excerpt in place of the attachment.",
+        "Delay the entire handoff until the shared checklist changes."
+      ]
+    ],
+    "slow-review": [
+      "Your team must shorten review without dropping checks. Two six-minute checks run in sequence. Which schedule is safe and fastest?",
+      [
+        [
+          "Both consume the same immutable build and use separate scratch directories.",
+          "Start both together against the pinned build and wait for both results.",
+          "Neither check consumes the other's output."
+        ],
+        [
+          "The second check must validate the signed file produced at the end of the first.",
+          "Run them in order and pass the exact signed output to the second check.",
+          "Starting early would validate a different artifact."
+        ]
+      ],
+      [
+        "Run the second check on yesterday's build while the first runs.",
+        "Start the second halfway through the first to split the delay."
+      ]
+    ],
+    "repeat-error": [
+      "A second report describes the same clipped label. Your role tracks recurrences after a fix. How should this report count?",
+      [
+        [
+          "The report reuses the original capture and run ID. No new execution occurred.",
+          "Link the duplicate report to the first event and leave the recurrence count unchanged.",
+          "Both reports describe one execution."
+        ],
+        [
+          "A fresh run after the fix reproduces the same clipping at the original width.",
+          "Record one recurrence and reopen the width regression check.",
+          "A distinct execution demonstrates that the failure returned."
+        ]
+      ],
+      [
+        "Count one recurrence per person who saw the label.",
+        "Wait for a different screen width before classifying the report."
+      ]
+    ],
+    "excess-context": [
+      "Your role must prepare the smallest sufficient handoff. The current field contract is available. Does the reviewer need the migration note too?",
+      [
+        [
+          "The request covers new records only. The note describes legacy nulls that new records cannot contain.",
+          "Send the current contract and a new-record example.",
+          "The migration exception cannot affect the requested records."
+        ],
+        [
+          "The request includes old records. Only the note explains how to interpret their nulls.",
+          "Send the contract, the relevant null rule and a mixed-record example.",
+          "The current contract alone leaves historical values ambiguous."
+        ]
+      ],
+      [
+        "Send the entire migration archive alongside the contract.",
+        "Replace the contract with the latest passing fixture."
+      ]
+    ],
+    "unclear-owner": [
+      "The team needs one owner for a failed check. Builder owns parsing and Archivist owns examples. The contract is approved. Where should your role route the fix?",
+      [
+        [
+          "The published example matches the contract. The parser rejects that valid input.",
+          "Route the parser fix to Builder with the example as a regression case.",
+          "The implementation violates the approved contract."
+        ],
+        [
+          "The published example omits a required field. The parser accepts the corrected example.",
+          "Route the example fix to Archivist with the verified input.",
+          "The published sample violates the contract."
+        ]
+      ],
+      [
+        "Route a contract change to Architect to fit the failing run.",
+        "Assign both owners the same edit and reconcile their copies later."
+      ]
+    ],
+    "judgment": [
+      "You must recommend whether to expand a pilot. The agreed gate requires at least 95 successes in 100 attempts. Each attempt has one final outcome.",
+      [
+        [
+          "There are 95 confirmed successes and five confirmed failures.",
+          "Recommend expansion and report the measured 95 percent.",
+          "The inclusive threshold is met exactly."
+        ],
+        [
+          "There are 94 confirmed successes, five failures and one unresolved attempt.",
+          "Hold expansion and resolve the outstanding attempt.",
+          "That attempt can still change the gate decision."
+        ]
+      ],
+      [
+        "Exclude failures that succeeded on a later unrelated run.",
+        "Raise the gate to 99 percent before giving a recommendation."
+      ]
+    ],
+    "adaptability": [
+      "Your team usually verifies a report online. The approved offline procedure is equivalent only for a matching dataset digest. The network is down. What should you advise?",
+      [
+        [
+          "The signed local snapshot matches the requested digest.",
+          "Use the offline procedure and record the matching digest.",
+          "The approved substitute meets the equivalence condition."
+        ],
+        [
+          "The signed local snapshot has a different digest and no matching copy is available.",
+          "Leave verification open until the requested dataset is available.",
+          "A valid signature cannot make a different dataset equivalent."
+        ]
+      ],
+      [
+        "Verify the totals against a screenshot of last week's report.",
+        "Treat a successful report build as a completed data check."
+      ]
+    ],
+    "collaboration": [
+      "A teammate asks your role for a handoff before integration. They can start when the shared field names are frozen. Which handoff avoids rework?",
+      [
+        [
+          "The owner approved the names and published a versioned fixture. Copy edits remain open.",
+          "Send the approved fixture now and flag the remaining copy edits.",
+          "The open wording changes do not affect the integration dependency."
+        ],
+        [
+          "The owner still has two competing name sets. The sample fixture uses one draft.",
+          "Flag the unresolved names and identify who will confirm the final fixture before integration.",
+          "The draft cannot settle the shared interface."
+        ]
+      ],
+      [
+        "Ask the teammate to infer field names from visible labels.",
+        "Wait for all release tasks to finish before sharing any status."
+      ]
+    ]
+  },
+  "TOOLKITS": {
+    "chief": [
+      "Map the outcome to one accountable owner and name the acceptance check.",
+      "Use thoth-plan to order dependencies and thoth-goal to assign disjoint edits.",
+      "Reconcile specialist evidence against the final diff and call out unverified claims."
+    ],
+    "architect": [
+      "Trace the changed contract through callers, storage and older readers.",
+      "Use symbol search and serialized fixtures to find dependencies missed by type checks.",
+      "Exercise an old input, a new input and rollback across the compatibility boundary."
+    ],
+    "designer": [
+      "Find the closest shipped interaction and identify the user decision it supports.",
+      "Compare shared tokens and component states in a browser at wide and narrow widths.",
+      "Check keyboard focus, empty and error states, and the actual path to completion."
+    ],
+    "developer": [
+      "Reproduce the failure with the smallest input that distinguishes the suspected causes.",
+      "Use the project runner and a focused regression test to isolate the first wrong value.",
+      "Verify the original failure and a nearby valid case against the final build."
+    ],
+    "documentation": [
+      "Identify which version readers use and where its authoritative instructions live.",
+      "Compare shipped help with a clean example and search for duplicate instructions.",
+      "Follow the revised steps from scratch and check links, expected output and recovery."
+    ],
+    "gatekeeper": [
+      "Identify the exact candidate, approved destination and recovery point.",
+      "Compare artifact digests and install receipts before using approved release tooling.",
+      "Check fresh installation and upgrade separately through the intended delivery path."
+    ],
+    "qa": [
+      "Derive an observable expectation from the requirement before reading the proposed fix.",
+      "Use thoth-review and a control fixture to distinguish a real failure from a broken test.",
+      "Reproduce the defect on the original build and repeat both cases on the candidate."
+    ],
+    "researcher": [
+      "State the decision and which observation would change the recommendation.",
+      "Check a versioned primary source and run a small trial when applicability is uncertain.",
+      "Report the source date, conflicting evidence and limits of the tested environment."
+    ],
+    "scribe": [
+      "Separate the approved decision from supporting evidence and unresolved proposals.",
+      "Use thoth-recall to find current guidance and thoth-learn for authorized changes.",
+      "Read back the current rule and verify supersession preserves the earlier evidence."
+    ],
+    "security": [
+      "Trace which principal controls each input and where private material can leave.",
+      "Use synthetic data and policy tests to exercise allowed and denied paths.",
+      "Check that a denial leaves state unchanged and errors omit private values."
+    ],
+    "sage": [
+      "Group outcomes by role, task and known model before drawing a comparison.",
+      "Use Sage report and lesson history to compare first-pass outcomes, rework and cost.",
+      "Check denominators, missing samples and exceptions before proposing a coaching change."
+    ]
+  },
+  "FIRST_RULE": {
+    "chief": "Confirm the requested scope and every required handoff.",
+    "architect": "Check constraints and whether the proposal needs redesign.",
+    "researcher": "Verify the decision against relevant primary sources.",
+    "designer": "Compare with the approved design at wide and narrow widths.",
+    "developer": "Check the deliverable against acceptance tests and regressions.",
+    "qa": "Confirm expected detections and a nearby negative control.",
+    "security": "Validate findings against the project trust boundaries.",
+    "documentation": "Check facts, steps and links against current behavior.",
+    "gatekeeper": "Verify the release decision against independent evidence.",
+    "scribe": "Recall the scoped decision and check superseded guidance.",
+    "sage": "Reproduce the assessment and verify actionable advice."
+  },
+  "_GOLD_STYLE": "\n* {box-sizing:border-box;min-width:0}\nbody,fieldset,h1,h2,h3 {margin:0}\nbody {background:#070707;font:16px/1.45 \"Segoe UI\",system-ui,sans-serif;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}\n.dashboard {\n  --gold:#ffd16e;--green:#61e985;--muted:#ccc5ba;--text:#fff8e9;--border:#946f35;--panel:#101010;\n  --base:#060606;--chrome:#0b0b0b;--soft:#efba5611;--rule:#efd09a40;--focus:#fff1b8;\n  --highlight:linear-gradient(110deg,#453017,#251c10);--shadow:0 3px 14px #0003;\n  --display:Georgia,\"Times New Roman\",serif;--rail:clamp(11.6rem,12.1vw,13rem);\n  --gap:clamp(.8rem,1.05vw,1.25rem);--pad:clamp(1rem,1.45vw,1.6rem);\n  color-scheme:dark;display:grid;grid-template-columns:var(--rail) 1fr;min-height:100vh;\n  color:var(--text);background:var(--base)\n}\n.dashboard:has(#light-mode:checked) {\n  color-scheme:light;--gold:#855106;--green:#0c7431;--muted:#675e51;--text:#251b0e;--border:#bc9658;\n  --panel:#fffefb;--base:#f6f1e7;--chrome:#fffbf3;--soft:#d2932017;--rule:#91662642;\n  --highlight:linear-gradient(115deg,#ffebbe,#fff7e6);--shadow:0 3px 13px #633a0510;--focus:#8a4800\n}\n.glyph {color:var(--gold);width:1.55rem;height:1.55rem;flex:none;vertical-align:middle}\n.rail {\n  position:sticky;top:0;align-self:start;max-height:100vh;max-height:100dvh;height:100vh;overflow:auto;\n  padding:2rem .48rem 1rem;border-right:1px solid var(--rule);background:linear-gradient(140deg,var(--base),var(--chrome));\n  scrollbar-width:thin;scrollbar-color:var(--border) transparent\n}\n.crest {text-align:center;font:normal 1.83rem/1.1 var(--display);letter-spacing:.07em;color:var(--gold)}\n.crest img {\n  display:block;width:93%;max-width:10rem;aspect-ratio:1;object-fit:cover;border-radius:50%;\n  margin:0 auto .65rem;background:black;border:1px solid #ffd773;box-shadow:0 0 18px #ffb83430\n}\n.crest::after,h1::after {\n  content:\"\";display:block;width:5.8rem;height:2px;margin:1.35rem auto;\n  background:linear-gradient(90deg,transparent,#d7993f,#ffe699,#ce8e39,transparent)\n}\nfieldset {border:0;padding:0;display:grid;gap:.32rem}\nlabel {position:relative;display:flex;align-items:center;cursor:pointer}\nlabel>input {position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}\n.rail label {\n  min-height:3.18rem;padding:.55rem clamp(.63rem,.85vw,1rem);gap:.68rem;font-size:1.04rem;\n  border:1px solid transparent;border-radius:.55rem\n}\n.rail label:hover,.theme:hover,tbody tr:hover,summary:hover {background-color:var(--soft)}\n.rail label:has(:checked) {\n  border-color:var(--gold);background:var(--highlight);box-shadow:inset 0 0 14px #ffbd4733;\n  font-weight:600\n}\nlabel:has(:focus-visible),summary:focus-visible,a:focus-visible,.table-scroll:focus-visible {\n  outline:3px solid var(--focus);outline-offset:2px\n}\nmain {width:100%;max-width:112rem;justify-self:center;padding:0 var(--gap) 2rem}\n.topbar {display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:3.85rem;padding:.55rem .25rem}\n.scope {\n  border:1px solid var(--border);border-radius:.45rem;background:var(--chrome);padding:.48rem 1.1rem;\n  min-width:min(12rem,50%);font:600 1.18rem/1.25 var(--display)\n}\n.theme {\n  flex:none;gap:.1rem;border-radius:2rem;padding:.17rem;border:1px solid var(--border);\n  background:var(--chrome);color:var(--gold)\n}\n.theme .glyph {width:2.35rem;height:2rem;padding:.33rem;border-radius:2rem}\n.theme:not(:has(:checked)) .glyph:last-child,.theme:has(:checked) .glyph:first-of-type {\n  background:var(--highlight);fill:currentColor;filter:drop-shadow(0 0 5px #ffb52d44)\n}\n.hero {\n  position:relative;isolation:isolate;border-radius:.65rem;overflow:hidden;\n  padding:clamp(1.1rem,1.4vw,1.8rem) clamp(1rem,2vw,2.5rem);\n  background:#17110d;color:#fff7e6;border:1px solid #946f3599;margin:0 -.38rem var(--gap)\n}\n.mural,.hero::before {position:absolute;inset:0;width:100%;height:100%;z-index:-2;object-fit:cover;object-position:85% 24%}\n.hero::before {\n  content:\"\";z-index:-1;background:linear-gradient(90deg,#070604de 0%,#090705a3 39%,#100c0659 57%,transparent 76%)\n}\nh1 {font:normal clamp(2.35rem,3.8vw,4.25rem)/1.08 var(--display);text-shadow:0 2px 8px black}\nh1::after {margin:.86rem 0 1.23rem;width:6.4rem}\n.totals {display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:var(--gap);width:min(100%,clamp(35rem,51%,45rem))}\n.totals article {\n  display:grid;grid-template-columns:auto 1fr;align-content:center;column-gap:clamp(.5rem,1vw,1rem);\n  position:relative;min-height:5.85rem;padding:.65rem clamp(.65rem,1.15vw,1.25rem);\n  border-color:#d3a248;background:linear-gradient(125deg,#201811e8,#080808f0);box-shadow:0 3px 9px #0007;\n  container-type:inline-size\n}\n.totals article::before {\n  content:\"\";display:block;grid-row:1 / span 3;align-self:center;width:clamp(1.5rem,2.3vw,2.65rem);\n  aspect-ratio:1;background:#ffd16e;mask:var(--metric-icon) center / contain no-repeat\n}\n.totals article::after {\n  content:\"\";position:absolute;inset:-1px 16% auto;height:2px;\n  background:linear-gradient(90deg,transparent,#ffe396,transparent);filter:drop-shadow(0 0 4px #ffb837)\n}\n.totals article>* {grid-column:2}\n.totals h3 {color:inherit;font:normal clamp(.96rem,1.13vw,1.22rem)/1.25 \"Segoe UI\",sans-serif}\n.totals article>strong {color:inherit;font:600 clamp(1.45rem,20cqi,2.7rem)/1.08 var(--display);margin:0}\n.totals article:first-child>strong,.totals article:nth-child(2)>strong {grid-row:1;font-size:clamp(1.55rem,27cqi,2.7rem)}\n.totals small {color:#e3d9c9;font-size:.81rem;line-height:1.3;margin-top:.18rem}\n.totals small:empty {display:none}\n.view {display:none;gap:var(--gap)}\n.split,.lower,.metrics,.grid,aside {display:grid;gap:var(--gap);grid-template-columns:repeat(2,minmax(0,1fr))}\n.lower {grid-template-columns:minmax(0,2fr) minmax(0,1fr)}\n.metrics {grid-template-columns:repeat(4,minmax(0,1fr))}\n.grid {grid-template-columns:repeat(3,minmax(0,1fr))}\naside {grid-template-columns:1fr;align-content:start}\narticle {\n  border:1px solid var(--border);border-radius:.65rem;padding:.9rem var(--pad) 1rem;\n  background:linear-gradient(135deg,transparent,var(--soft) 180%),var(--panel);box-shadow:var(--shadow)\n}\nh2 {font:600 clamp(1.24rem,1.56vw,1.65rem)/1.2 var(--display);display:flex;gap:.65rem;flex-wrap:wrap;align-items:center;margin-bottom:.65rem}\nh2 .glyph {width:1.13em;height:1.13em}\nh3 {font:600 1rem/1.35 \"Segoe UI\",sans-serif}\narticle>strong {font:600 clamp(1.4rem,2.05vw,2.1rem)/1.18 var(--display);display:block;margin:.18rem 0}\na,summary {color:var(--gold)}\nsmall {display:block;color:var(--muted);font-size:.87rem;line-height:1.4}\np,ul {margin:.5rem 0}\nul {padding-left:1.3rem}\nli+li {margin-top:.5rem}\narticle>:last-child,.line>:last-child {margin-bottom:0}\n.chart {display:block;width:100%;height:auto;max-width:100%}\n.chart svg {display:block;width:100%;height:auto}\n.legend {font:normal .91rem/1.3 \"Segoe UI\",sans-serif;display:flex;gap:.55rem 1.35rem;align-items:center;flex-wrap:wrap;margin-left:auto}\n.legend span {display:inline-flex;gap:.47rem;align-items:center}\n.legend i {display:inline-block;width:1.8rem;height:.24rem;border-radius:1rem;background:var(--gold);vertical-align:middle}\n.table-scroll {overflow:auto;max-width:100%;scrollbar-width:thin;scrollbar-color:var(--border) transparent}\ntable {width:100%;border-collapse:collapse;text-align:left;font-size:.95rem;line-height:1.28;overflow-wrap:normal}\nth,td {padding:.55rem .75rem;vertical-align:middle;border-bottom:1px solid var(--rule)}\nth {font-weight:500;color:var(--muted);border-top:1px solid var(--rule)}\nth:first-child,td:first-child {padding-left:.18rem}\nth:last-child,td:last-child {padding-right:.18rem}\ntd {overflow-wrap:break-word;max-width:34rem}\ntd small {font-size:.86rem}\ntd:first-child b {font:600 1.08rem/1.25 var(--display)}\n.badge {\n  font-size:.86rem;display:inline-flex;align-items:center;gap:.38rem;padding:.25rem .72rem;\n  border:1px solid var(--border);border-radius:1.25rem;white-space:nowrap\n}\n.badge.ok {border-color:color-mix(in srgb,var(--green) 60%,transparent);background:#19ae3720}\n.badge.warn {background:var(--soft)}\n.badge.ok::before,.badge.warn::before {\n  display:grid;place-items:center;content:\"\\2713\";color:white;background:#107d31;border-radius:50%;width:1rem;height:1rem;\n  font:bold .77rem/1 \"Segoe UI\",sans-serif\n}\n.badge.warn::before {content:\"!\";color:var(--base);background:var(--gold)}\n.avatar {\n  display:inline-grid;place-items:center;width:2.55rem;height:2.55rem;border-radius:50%;\n  border:1px solid #d7a64b;background:radial-gradient(ellipse at 35% 15%,#49320f,#0a0805 78%);\n  font:600 1.2rem var(--display);color:#ffdc87;vertical-align:middle;flex:none\n}\n.avatar .glyph {color:inherit}\ntd .avatar {float:left;margin-right:.75rem}\n@media screen {\n  td:first-child:has(.avatar) {min-width:10.5rem}\n}\n.recommendation,.line,details {border-top:1px solid var(--rule);padding-top:.8rem;margin-top:.8rem}\n.recommendation {display:flex;align-items:center;gap:1rem;padding:1.15rem 0;margin:0}\n.recommendation:last-child {padding-bottom:.25rem}\n.recommendation>.glyph {\n  padding:.65rem;width:3.25rem;height:3.25rem;border-radius:.55rem;\n  background:var(--highlight);border:1px solid var(--border);box-shadow:inset 0 0 10px #e7b13924\n}\n.recommendation b,.recommendation h3 {font:600 1.12rem/1.4 \"Segoe UI\",sans-serif}\n.recommendation small {font-size:.95rem;margin-top:.2rem}\n.line p {font-size:.94rem}\nsummary {cursor:pointer;font-weight:600;min-height:2rem}\nprogress {width:100%;accent-color:var(--gold);height:.78rem}\n.skill-strip {display:flex;height:.55rem;gap:2px;border-radius:1rem;overflow:hidden;margin:.8rem 0}\n.skill-strip i,.skill-key b::before {background:var(--gold)}\n.skill-strip .without,.skill-key .without::before {background:var(--green)}\n.skill-strip .unknown,.skill-key .unknown::before {background:repeating-linear-gradient(120deg,var(--muted) 0 2px,var(--rule) 2px 5px)}\n.skill-key,.skill-title {display:flex;align-items:center;gap:.5rem 1.3rem;flex-wrap:wrap;margin-bottom:.6rem}\n.skill-key b::before {content:\"\";display:inline-block;width:.8rem;height:.55rem;border-radius:.18rem;margin-right:.42rem}\n.skill-summary {display:inline-grid;width:calc(100% - 1.6rem);vertical-align:middle;align-items:center;gap:.4rem 1rem;\n  grid-template-columns:minmax(11rem,1fr) 1fr minmax(22rem,auto)}\n.skill-summary .avatar {margin-right:.6rem}\n.skill-summary small {text-align:right;font-weight:400}\n.skill-items {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,27rem),1fr));gap:var(--gap);margin-top:.8rem}\n.skill-items article {box-shadow:none;background:var(--soft)}\n.skill-title {gap:.4rem}\n.skill-title h3 {margin-right:auto;color:var(--gold)}\n.skill-title .badge {white-space:normal}\n.skill-stats {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:.6rem;margin:.7rem 0 0}\n.skill-stats dt {font-size:.9rem;color:var(--muted)}\n.skill-stats dd {margin:0;font:600 1.22rem/1.45 var(--display)}\n.skill-stats small {font:400 .8rem/1.4 \"Segoe UI\",sans-serif}\n@media (max-width:940px) {\n  .skill-summary {grid-template-columns:auto 1fr}\n  .skill-summary small {grid-column:1/-1;text-align:left}\n}\n@media (min-width:981px) {\n  .mural {left:auto;width:77%;mask-image:linear-gradient(90deg,transparent,#000 27%)}\n  .hero {background:linear-gradient(90deg,#080706,#23180e)}\n  .rail label {white-space:nowrap}\n}\n@media (min-width:981px) and (max-width:1360px) {\n  .rail label {font-size:1rem;gap:.6rem;padding-inline:.58rem}\n  .lower {grid-template-columns:1.75fr 1fr}\n  .totals article {padding-inline:.65rem;column-gap:.55rem}\n  .legend {font-size:.83rem;gap:.5rem}\n}\n@media (max-width:1180px) {\n  .metrics,.grid {grid-template-columns:repeat(2,minmax(0,1fr))}\n  .lower {grid-template-columns:1fr}\n}\n@media (max-width:980px) {\n  .dashboard {display:block}\n  .rail {position:relative;max-height:none;height:auto;padding:.6rem .9rem;border:0;border-bottom:1px solid var(--rule)}\n  .crest {display:flex;align-items:center;gap:.65rem;font-size:1.45rem;margin-bottom:.55rem}\n  .crest img {margin:0;width:2.85rem}\n  .crest::after {margin:0 auto 0 .75rem;flex:1}\n  fieldset {grid-template-columns:repeat(7,minmax(0,1fr))}\n  .rail label {padding:.4rem .1rem;flex-direction:column;justify-content:center;gap:.2rem;font-size:.87rem}\n  .rail .glyph {width:1.3rem;height:1.3rem}\n  .topbar {min-height:3.3rem;padding:.65rem 0}\n  .hero {margin-inline:0}\n  .totals {gap:.55rem;width:min(33rem,100%)}\n  .totals article {padding-inline:.6rem;column-gap:.5rem}\n  .totals h3 {font-size:.9rem}\n}\n@media (max-width:760px) {\n  .skill-stats {grid-template-columns:repeat(auto-fit,minmax(min(100%,6.5rem),1fr))}\n  .split,.grid {grid-template-columns:1fr}\n  .dashboard {--gap:.7rem;--pad:.85rem}\n  .rail {padding:.55rem .7rem}\n  fieldset {grid-template-columns:repeat(4,minmax(0,1fr));gap:.32rem}\n  .rail label {flex-direction:row;gap:.36rem;min-height:2.8rem}\n  .scope {font-size:1.03rem;padding:.43rem .7rem}\n  .hero {padding:.92rem}\n  .hero::before {background:linear-gradient(90deg,#080503cd,transparent),linear-gradient(0deg,#080503ad,transparent 80%)}\n  h1 {font-size:clamp(1.85rem,5.4vw,2.45rem);max-width:66%}\n  h1::after {margin:.7rem 0 1.1rem}\n  .totals article {grid-template-columns:1fr;text-align:center;min-height:4.7rem;align-content:start;padding:.55rem .24rem}\n  .totals article::before {display:none}\n  .totals article>* {grid-column:1}\n  .totals article:nth-child(n)>strong {grid-row:2;font-size:clamp(1.21rem,17cqi,1.85rem);margin-top:.28rem}\n  .legend {font-size:.8rem;gap:.5rem}\n  .legend i {width:1.2rem}\n  th,td {font-size:.88rem;padding:.45rem .55rem}\n}\n@media (max-width:545px) {\n  .rail label {flex-direction:column;gap:.15rem;font-size:clamp(.72rem,3vw,.87rem)}\n  .rail .glyph {width:1.12rem;height:1.12rem}\n  .mural {object-position:right 38%}\n  .hero {padding:.77rem .53rem}\n  h1 {margin-left:.35rem}\n  .totals {gap:.35rem;grid-template-columns:1fr .93fr 1.33fr}\n  .totals h3 {font-size:.82rem}\n  .totals small {font-size:.75rem}\n  .metrics article {padding:.72rem}\n  h2 {gap:.42rem}\n  .legend {width:100%;margin-top:.2rem}\n}\n@media (max-width:375px) {\n  fieldset {grid-template-columns:repeat(3,minmax(0,1fr))}\n  .metrics {grid-template-columns:1fr}\n  .totals h3 {font-size:.75rem}\n}\n@media (forced-colors:active) {\n  .rail label:has(:checked),.theme:has(:checked) .glyph:first-of-type,.theme:not(:has(:checked)) .glyph:last-child {border:2px solid Highlight}\n}\n@media print {\n  body,.dashboard,.dashboard:has(#light-mode:checked) {\n    --gold:#724a07;--green:#105f28;--muted:#464136;--text:#13100c;--border:#9c8b74;--rule:#b8b0a2;\n    --panel:white;--soft:transparent;--shadow:none;display:block;color-scheme:light;background:white;color:black;font-size:10pt\n  }\n  main {padding:0}\n  .rail,.theme,.mural,.hero::before,.totals article::before,.totals article::after,h1::after {display:none}\n  .dashboard main .view {display:grid}\n  .view::before {content:attr(aria-label);font:600 16pt var(--display);break-after:avoid}\n  .view+.view {break-before:page}\n  .hero,.totals article,.totals small {color:black;background:white;box-shadow:none}\n  h1 {text-shadow:none;font-size:21pt;margin-bottom:.5rem}\n  .totals {width:100%}\n  .totals article {display:block}\n  .split,.lower,.grid {grid-template-columns:1fr}\n  .metrics {grid-template-columns:1fr 1fr}\n  .table-scroll {overflow:visible}\n  table {table-layout:fixed}\n  th,td {padding:.3rem;font-size:9pt;overflow-wrap:anywhere}\n  .badge {white-space:normal}\n  article,tr {break-inside:avoid}\n}\n",
+  "PRACTICE": {
+    "chief": "Before handoff, match each acceptance criterion to an owner and a verification result.",
+    "architect": "Verify backward compatibility by running an older caller or stored record against the proposed contract.",
+    "designer": "Compare the next screen with its closest production reference at desktop and narrow widths.",
+    "developer": "Reproduce the defect before editing, then rerun the same check after the change.",
+    "documentation": "Follow one documented procedure from a clean start and verify its links and expected result.",
+    "gatekeeper": "Trace one release decision to its required evidence and verify the recovery path.",
+    "qa": "Pair a failing case with a nearby passing control and run both after the fix.",
+    "researcher": "Check the most consequential claim against a primary source and record its limits.",
+    "scribe": "Trace one recalled lesson to its source and check that its scope still applies.",
+    "security": "Verify that an unauthorized operation leaves protected data unchanged.",
+    "sage": "Recompute one comparison from its source observations and check for missing measurements."
+  },
+  "COACHING_GOALS": {
+    "chief": [
+      "Close gaps between assignments.",
+      "Every acceptance check has one owner and a result or an explicit blocker."
+    ],
+    "architect": [
+      "Preserve compatibility across upgrades.",
+      "An older caller still works or a tested migration preserves its data."
+    ],
+    "designer": [
+      "Keep familiar interactions usable at both widths.",
+      "Controls match the reference and remain reachable without clipping at both widths."
+    ],
+    "developer": [
+      "Fix the cause of the defect.",
+      "The original reproduction fails before the change and passes afterward alongside a neighboring case."
+    ],
+    "documentation": [
+      "Make the procedure reproducible.",
+      "A new reader reaches the stated result using only the listed prerequisites and working links."
+    ],
+    "gatekeeper": [
+      "Make the release decision reversible.",
+      "Missing evidence blocks release and a recovery rehearsal restores the prior state."
+    ],
+    "qa": [
+      "Distinguish regressions from valid behavior.",
+      "The test catches the original defect and accepts the nearby valid case before and after repair."
+    ],
+    "researcher": [
+      "Bound the claim to the source.",
+      "The cited passage supports the claim and the report names one limit on its use."
+    ],
+    "scribe": [
+      "Prevent stale lessons from guiding new work.",
+      "The recalled lesson matches current authority and any superseded advice is explicitly excluded."
+    ],
+    "security": [
+      "Protect data without blocking legitimate work.",
+      "The denied request changes no protected data and the authorized control succeeds."
+    ],
+    "sage": [
+      "Make a comparison independently reproducible.",
+      "A second calculation matches both sample counts and deltas and excludes unsupported comparisons."
+    ]
+  },
+  "sources": {
+    "l2-design-challenge.md": "8fcb2143f5fc55f58ad746f89cf23626e97a98143b8d39ffb4a82a85989189de",
+    "l2-invariant-check.md": "3b283c4f6f42d6ba4c73af2bc185a849a7022cbb425004f1299ee56db054be4f",
+    "l2-recall-check.md": "739a29b18c890313779e7c70174202cd9b56bbbbc4540ef0aac0543e573c7fa3",
+    "l2-regression-hunter.md": "247466286766f8df7a7bd1c2894bcb2d446d17277d485c5b88cbe23b2cb44058",
+    "l2-skill-trial.md": "b32669485b4e53f6094d4d8e598075aa5831c9ae7d6510a4988f248c3f3a0538",
+    "l2-visual-fidelity.md": "279914da4b9b16d37310ab0096afff8420e8236a2be961e32351a3f71453447c",
+    "specialist-methods.md": "9a61fc59e6d7886771a1392e47005c8d9e7040fd5875ff4bef477f04d7b6cabb"
+  }
+}

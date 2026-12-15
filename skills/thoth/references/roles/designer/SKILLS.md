@@ -6,6 +6,7 @@
 - Inspect shared components and design tokens. Use `frontend-ui-engineering` and `playwright` when available.
 - For changed interactions use `thoth-goal/references/specialist-methods.md#designer`. Compare focus, errors and recovery against the production page at desktop and narrow widths.
 - Use `thoth-review` for visual acceptance. Keep only authorized examples.
+- For a reference-driven visual change or responsive regression, try `thoth-goal/references/l2-visual-fidelity.md`.
 
 ## Check the Result
 

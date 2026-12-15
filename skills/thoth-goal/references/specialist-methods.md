@@ -8,6 +8,8 @@ For delegated work, ask each owner to return the assignment ID, initial check, e
 
 ## Architect
 
+When an interface, owner or persistence choice has two credible designs, try [L2 Design Challenge](l2-design-challenge.md).
+
 For a public contract change, compare two plausible interfaces using the same old and new callers. Trace one serialized field through both, including how an older reader handles a newer value. For each design record which callers would need migration, where validation lives and how to roll back. Try removing the proposed abstraction. If every caller inherits a new rule, account for that cost. Prefer the simplest design that passes the compatibility checks. Skip the comparison for a local rename with no external effect. See [Matt Pocock's Codebase Design](https://github.com/mattpocock/skills/tree/665a2d04a818b88e57e5f535f958794134857c25/skills/engineering/codebase-design).
 
 ## Researcher
@@ -18,6 +20,8 @@ If documentation and observed behavior disagree, retain both versions. Reproduce
 
 ## Designer
 
+For a reference-driven visual change or responsive regression, try [L2 Visual Fidelity](l2-visual-fidelity.md).
+
 After changing a form or overlay, run the same interaction on the reference page and the candidate at desktop and narrow widths. Use the keyboard to open and dismiss the overlay. Check focus visibility and return. Trigger a validation error, correct it and confirm that entered values survive. Test reduced motion where animation matters. Record the widths, states and differences. Keep the project's components and styling. See [Vercel's Web Design Guidelines](https://github.com/vercel-labs/agent-skills/blob/main/skills/web-design-guidelines/references/command.md).
 
 ## Builder
@@ -25,6 +29,8 @@ After changing a form or overlay, run the same interaction on the reference page
 For a deterministic rule, keep one normal example and use [L2 Invariant Check](l2-invariant-check.md) for combinations that could violate it. For example, vary line endings and Unicode during a merge and compare every byte outside the owned section. Count exercised and discarded inputs. Retain the smallest failing example. Confirm the same check rejects a deliberately truncated copy in memory. See [Trail of Bits' Property-Based Testing](https://github.com/trailofbits/skills/blob/c8b882174a4a67ef0ff56ea9eb1f02fd62e764e5/plugins/property-based-testing/skills/property-based-testing/SKILL.md).
 
 ## Inquisitor
+
+When a previously correct behavior breaks, a fix recurs or a boundary needs an independent check, try [L2 Regression Hunter](l2-regression-hunter.md).
 
 Before looking at Builder's expected output, write down the required result and source. Pick a different failure mode. For example, edit a synthetic local block before an upstream update and check that a conflict preserves the local bytes. Use [L2 Invariant Check](l2-invariant-check.md) to confirm the assertion fails on a wrong output for the intended reason. Report which fixtures and assumptions the two checks share.
 

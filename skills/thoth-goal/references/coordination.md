@@ -50,6 +50,8 @@ Apply this procedure to ordinary project tasks, including direct role requests. 
 
 Use the [specialist's method](specialist-methods.md) only for a matching task. The brief's `kit` lists preferences, conditional tools and a candidate. Check availability and permission. Never treat a suggestion as proof of use. Suppress retired optional revisions. Required project procedures always apply.
 
+At assignment start use a recurring task category and an optional `--stack` on the brief when known. When applying a bundled pilot, invoke `skills use --assignment ID --skill name@1` to receive its short procedure and bind one local receipt. A suggestion or `skills distill` preview earns no credit. Read the full guide for exceptions. Use `ledger status` to find open assignments still missing receipts. Keep adapters and collective method voting off unless separately authorized.
+
 At handoff include every actual skill in the owner's result with its known revision and observed effect. Use `--skill name@version=helped` once per skill on the ordinary task checkpoint. Use `unknown` for an uncertain effect. For long assignments, record finished uses once with `ledger skills --assignment ID --skill name@version=neutral`. Sage attaches these automatically at close. Do not repeat a cost under two owners. Use `--no-skills` only when confirmed. Check the compact result for missing skills. A missing report is a coverage gap. No extra prompts, transcript scanning, automatic installs or permission changes.
 
 ## Specialist Learning

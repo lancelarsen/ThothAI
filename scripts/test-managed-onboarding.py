@@ -180,10 +180,11 @@ def exercise(project, env, assets, cache, existing):
         assert installed.get("documents", {}).get("status") == "not-checked", "Unexpected document coverage"
     assert (project / ".thoth/agents/sage/ROLE.md").is_file()
     assert "#automatic-sage-checkpoints" in (project / "AGENTS.md").read_text(encoding="utf-8")
-    for method in ["specialist-methods","l2-invariant-check","l2-skill-trial","l2-recall-check"]:
+    for method in ["specialist-methods","l2-invariant-check","l2-skill-trial","l2-recall-check","l2-visual-fidelity","l2-design-challenge","l2-regression-hunter"]:
         assert (project / f".agents/skills/thoth-goal/references/{method}.md").is_file()
     assert "## Automatic Sage Checkpoints" in (project / ".agents/skills/thoth-goal/references/coordination.md").read_text(encoding="utf-8")
     assert digest(project / ".agents/skills/thoth-sage/scripts/sage.py") == digest(assets.parents[1] / "thoth-sage/scripts/sage.py")
+    assert digest(project / ".agents/skills/thoth-sage/scripts/scenarios.json") == digest(assets.parents[1] / "thoth-sage/scripts/scenarios.json")
     sage = [sys.executable, "-I", assets.parents[1] / "thoth-sage/scripts/sage.py"]
     assert json.loads(check([*sage, "status"], project, env))["automation"] == "on"
     assert json.loads(check([*sage, "refresh-status"], project, env))["performanceProfiles"] == 11

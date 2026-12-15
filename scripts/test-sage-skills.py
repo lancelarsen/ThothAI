@@ -162,10 +162,10 @@ class CliTests(unittest.TestCase):
         self.call('register-main')
         self.journal=self.home/'.thoth-sage/journal.sqlite'
 
-    def call(self,command,ok=True):
+    def call(self,command,ok=True,data=None):
         import subprocess,sys
         r=subprocess.run([sys.executable,'-I',SCRIPT,*command.split()],cwd=self.root,env=self.env,
-                         capture_output=True,timeout=30)
+                         capture_output=True,timeout=30,input=data.encode() if data else None)
         self.assertEqual(r.returncode,0 if ok else 1,r.stderr)
         if ok:
             return json.loads(r.stdout)
@@ -225,19 +225,108 @@ class CliTests(unittest.TestCase):
         self.assertTrue(self.call(result)['replayed'])
         self.call(result.replace('1200','1500'),False)
 
+    def work(self,n,invalid=False):
+        cmd='skills exam --role builder --skill l2-invariant-check@1'
+        plan=self.call(cmd)['plan']
+        with closing(sqlite3.connect(self.journal)) as db, db:
+            project=db.execute('SELECT project FROM authority').fetchone()[0]
+            seed=runpy.run_path(str(SCRIPT))['skill_screen'](db,project,'developer',plan['skill'])[1]
+        example=runpy.run_path(str(Path(__file__).with_name('test-sage-exams.py')))['example']
+        correct=example('developer',seed)
+        body=dict(candidate=json.dumps(correct),baseline='bad private text' if invalid else json.dumps(correct[:-1]))
+        self.assertEqual(plan['cases'][0]['arm'],'baseline' if n==1 else 'candidate')
+        res=str(n)*64
+        ticket=plan['ticket']
+        self.assertTrue(self.call(f'{cmd} --reserve {ticket} --session {res}')['reserved'])
+        submit=f'{cmd} --reservation {res} --ticket {ticket} --model stable --effort medium --ms 1100,1200 --session '+str(n+2)*64+','+str(n+4)*64+' --costs 100,100 --tokens 200'
+        self.call(submit,False,data='{"candidate":"","candidate":"","baseline":""}')
+        self.call(submit,False,data=json.dumps({'baseline':body['baseline']}))
+        result=self.call(submit,data=json.dumps(body))
+        self.assertEqual(result['passed'],not invalid)
+        self.assertEqual(result['blocked'],invalid)
+        self.assertNotIn(body['candidate'],json.dumps(result))
+        self.assertTrue(self.call(submit,data=json.dumps(body))['replayed'])
+        self.call(submit,False,data=json.dumps(dict(body,candidate='[]')))
+        if invalid:
+            self.assertEqual(result['wins'],0)
+            self.assertNotIn(body['baseline'],self.call('skills status --role builder').__str__())
+
+    def test_invalid_work(self):
+        self.work(1,True)
+
+    def test_activation(self):
+        self.call('brief --role qa --assignment q --task regression --stack web')
+        skill='l2-regression-hunter@1'
+        use='skills use --assignment q --skill '+skill
+        self.call(use.replace('hunter','bad'),False)
+        self.call('skills distill --role qa --skill '+skill)
+        self.assertIn('q',self.call('ledger status')['pendingSkills'])
+        self.assertEqual(self.call(use),self.call(use))
+        self.assertFalse(self.call('ledger status')['pendingSkills'])
+        self.call('ledger skills --assignment q --no-skills',False)
+        close='checkpoint --trigger task --role qa --task regression --id q --first-check pass --verification test --model exact --evidence test'
+        self.call(close+' --skill '+skill+'=helped')
+        self.call(use,False)
+        history=self.call('history')[-1]
+        self.assertEqual(history['stack'],'web')
+        self.assertEqual(history['skill'],[dict(name=skill,outcome='helped',tokens=None,source='method')])
+
+    def test_minimal_adapter(self):
+        self.env.update(CODEX_SESSION_ID='session',CODEX_THREAD_ID='thread')
+        self.call('model-source on')
+        self.call('brief --role qa --assignment z --task verify --direct')
+        event=dict(session='session',thread='thread',assignment='z',skill='example@v2',completed=True,event='a'*64)
+        def send(ok=True,**patch):
+            return self.call('ledger invocation',ok,data=json.dumps(dict(event,**patch)))
+        self.assertFalse(send())
+        self.call('skills adapter on')
+        send(False,extra='private')
+        send(False,skill='example@unknown')
+        send(False,completed=False)
+        send(False,skill='L2-invariant-check@1')
+        send(False,skill='owner-receipts@1')
+        self.assertFalse(send(thread='other')['attached'])
+        self.assertTrue(send()['attached'])
+        self.assertTrue(send()['replayed'])
+        self.call('brief --role builder --assignment y --task verify --direct')
+        self.assertFalse(send(assignment='y')['attached'])
+        self.call('checkpoint --trigger task --role qa --id z --task verify --first-check pass --verification test --model exact --evidence test')
+        self.assertEqual(self.call('history')[-1]['skill'][0]['source'],'adapter')
+        send(False,assignment='y')
+        self.call('model-source off')
+        self.assertFalse(send())
+        self.assertEqual(self.call('skills adapter status')['adapter'],'off')
+
+    def test_context_and_health(self):
+        for role in ('architect','designer','gatekeeper','researcher','security','coordinator','documentation','sage'):
+            p=self.root/'agents'/role/'ROLE.md'
+            p.parent.mkdir(parents=True)
+            p.write_text('Consult the current contract.')
+        self.assertFalse(self.call('skills health')['issues'])
+        for role,task,expected in [('architect','migration','l2-design-challenge'),('designer','visual','l2-visual-fidelity'),
+                                   ('qa','regression','l2-regression-hunter'),('qa','testing','l2-invariant-check')]:
+            result=self.call('brief --risk high --stack web --role '+role+' --task '+task)
+            self.assertLessEqual(len(json.dumps(result,separators=(',',':')).encode()),2450)
+            self.assertEqual(result['kit']['experimental'][0],expected+'@1')
+            card=self.call('skills distill --role '+role+' --skill '+expected+'@1')
+            self.assertLess(card['words'],card['fullWords'])
+        for stack,expected in [('microsoft','microsoft-docs'),('openai','openai-docs')]:
+            self.assertEqual(self.call('brief --role researcher --task discovery --stack '+stack)['kit']['optional'][0],expected)
+        self.call('skills distill --role qa --skill l2-design-challenge@1',False)
+
     def test_trial_gates(self):
         self.call('brief --role builder --task parser --assignment a')
         self.call('checkpoint --compact --trigger task --role builder --id a --task parser --model stable --first-check pass --verification test --skill l2-invariant-check@1=helped --evidence private-note')
         preview=self.call('academy --next --with-skills')['due'][0]
-        self.assertEqual(preview['level'],'method')
+        self.assertEqual(preview['level'],'exam')
         self.assertFalse(self.call('academy --next --with-skills --role scribe')['due'])
         self.assertNotIn('private-note',str(preview))
         decision='skills review --role builder --skill l2-invariant-check@1 --reviewer qa --decision '
-        self.round(1)
+        self.work(1)
         self.call(decision+'graduate --evidence review1',False)
         with closing(sqlite3.connect(self.journal)) as db, db:
             db.execute("UPDATE practice_cost SET at='2020-01-01'")
-        self.round(2)
+        self.work(2)
         self.call(decision.replace('reviewer qa','reviewer developer')+'graduate --evidence review1',False)
         self.call(decision.replace('reviewer qa','reviewer watchman')+'graduate --evidence review1',False)
         self.call('brief --role qa --assignment check1 --task audit')
