@@ -1,0 +1,266 @@
+"""Isolated skill review and comparison checks. No live journal or model calls."""
+import json
+from pathlib import Path
+import runpy
+from contextlib import closing
+import sqlite3
+from types import SimpleNamespace
+import unittest
+
+SCRIPT=Path(__file__).resolve().parents[1]/'skills/thoth-sage/scripts/sage.py'
+
+
+def task(*skills,**changes):
+    uses=[dict(name=s,outcome='neutral',tokens=None) for s in skills]
+    row=dict(trigger='task',role='developer',task='private-task',risk='standard',model='model',
+             instruction_version='rev',release='build',first_pass=1,correct=1,redo=0,tokens=100,
+             seconds=20,skill=uses,no_skills=not uses)
+    return dict(row,**changes)
+
+
+class SkillEvidence(unittest.TestCase):
+    def setUp(self):
+        self.api=runpy.run_path(str(SCRIPT))
+        self.db=sqlite3.connect(':memory:')
+        self.addCleanup(self.db.close)
+        self.api['skill_schema'](self.db)
+        self.db.execute('CREATE TABLE events(project,at,data)')
+        self.db.execute('CREATE TABLE attempts(project,receipt)')
+        self.trials={}
+        self.passed=dict(rounds=2,wins=2,losses=0,ties=0,eligible=True,blocked=False,tokens=400)
+        env=self.api['skill_performance'].__globals__
+        env['skill_trials']=lambda db,p,r:self.trials if (p,r)==('local','developer') else {}
+        env['SKILL_KITS']={'developer':dict(preferred=['core'],optional=[],experimental=['probe'])}
+
+    def stats(self,rows):
+        return self.api['skill_performance'](self.db,'local','developer',rows)
+
+    def review(self,decision,receipt,**changes):
+        opts=dict(skill='probe@1',role='developer',reviewer='qa',decision=decision,evidence=receipt)
+        return self.api['skill_review'](self.db,'local',SimpleNamespace(**dict(opts,**changes)))
+
+    def test_coverage_and_attribution(self):
+        known=task('core@1','probe@1',first_pass=None,seconds=None)
+        known['skill'][0]['tokens']=0
+        known['skill'][1]['outcome']='unknown'
+        data=self.stats([known,task(),task(no_skills=False),task('other',scope='personal'),
+                         task('other',role='qa'),task('other',trigger='failure')])
+        self.assertEqual(data['coverage'],dict(tasks=3,used=1,none=1,unknown=1,bundles=1))
+        items={s['name']:s for s in data['items']}
+        self.assertEqual(set(items),{'core@1','probe@1'})
+        self.assertEqual(items['core@1']['tokenSamples'],1)
+        probe=items['probe@1']
+        self.assertEqual(probe['state'],'experimental')
+        for k in ('tokens','tokenSamples','firstChecked','checked','secondSamples'):
+            self.assertEqual(probe[k],0,k)
+
+    def test_bundle_matching_and_privacy(self):
+        a=[task('core@1','extra@2') for i in range(5)]
+        b=[task('probe@1','extra@2','core@1',tokens=120,first_pass=0) for i in range(5)]
+        counts=self.api['collective_counts']
+        summary=counts(a+b)
+        self.assertEqual(summary['Skill.developer.tokens.worse'],1)
+        self.assertNotIn('probe',str(summary))
+        self.assertNotIn('private',str(summary))
+        self.assertIn('probe@1',str(self.api['collective'](a+b)))
+        for diff in (dict(model='unknown'),dict(risk='low'),dict(release='next'),
+                     dict(instruction_version='new'),dict(scope='personal'),dict(task='other')):
+            self.assertNotIn('Skill',str(counts(a+b[:-1]+[dict(b[-1],**diff)])))
+        self.assertFalse(counts(a+b[:-1]+[task('core@2','extra@2','probe@1')]))
+        self.assertFalse(counts([task(no_skills=False)]*5+[task('core@1')]*5))
+        self.assertFalse(counts([task()]*5+b))
+        items={s['name']:s for s in self.stats(a+b)['items']}
+        self.assertEqual(set(items['probe@1']['flags']),{'Expensive','Deteriorating','Redundant'})
+        self.assertNotIn('Expensive',items['core@1']['flags'])
+        b[0]['tokens']=None
+        self.assertNotIn('tokens',str(counts(a+b)))
+        self.assertNotIn('Expensive',next(s for s in self.stats(a+b)['items'] if s['name']=='probe@1')['flags'])
+
+    def test_deterioration_and_conflicting_versions(self):
+        rows=[task('probe@1') for i in range(9)]+[task('probe@1',correct=0,first_pass=0)]
+        self.assertNotIn('Deteriorating',self.stats(rows[1:])['items'][0]['flags'])
+        self.assertIn('Deteriorating',self.stats(rows)['items'][0]['flags'])
+        mixed=[task('probe@1','probe@2')]
+        self.assertTrue(all('Conflicting' in i['flags'] for i in self.stats(mixed)['items']))
+        self.assertFalse(list(self.api['skill_comparisons']([task('probe@1')]*5+mixed*5)))
+
+    def test_review_history_and_reversal(self):
+        self.trials['probe@1']=self.passed
+        self.assertEqual(self.review('graduate','r1')['state'],'graduated')
+        self.assertEqual(self.review('retire','r2')['state'],'retired')
+        self.trials['probe@1']=dict(self.passed,blocked=True)
+        with self.assertRaises(ValueError):
+            self.review('reverse','r3')
+        self.assertEqual(self.stats([])['items'][0]['state'],'retired')
+        self.trials['probe@1']=self.passed
+        self.assertEqual(self.review('reverse','r3')['state'],'graduated')
+        with self.assertRaises(ValueError):
+            self.review('reverse','r4')
+        with self.assertRaises(ValueError):
+            self.review('retire','r1')
+        self.trials['probe@2']=self.passed
+        self.assertIn('Conflicting',next(s for s in self.stats([])['items'] if s['name']=='probe@2')['flags'])
+        with self.assertRaises(ValueError):
+            self.review('graduate','r4',skill='probe@2')
+        self.assertEqual(self.db.execute('SELECT COUNT(*) FROM skill_reviews').fetchone()[0],3)
+        self.assertFalse(self.api['skill_performance'](self.db,'other','developer',[])['items'])
+        self.assertNotIn('r3',str(self.stats([])))
+
+    def test_rated_warnings_and_graduation_hold(self):
+        rows=[task('probe@1',evidence='task-reference') for i in range(5)]
+        for row,rating in zip(rows,['helped','hindered','hindered','neutral','hindered']):
+            row['skill'][0]['outcome']=rating
+            self.db.execute('INSERT INTO events VALUES(?,?,?)',('local','today',json.dumps(row)))
+        self.assertEqual(self.stats(rows[:-1])['items'][0]['flags'],[])
+        self.assertEqual(set(self.stats(rows)['items'][0]['flags']),{'Conflicting','Deteriorating'})
+        self.trials['probe@1']=self.passed
+        with self.assertRaises(ValueError):
+            self.review('graduate','r1')
+        with self.assertRaises(ValueError):
+            self.review('retire','task-reference')
+
+    def test_review_requires_bound_evidence(self):
+        for s in ('probe','probe@unknown','probe@1','../secret'):
+            with self.assertRaises(ValueError):
+                self.review('retire','r1',skill=s)
+        self.db.execute('INSERT INTO events VALUES(?,?,?)',('local','today',json.dumps(task('probe@1'))))
+        with self.assertRaises(ValueError):
+            self.review('graduate','r1')
+        self.trials['probe@1']=dict(self.passed,eligible=False)
+        with self.assertRaises(ValueError):
+            self.review('graduate','r1')
+        self.trials['probe@1']=dict(self.passed,tokens=None)
+        with self.assertRaises(ValueError):
+            self.review('graduate','r1')
+        self.trials['probe@1']=self.passed
+        for change in (dict(reviewer='developer'),dict(reviewer='other'),dict(skill='probe@2')):
+            with self.assertRaises(ValueError):
+                self.review('graduate','r1',**change)
+        with self.assertRaises(ValueError):
+            self.review('graduate','../receipt')
+        self.assertEqual(self.review('retire','r1')['state'],'retired')
+        self.assertEqual(self.review('reverse','r2')['state'],'experimental')
+
+
+class CliTests(unittest.TestCase):
+    def setUp(self):
+        import os, tempfile
+        tmp=tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.base=Path(tmp.name)
+        self.root=self.base/'site'
+        self.home=self.base/'account'
+        self.home.mkdir()
+        self.env=dict(os.environ, HOME=str(self.home), USERPROFILE=str(self.home))
+        self.local=self.root/'.thoth/local'
+        self.local.mkdir(parents=True)
+        (self.local/'.gitignore').write_bytes(b'*\n')
+        for role in ('developer','qa','scribe'):
+            p=self.root/'agents'/role/'ROLE.md'
+            p.parent.mkdir(parents=True)
+            p.write_text('Use the current policy.')
+        self.call('register-main')
+        self.journal=self.home/'.thoth-sage/journal.sqlite'
+
+    def call(self,command,ok=True):
+        import subprocess,sys
+        r=subprocess.run([sys.executable,'-I',SCRIPT,*command.split()],cwd=self.root,env=self.env,
+                         capture_output=True,timeout=30)
+        self.assertEqual(r.returncode,0 if ok else 1,r.stderr)
+        if ok:
+            return json.loads(r.stdout)
+
+    def test_owner_and_withdrawal(self):
+        for name in ('one','two','three'):
+            self.call(f'brief --role builder --assignment {name} --task parser')
+        used='ledger skills --assignment one --skill example-private@1=helped,30'
+        self.assertEqual(self.call(used),self.call(used))
+        self.call(used.replace('30','31'),False)
+        self.call('ledger skills --assignment two --no-skills')
+        cmd='checkpoint --compact --trigger task --role builder --task parser --model experiment --evidence check --verification test --first-check pass --id '
+        self.call(cmd+'one --tokens 12',False)
+        self.call(cmd+'one --no-skills',False)
+        self.call(cmd+'one --skill second=neutral')
+        self.assertTrue(self.call(cmd+'one --skill second=neutral')['replayed'])
+        self.call(used,False)
+        self.call(cmd+'two --skill third=helped',False)
+        self.call(cmd+'two')
+        self.assertIn('skills',self.call(cmd+'three')['unmeasured'])
+        view=self.call('skills status --role builder')['performance']
+        self.assertEqual(view['coverage'],dict(tasks=3,used=1,none=1,unknown=1,bundles=1))
+        self.assertEqual(len(view['items']),2)
+        self.assertEqual(self.call('skills status --role qa')['performance']['items'],[])
+        html=(self.local/'mastery.html').read_text(encoding='utf8')
+        self.assertIn('Skill Performance',html)
+        self.assertIn('example-private@1',html)
+        with closing(sqlite3.connect(self.journal)) as db, db:
+            data=db.execute('select data from rollups').fetchone()[0]
+            self.assertNotIn('example-private',data)
+            self.assertEqual(json.loads(data)['roles']['developer']['usage.bundles'],1)
+        self.call('automation off')
+        self.call('skills status --role builder',False)
+        self.call('ledger skills --assignment one --no-skills',False)
+        with closing(sqlite3.connect(self.journal)) as db, db:
+            self.assertEqual(db.execute('select count(*) from rollups').fetchone()[0],0)
+
+    def round(self,n,excess=False):
+        cmd='skills screen --role builder'
+        plan=self.call(cmd)['plan']
+        with closing(sqlite3.connect(self.journal)) as db, db:
+            project=db.execute('SELECT project FROM authority').fetchone()[0]
+            key=runpy.run_path(str(SCRIPT))['skill_screen'](db,project,'developer')[1]
+        # Synthetic first answers with one improvement. A new round reverses arm order.
+        self.assertEqual(plan['cases'][0]['arm'],'baseline' if n==1 else 'candidate')
+        miss=('A' if key[0]=='B' else 'B')+key[1:]
+        answers=miss+key if n==1 else key+miss
+        res=str(n)*64
+        ticket=plan['ticket']
+        reserve=f'{cmd} --reserve {ticket} --session {res}'
+        self.assertTrue(self.call(reserve)['reserved'])
+        self.assertFalse(self.call(reserve)['reserved'])
+        second=121 if excess else 110
+        result=f'{cmd} --reservation {res} --ticket {ticket} --answers {answers} --model stable --effort medium --ms 1200,1100 --session '+str(n+2)*64+','+str(n+4)*64+f' --costs 100,{second} --tokens {100+second}'
+        self.call(result.replace(str(n+4)*64,str(n+2)*64),False)
+        self.assertEqual(self.call(result)['passed'],not excess)
+        self.assertTrue(self.call(result)['replayed'])
+        self.call(result.replace('1200','1500'),False)
+
+    def test_trial_gates(self):
+        self.call('brief --role builder --task parser --assignment a')
+        self.call('checkpoint --compact --trigger task --role builder --id a --task parser --model stable --first-check pass --verification test --skill l2-invariant-check@1=helped --evidence private-note')
+        preview=self.call('academy --next --with-skills')['due'][0]
+        self.assertEqual(preview['level'],'method')
+        self.assertFalse(self.call('academy --next --with-skills --role scribe')['due'])
+        self.assertNotIn('private-note',str(preview))
+        decision='skills review --role builder --skill l2-invariant-check@1 --reviewer qa --decision '
+        self.round(1)
+        self.call(decision+'graduate --evidence review1',False)
+        with closing(sqlite3.connect(self.journal)) as db, db:
+            db.execute("UPDATE practice_cost SET at='2020-01-01'")
+        self.round(2)
+        self.call(decision.replace('reviewer qa','reviewer developer')+'graduate --evidence review1',False)
+        self.call(decision.replace('reviewer qa','reviewer watchman')+'graduate --evidence review1',False)
+        self.call('brief --role qa --assignment check1 --task audit')
+        self.call('ledger check --assignment check1 --result pass --evidence shared --verification test')
+        self.call(decision+'graduate --evidence shared',False)
+        self.call(decision+'graduate --evidence review1')
+        def kit():
+            return self.call('brief --role builder --task parser')['kit']
+        self.assertIn('l2-invariant-check@1',kit()['recommended'])
+        self.call(decision+'retire --evidence review1',False)
+        self.call(decision+'retire --evidence review2')
+        self.assertNotIn('recommended',kit())
+        self.call(decision+'reverse --evidence review3')
+        self.assertTrue(kit()['recommended'])
+        self.assertEqual(len(self.call('skills status --role builder')['history']),3)
+
+    def test_cost_veto(self):
+        self.round(1,True)
+        data=self.call('skills status --role developer')
+        self.assertTrue(data['performance']['items'][0]['trial']['blocked'])
+        self.assertFalse(data['kit']['recommended'])
+        self.call('skills screen --role developer',False)
+
+
+if __name__=='__main__':
+    unittest.main()

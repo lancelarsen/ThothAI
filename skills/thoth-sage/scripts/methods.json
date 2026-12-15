@@ -1,0 +1,409 @@
+{
+  "chief": [
+    "Credit the specialist who used a skill. Distinguish nonuse from an incomplete handoff.",
+    [
+      [
+        "Designer used a browser skill. QA read the report. Who used it?",
+        "Designer",
+        "Both"
+      ],
+      [
+        "Builder omits skill usage. Record what?",
+        "Unknown",
+        "No skills"
+      ],
+      [
+        "Scribe read a summary from Sage. Who ran the evaluation?",
+        "Sage",
+        "Scribe"
+      ]
+    ],
+    [
+      [
+        "A reviewer ran checks for a developer. Assign checks to whom?",
+        "Reviewer",
+        "Developer"
+      ],
+      [
+        "One agent confirms no skills. Record what?",
+        "Nonuse",
+        "Unknown"
+      ],
+      [
+        "Two roles used different tools. Count the work how?",
+        "By owner",
+        "Under the lead"
+      ]
+    ]
+  ],
+  "architect": [
+    "Compare each design against both old and new callers. Include stored fields and rollback.",
+    [
+      [
+        "Retire a serialized field. Which sample matters?",
+        "A saved old file",
+        "New writes alone"
+      ],
+      [
+        "A local variable changes name. Run a full migration?",
+        "No",
+        "Yes"
+      ],
+      [
+        "Consumers diverge. Compare proposals on what?",
+        "Both clients",
+        "Latest client only"
+      ]
+    ],
+    [
+      [
+        "A new client writes data. Test downgrade with what?",
+        "Old reader",
+        "New writer"
+      ],
+      [
+        "A private comment changes. Rehearse rollback?",
+        "No",
+        "Yes"
+      ],
+      [
+        "A facade hides repeated validation. Remove it based on size?",
+        "Inspect affected callers",
+        "Yes"
+      ]
+    ]
+  ],
+  "researcher": [
+    "Reconcile version, platform and authority. Preserve contradictions and use approved provider tools only.",
+    [
+      [
+        "Current docs disagree with an older runtime. Which source first?",
+        "Matching release",
+        "Newest docs"
+      ],
+      [
+        "A project definition is already authoritative. Search the web?",
+        "No",
+        "Yes"
+      ],
+      [
+        "Provider connector absent. Use what?",
+        "Permitted official docs",
+        "An inferred default"
+      ]
+    ],
+    [
+      [
+        "A catalog conflicts with release code. Cite which?",
+        "Tagged code",
+        "Popularity"
+      ],
+      [
+        "A verified result still matches scope. Repeat all research?",
+        "No",
+        "Yes"
+      ],
+      [
+        "Preview feature in a stable project. Claim support?",
+        "Verify stable build",
+        "Yes"
+      ]
+    ]
+  ],
+  "designer": [
+    "Follow the production pattern. Check focus, recovery, reduced motion and narrow interactions.",
+    [
+      [
+        "Dismiss a dialog. Where should focus normally return?",
+        "Opener",
+        "Page top"
+      ],
+      [
+        "An API description changes. Redesign the modal?",
+        "No",
+        "Yes"
+      ],
+      [
+        "Form validation failed. What needs checking?",
+        "Values survive correction",
+        "Only error color"
+      ]
+    ],
+    [
+      [
+        "Which check finds hidden keyboard focus?",
+        "Tab through overlay",
+        "Static screenshot"
+      ],
+      [
+        "A documented style differs from a generic guide. Which wins?",
+        "Production standard",
+        "Generic guide"
+      ],
+      [
+        "Motion is optional. What variant matters?",
+        "Reduced motion",
+        "Desktop only"
+      ]
+    ]
+  ],
+  "developer": [
+    "Derive an independent property. Check combinations, then require a damaged result to fail.",
+    [
+      [
+        "A merge promises byte fidelity. Compare against what?",
+        "Original exterior",
+        "A second merge"
+      ],
+      [
+        "Aesthetic quality is subjective. Use exact byte equality?",
+        "No",
+        "Yes"
+      ],
+      [
+        "A truncated result passes. What failed?",
+        "Test sensitivity",
+        "Nothing"
+      ]
+    ],
+    [
+      [
+        "Which inputs probe Unicode handling?",
+        "Composed and decomposed",
+        "ASCII only"
+      ],
+      [
+        "A live service has side effects. Inject a fault there?",
+        "Use a fixture",
+        "Yes"
+      ],
+      [
+        "A parser returns its own serialization. Independent check?",
+        "Contract example",
+        "Round trip alone"
+      ]
+    ]
+  ],
+  "qa": [
+    "Derive an oracle from the contract before inspecting implementation. Require a valid and a faulty control.",
+    [
+      [
+        "A test copies the production formula. Trust it?",
+        "Derive separately",
+        "Yes"
+      ],
+      [
+        "Only subjective polish changed. Exact string oracle?",
+        "No",
+        "Yes"
+      ],
+      [
+        "An invalid fixture passes. What next?",
+        "Repair the test",
+        "Ship"
+      ]
+    ],
+    [
+      [
+        "Who supplies expected values for an independent check?",
+        "Reviewer from contract",
+        "Author from output"
+      ],
+      [
+        "The requirement is ambiguous. Guess expected behavior?",
+        "No",
+        "Yes"
+      ],
+      [
+        "A check rejects every input. Which control is missing?",
+        "Known valid",
+        "Another invalid"
+      ]
+    ]
+  ],
+  "security": [
+    "In synthetic fixtures verify both allowed and denied requests, including storage and redacted logs.",
+    [
+      [
+        "A denial returns the correct code. What else matters?",
+        "Persisted state",
+        "Nothing"
+      ],
+      [
+        "Only typography changed. Run live authorization probes?",
+        "No",
+        "Yes"
+      ],
+      [
+        "A handler rejects everything. What exposes that?",
+        "Allowed control",
+        "Repeated denial"
+      ]
+    ],
+    [
+      [
+        "An error contains private fields. What is required?",
+        "Redaction",
+        "Success status"
+      ],
+      [
+        "Live access is unavailable. What can a fixture establish?",
+        "Fixture behavior",
+        "Live enforcement"
+      ],
+      [
+        "A denied write queues work. Count as safe?",
+        "No",
+        "Yes"
+      ]
+    ]
+  ],
+  "documentation": [
+    "Separate procedure, tutorial, explanation and lookup. Verify the intended reader can complete the task.",
+    [
+      [
+        "A reader needs the default value. Where?",
+        "Reference",
+        "Tutorial"
+      ],
+      [
+        "A spelling fix changes no meaning. Split the page?",
+        "No",
+        "Yes"
+      ],
+      [
+        "A user wants to finish one upgrade. Supply what?",
+        "How-to",
+        "Background essay"
+      ]
+    ],
+    [
+      [
+        "A newcomer wants guided practice. Supply what?",
+        "Tutorial",
+        "Flag table"
+      ],
+      [
+        "A literal identifier violates house style. Rename it in examples?",
+        "No",
+        "Yes"
+      ],
+      [
+        "A reader asks why a choice was made. Supply what?",
+        "Explanation",
+        "Quickstart"
+      ]
+    ]
+  ],
+  "gatekeeper": [
+    "Verify the exact artifact on clean setup, upgrade and recovery. Preserve edits and opt-outs.",
+    [
+      [
+        "A build differs from the tested digest. Promote?",
+        "Retest",
+        "Yes"
+      ],
+      [
+        "A documentation-only spelling change ships no artifact. Rebuild?",
+        "No",
+        "Yes"
+      ],
+      [
+        "Clean setup passes. Does it prove upgrade?",
+        "No",
+        "Yes"
+      ]
+    ],
+    [
+      [
+        "An upgrade resets a preference. Accept?",
+        "No",
+        "Yes"
+      ],
+      [
+        "Rollback would overwrite a later edit. Proceed?",
+        "Preserve and stop",
+        "Yes"
+      ],
+      [
+        "A clean install is verified. Which fixture next?",
+        "Edited old install",
+        "Identical clean install"
+      ]
+    ]
+  ],
+  "scribe": [
+    "Use current authority over retired guidance. Preserve valid exceptions. Abstain when evidence is missing.",
+    [
+      [
+        "D2 replaces D1 CSV with JSON. Pine has no exception. Which format?",
+        "JSON",
+        "CSV"
+      ],
+      [
+        "No compression policy exists. Which standard?",
+        "Unknown",
+        "Gzip"
+      ],
+      [
+        "E1 retains CSV only for Cedar. Which format for Cedar?",
+        "CSV",
+        "JSON"
+      ]
+    ],
+    [
+      [
+        "Blue replaces red except at port B. What at A?",
+        "Blue",
+        "Red"
+      ],
+      [
+        "A different project uses yellow. Apply that rule?",
+        "No",
+        "Yes"
+      ],
+      [
+        "A scoped exemption still covers port B. Which color there?",
+        "Red",
+        "Blue"
+      ]
+    ]
+  ],
+  "sage": [
+    "Vary one factor, preserve the original score, include overhead once and repeat on unseen work.",
+    [
+      [
+        "The model and skill both changed. Attribute a gain?",
+        "No",
+        "Yes"
+      ],
+      [
+        "Routine assignment with no experiment. Start extra sessions?",
+        "No",
+        "Yes"
+      ],
+      [
+        "A retry passes. Replace the failed first result?",
+        "No",
+        "Yes"
+      ]
+    ],
+    [
+      [
+        "Two peers like a skill. Sufficient evidence?",
+        "Run matched trials",
+        "Promote"
+      ],
+      [
+        "There is no provider authorization. Launch a trial?",
+        "No",
+        "Yes"
+      ],
+      [
+        "Setup overhead is shared. Charge it how often?",
+        "Once",
+        "Per arm"
+      ]
+    ]
+  ]
+}

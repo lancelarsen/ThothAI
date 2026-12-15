@@ -2,10 +2,11 @@
 
 ## Choose the Right Evidence
 
-- Use `thoth-plan` for unresolved visual choices. Confirm image generation and display are available before promising concepts.
-- Inspect shared components and design tokens in source. Use an available browser inspection tool to compare computed styling and behavior.
-- Use `thoth-review` for visual acceptance. Exercise the real interaction and retain authorized examples with representative data.
+- Use `thoth-plan` for unresolved choices. Confirm image generation and display before promising concepts.
+- Inspect shared components and design tokens. Use `frontend-ui-engineering` and `playwright` when available.
+- For changed interactions use `thoth-goal/references/specialist-methods.md#designer`. Compare focus, errors and recovery against the production page at desktop and narrow widths.
+- Use `thoth-review` for visual acceptance. Keep only authorized examples.
 
 ## Check the Result
 
-If browser access is missing, return the source findings and identify the exact comparison still needed. Keep approved concept images distinct from implemented behavior.
+If browser access is missing, report the exact comparison still needed. Keep approved concepts distinct from implemented behavior.

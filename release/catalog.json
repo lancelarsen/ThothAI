@@ -112,6 +112,34 @@
           "source": "skills/thoth-goal/references/coordination.md"
         },
         {
+          "destination": ".agents/skills/thoth-goal/references/l2-invariant-check.md",
+          "id": "skills/thoth-goal/references/l2-invariant-check.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-goal/references/l2-invariant-check.md"
+        },
+        {
+          "destination": ".agents/skills/thoth-goal/references/l2-recall-check.md",
+          "id": "skills/thoth-goal/references/l2-recall-check.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-goal/references/l2-recall-check.md"
+        },
+        {
+          "destination": ".agents/skills/thoth-goal/references/l2-skill-trial.md",
+          "id": "skills/thoth-goal/references/l2-skill-trial.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-goal/references/l2-skill-trial.md"
+        },
+        {
+          "destination": ".agents/skills/thoth-goal/references/specialist-methods.md",
+          "id": "skills/thoth-goal/references/specialist-methods.md",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-goal/references/specialist-methods.md"
+        },
+        {
           "destination": ".agents/skills/thoth-goal/references/systematic-debugging.md",
           "id": "skills/thoth-goal/references/systematic-debugging.md",
           "merge": "text",
@@ -346,7 +374,7 @@
       "dependencies": [],
       "id": "core",
       "required": true,
-      "version": "2026.1214.2"
+      "version": "2026.1215.1"
     },
     {
       "assets": [
@@ -398,7 +426,7 @@
       ],
       "id": "role.architect",
       "required": false,
-      "version": "2026.1214.2"
+      "version": "2026.1215.1"
     },
     {
       "assets": [
@@ -478,7 +506,7 @@
       ],
       "id": "role.coordinator",
       "required": false,
-      "version": "2026.1214.2"
+      "version": "2026.1215.1"
     },
     {
       "assets": [
@@ -530,7 +558,7 @@
       ],
       "id": "role.designer",
       "required": false,
-      "version": "2026.1214.2"
+      "version": "2026.1215.1"
     },
     {
       "assets": [
@@ -596,7 +624,7 @@
       ],
       "id": "role.developer",
       "required": false,
-      "version": "2026.1214.2"
+      "version": "2026.1215.1"
     },
     {
       "assets": [
@@ -662,7 +690,7 @@
       ],
       "id": "role.documentation",
       "required": false,
-      "version": "2026.1214.2"
+      "version": "2026.1215.1"
     },
     {
       "assets": [
@@ -714,7 +742,7 @@
       ],
       "id": "role.gatekeeper",
       "required": false,
-      "version": "2026.1214.2"
+      "version": "2026.1215.1"
     },
     {
       "assets": [
@@ -780,7 +808,7 @@
       ],
       "id": "role.qa",
       "required": false,
-      "version": "2026.1214.2"
+      "version": "2026.1215.1"
     },
     {
       "assets": [
@@ -832,7 +860,7 @@
       ],
       "id": "role.researcher",
       "required": false,
-      "version": "2026.1214.2"
+      "version": "2026.1215.1"
     },
     {
       "assets": [
@@ -886,6 +914,13 @@
           "source": "skills/thoth-sage/scripts/art.json"
         },
         {
+          "destination": ".agents/skills/thoth-sage/scripts/methods.json",
+          "id": "skills/thoth-sage/scripts/methods.json",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-sage/scripts/methods.json"
+        },
+        {
           "destination": ".agents/skills/thoth-sage/scripts/sage.py",
           "id": "skills/thoth-sage/scripts/sage.py",
           "merge": "text",
@@ -905,7 +940,7 @@
       ],
       "id": "role.sage",
       "required": false,
-      "version": "2026.1214.2"
+      "version": "2026.1215.1"
     },
     {
       "assets": [
@@ -957,7 +992,7 @@
       ],
       "id": "role.scribe",
       "required": false,
-      "version": "2026.1214.2"
+      "version": "2026.1215.1"
     },
     {
       "assets": [
@@ -1023,7 +1058,7 @@
       ],
       "id": "role.security",
       "required": false,
-      "version": "2026.1214.2"
+      "version": "2026.1215.1"
     },
     {
       "assets": [
@@ -1047,14 +1082,14 @@
       ],
       "id": "writing",
       "required": false,
-      "version": "2026.1214.2"
+      "version": "2026.1215.1"
     }
   ],
   "recordType": "thoth-release-catalog",
   "release": {
-    "canonicalBundleDigest": "320c46f6dabd52a082431633dbd631219b962274ef982aba5311c4de90cb4cd6",
+    "canonicalBundleDigest": "ee629f16fdf405e78667838be14bac16e62f7b22a0269d4151bbc685240d7832",
     "packageName": "thoth-workspace",
-    "version": "2026.1214.2"
+    "version": "2026.1215.1"
   },
   "schemaVersion": 3
 }

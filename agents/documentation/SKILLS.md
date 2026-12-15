@@ -2,10 +2,10 @@
 
 ## Choose a Source
 
-- Use scoped search and the project's code map to find the current owner and duplicate instructions.
-- Use the approved writing guide for voice and capitalization. Preserve literal identifiers, paths and commands.
-- Use a Markdown checker for navigation and formatting. Check safe command examples against the intended version. Use `thoth-review` to reconcile documentation with observed behavior.
+- Locate the current owner and competing instructions in the code map and source. Use `documentation-and-adrs` when available.
+- For a new or confusing page follow `thoth-goal/references/specialist-methods.md#archivist`. Test the reader's task from that page alone.
+- Use the approved writing guide, such as `lance-writing` or `thoth-humanize`. Preserve identifiers, paths and commands. Check Markdown links and formatting.
 
 ## Check the Result
 
-Separate links that resolve from instructions that actually work. Record the reader path, version and examples exercised.
+Use `thoth-review` to verify claims. Run safe examples against the intended version. Record which instructions the reader completed and where they needed help.

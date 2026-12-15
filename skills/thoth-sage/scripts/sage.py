@@ -95,6 +95,7 @@ def journal():
     library_init(db)
     practical_init(db)
     ledger_init(db)
+    skill_tables(db)
     return db
 
 
@@ -1125,6 +1126,14 @@ def academy_action(db,project,main,args):
         return data
     due=sorted(((role,q) for role,q in queue.items() if q['due'] and (not args.next or q['level'])),
                key=lambda pair:-LEVEL_PRIORITY.get(pair[1]['level'],0))
+    if args.next and args.with_skills:
+        screens=skill_queue(db,project,queue,observations(db,project))
+        limits['queued']+=len(screens)
+        # Interleave the two queues. Avoid starving focused practice.
+        last=db.execute('SELECT ticket FROM practice_cost WHERE project=? ORDER BY rowid DESC LIMIT 1',(project,)).fetchone()
+        previous_screen=last and db.execute('SELECT 1 FROM skill_rounds WHERE project=? AND ticket=?',(project,last[0])).fetchone()
+        if screens and (not due or not previous_screen):
+            return dict(due=screens[:1] if limits['available'] else [],budget=limits)
     if args.next:
         due=due[:1] if limits['available'] else []
     response=dict(due=[dict(role=role,ticket=q['ticket'],level=q['level'],focus=q['focus'],
@@ -1327,6 +1336,7 @@ def mastery_data(db,project,selected,rows,mode):
         roles.append(dict(key=role,name=TITLES[role],icon=ROLE_ICON[role],responsibility=RESPONSIBILITY[role],
             practice=PRACTICE[role],toolkit=TOOLKITS[role],lessons=sum(owner==role and val['stage']!='retired'
                 for (owner,_),val in states.items()),skills=skill_stats(local)[:12],
+            skillPerformance=skill_performance(db,project,role,tasks),
             competencies=competencies(db,project,role,tasks)[:12],recent=recent,practiceStatus=status,
             focus=(q['focus'] or '').replace('-',' ').title(),issues=sum(setback(t) for t in tasks[-10:]),
             coach=adaptive_coach(role,local),exercise=EXERCISES[role],practicalDue=due,scores=role_metrics(role,tasks),
@@ -1786,6 +1796,445 @@ def training_cases(role,n,coach):
     return cases
 
 
+METHOD_RELEASE='2026.1215.1'
+
+
+# Public catalog names identify methods, never evidence of activation. @1 is
+# the revision of our bundled procedure, not the version of an outside tool.
+def _kit(preferred, optional, candidate):
+    return dict(preferred=preferred.split(), optional=optional.split(), experimental=[candidate])
+
+
+SKILL_KITS = {
+    'chief': _kit('thoth-goal thoth-plan thoth-review', 'context-engineering', 'owner-receipts'),
+    'architect': _kit('thoth-plan', 'api-and-interface-design deprecation-and-migration', 'caller-comparison'),
+    'researcher': _kit('thoth-discover', 'source-driven-development microsoft-docs openai-docs', 'source-crosscheck'),
+    'designer': _kit('thoth-review', 'frontend-ui-engineering playwright web-design-guidelines', 'interaction-review'),
+    'developer': _kit('thoth-goal', 'test-driven-development debugging-and-error-recovery', 'l2-invariant-check'),
+    'qa': _kit('thoth-review', 'playwright code-review-and-quality', 'l2-invariant-check'),
+    'security': _kit('thoth-review', 'security-and-hardening', 'denial-control'),
+    'documentation': _kit('thoth-humanize', 'documentation-and-adrs lance-writing', 'reader-intent'),
+    'gatekeeper': _kit('thoth-review', 'shipping-and-launch thoth-sync thoth-doctor', 'artifact-rehearsal'),
+    'scribe': _kit('thoth-recall thoth-learn', 'context-engineering', 'l2-recall-check'),
+    'sage': _kit('thoth-sage', 'skill-creator', 'l2-skill-trial'),
+}
+
+
+def skill_tables(db):
+    skill_schema(db)
+    db.executescript("""
+        CREATE TABLE IF NOT EXISTS skill_receipts(
+            project TEXT, assignment TEXT, name TEXT, receipt TEXT,
+            PRIMARY KEY(project,assignment,name));
+        CREATE TABLE IF NOT EXISTS skill_rounds(
+            project TEXT, role TEXT, skill TEXT, ticket TEXT, at TEXT, data TEXT,
+            PRIMARY KEY(project,ticket));
+        CREATE TABLE IF NOT EXISTS skill_sessions(id TEXT PRIMARY KEY);
+    """)
+
+
+def merge_uses(db,project,entry,save=False):
+    # Receipts are assignment-bound. Retry safely and reject conflicting
+    # versions of a receipt rather than counting a second invocation.
+    key=(project,entry['id'])
+    prior=dict(db.execute('SELECT name,receipt FROM skill_receipts WHERE project=? AND assignment=? ORDER BY rowid',key))
+    supplied=entry.get('skill') or []
+    incoming={skill_use(raw)['name']:raw for raw in supplied}
+    check(len(incoming)==len(supplied),'Duplicate skill use')
+    if entry.get('no_skills'):
+        incoming['-']=''
+    for name,raw in incoming.items():
+        check(name not in prior or prior[name]==raw,'Skill receipt conflict')
+    merged={**prior,**incoming}
+    check(len(merged)<=8 and ('-' not in merged or len(merged)==1),'Conflicting or excessive skill evidence')
+    if save:
+        check(incoming,'Supply a skill or verified nonuse')
+        db.executemany('INSERT OR IGNORE INTO skill_receipts VALUES(?,?,?,?)',
+                       [(*key,name,raw) for name,raw in incoming.items()])
+    if '-' in merged:
+        entry['no_skills']=True
+    elif merged:
+        entry['skill']=list(merged.values())
+
+
+def toolkit(db,project,role,tasks):
+    view=skill_performance(db,project,role,tasks)
+    graduated=[i['name'] for i in view['items'] if i['review']=='Graduated']
+    retired=[i['name'] for i in view['items'] if i['state']=='retired']
+    kit=SKILL_KITS[role]
+    return dict(preferred=kit['preferred'],optional=kit['optional'],recommended=graduated,
+                experimental=[n+'@1' for n in kit['experimental'] if n+'@1' not in graduated+retired],retired=retired)
+
+
+def usage_counts(tasks):
+    # Additive, anonymous groups only. Keep the full bundle and its ratings local.
+    totals=collections.Counter()
+    for r in tasks:
+        group='used' if r.get('skill') else 'none' if r.get('no_skills') else 'unknown'
+        totals['usage.'+group]+=1
+        if group=='unknown':
+            continue
+        totals['usage.bundles']+=len(r.get('skill') or [])>1
+        for metric,field,count in [('first_pass','firstPass','firstChecked'),('correct','correct','correctChecked'),
+                                   ('tokens','tokens','tokenSamples'),('redo','redo','redoSamples'),
+                                   ('seconds','seconds','secondSamples')]:
+            if r.get(metric) is not None:
+                totals[group+'.'+field]+=r[metric]
+                totals[group+'.'+count]+=1
+    return totals
+
+
+def combined_usage(totals):
+    items=[]
+    for group,name in [('used','With Skills'),('none','Without Skills')]:
+        if totals['usage.'+group]:
+            item=dict(name=name,uses=totals['usage.'+group],checked=0,success=0,hindered=0,neutral=0)
+            for field in 'firstPass firstChecked correct correctChecked tokens tokenSamples redo redoSamples seconds secondSamples'.split():
+                item[field]=totals[group+'.'+field]
+            items.append(item)
+    used,none=totals['usage.used'],totals['usage.none']
+    # An older rollup has no usage counts. Preserve its tasks as unknown.
+    return dict(coverage=dict(tasks=totals['tasks'],used=used,none=none,unknown=totals['tasks']-used-none,
+                              bundles=totals['usage.bundles']),items=items)
+
+
+def skill_schema(db):
+    db.execute("""CREATE TABLE IF NOT EXISTS skill_reviews(
+        project TEXT,role TEXT,skill TEXT,at TEXT,reviewer TEXT,evidence TEXT,
+        decision TEXT,prior TEXT,state TEXT,PRIMARY KEY(project,evidence))""")
+
+
+def _skill_batches(tasks):
+    groups=collections.defaultdict(lambda:collections.defaultdict(list))
+    for r in tasks:
+        if r.get('trigger')!='task' or r.get('scope')=='personal' or r.get('role') not in TITLES:
+            continue
+        key=tuple(r.get(k) for k in ('role','task','risk','model','instruction_version','release'))
+        if not all(v and v.lower() not in ('unknown','auto') for v in key):
+            continue
+        names=tuple(sorted(u['name'] for u in r.get('skill') or []))
+        if bool(names)==bool(r.get('no_skills')):
+            continue
+        # Two revisions on one task cannot isolate the effect of either one.
+        if len({name.partition('@')[0] for name in names})==len(names):
+            groups[key][names].append(r)
+    return groups
+
+
+def _skill_pairs(batches):
+    for bundle,rows in batches.items():
+        if len(rows)<5:
+            continue
+        for i,name in enumerate(bundle):
+            base=bundle[:i]+bundle[i+1:]
+            control=batches.get(base,[])
+            if len(control)>=5:
+                yield name,base,bundle,control[-5:],rows[-5:]
+
+
+def skill_comparisons(tasks):
+    for (role,task,risk,model,guide,release),batches in _skill_batches(tasks).items():
+        label=f'{TITLES[role]} / {task} / {risk} / {model} / {guide} / {release}'
+        for _,base,bundle,a,b in _skill_pairs(batches):
+            before=' + '.join(base) or 'none'
+            after=' + '.join(bundle)
+            yield 'Skill',role,f'{label} / {before} vs {after}',a,b
+
+
+def _skill_flags(rows):
+    flags=collections.defaultdict(set)
+    ratings=collections.defaultdict(list)
+    for r in rows:
+        uses=r.get('skill') or []
+        versions=collections.Counter(u['name'].partition('@')[0] for u in uses)
+        for u in uses:
+            name=u['name']
+            if versions[name.partition('@')[0]]>1:
+                flags[name].add('Conflicting')
+            if u['outcome']!='unknown':
+                ratings[name].append(u['outcome'])
+    for name,v in ratings.items():
+        if len(v)>=5:
+            if 'helped' in v[-5:] and 'hindered' in v[-5:]:
+                flags[name].add('Conflicting')
+            if v[-5:]==['neutral']*5:
+                flags[name].add('Redundant')
+            if v[-5:].count('hindered')>=3:
+                flags[name].add('Deteriorating')
+
+    def compare(a,b,names,cost):
+        for k in ('first_pass','correct','redo','seconds','tokens'):
+            values=[r.get(k) for r in a+b]
+            if None in values:
+                continue
+            left,right=sum(values[:5]),sum(values[5:])
+            if k in ('seconds','tokens'):
+                if cost and right>left and right*5>=left*6:
+                    for name in names:
+                        flags[name].add('Expensive')
+            elif (right-left>=5 if k=='redo' else left>right):
+                for name in names:
+                    flags[name].add('Deteriorating')
+
+    for batches in _skill_batches(rows).values():
+        for name,_,_,a,b in _skill_pairs(batches):
+            compare(a,b,[name],True)
+        for bundle,batch in batches.items():
+            if bundle and len(batch)>=10:
+                compare(batch[-10:-5],batch[-5:],bundle,False)
+    return flags
+
+
+def _skill_states(db,project,role):
+    return {name:(decision,prior,state) for name,decision,prior,state in db.execute(
+        'SELECT skill,decision,prior,state FROM skill_reviews WHERE project=? AND role=? ORDER BY rowid',
+        (project,role))}
+
+
+def _skill_origin(role,name):
+    return next((k for k,names in SKILL_KITS[role].items() if name.partition('@')[0] in names),'observed')
+
+
+def _skill_eligible(trial):
+    return trial['eligible'] and not trial['blocked'] and trial['rounds']>=2 and trial.get('tokens') is not None
+
+
+def skill_performance(db,project,role,tasks):
+    rows=[r for r in tasks if r.get('role')==role and r.get('trigger')=='task' and r.get('scope')!='personal']
+    used=sum(bool(r.get('skill')) for r in rows)
+    none=sum(bool(r.get('no_skills')) and not r.get('skill') for r in rows)
+    totals=dict(tasks=len(rows),used=used,none=none,unknown=len(rows)-used-none,
+                bundles=sum(len(r.get('skill') or [])>1 for r in rows))
+    stats={s['name']:s for s in skill_stats(rows)}
+    samples=collections.defaultdict(list)
+    for r in rows:
+        for u in r.get('skill') or []:
+            samples[u['name']].append(r)
+    trials=skill_trials(db,project,role)
+    states=_skill_states(db,project,role)
+    active={n.partition('@')[0] for n,(_,_,state) in states.items() if state=='graduated'}
+    flags=_skill_flags(rows)
+    items=[]
+    for name in sorted(stats.keys()|trials.keys()|states.keys()):
+        item=stats.get(name,dict(name=name,uses=0,checked=0,success=0,hindered=0,neutral=0,
+                                 tokens=0,tokenSamples=0,firstPass=0,firstChecked=0))
+        for key,count in (('correct','correctChecked'),('redo','redoSamples'),('seconds','secondSamples')):
+            data=[r[key] for r in samples[name] if r.get(key) is not None]
+            item[key],item[count]=sum(data),len(data)
+        trial=trials.get(name,dict(rounds=0,wins=0,losses=0,ties=0,eligible=False,blocked=False,tokens=0))
+        state=states[name][2] if name in states else _skill_origin(role,name)
+        if state not in ('retired','graduated') and name.partition('@')[0] in active and _skill_eligible(trial):
+            flags[name].add('Conflicting')
+        if state=='retired':
+            review='Retired'
+        elif trial['blocked'] or flags[name] or (state=='graduated' and not _skill_eligible(trial)):
+            review='Review'
+        elif state=='graduated':
+            review='Graduated'
+        else:
+            review='Eligible' if _skill_eligible(trial) else 'Hold'
+        item.update(state=state,review=review,flags=sorted(flags[name]),trial=trial)
+        items.append(item)
+    return dict(coverage=totals,items=sorted(items,key=lambda s:(-s['uses'],s['name'])))
+
+
+def skill_review(db,project,args):
+    role,name,decision=args.role,args.skill,args.decision
+    check(role in ROLES and args.reviewer in ROLES and args.reviewer!=role,'Require a different reviewer')
+    check(decision in ('graduate','retire','reverse'),'Unknown skill decision')
+    check(slug(args.evidence) and args.evidence.lower()!='unknown','Supply a local review receipt')
+    check(not db.execute('SELECT 1 FROM attempts WHERE project=? AND receipt=?',
+                         (project,args.evidence)).fetchone(),'Supply a separate acceptance receipt')
+    check(not db.execute('SELECT 1 FROM skill_reviews WHERE project=? AND evidence=?',
+                         (project,args.evidence)).fetchone(),'Review receipt already used')
+    base,_,version=name.partition('@')
+    check(slug(base) and slug(version) and len(version)<=32 and version.lower() not in ('unknown','latest','auto'),
+          'Specify an exact skill revision')
+    rows=observations(db,project)
+    check(not any(args.evidence in (r.get('evidence'),r.get('review_ref')) for r in rows if r.get('scope')!='personal'),
+          'Supply a separate skill review receipt')
+    data=skill_performance(db,project,role,rows)
+    item=next((s for s in data['items'] if s['name']==name),None)
+    check(item and (item['uses'] or item['trial']['rounds']),'No evidence for that revision')
+    current=item['state']
+    if decision=='reverse':
+        last=_skill_states(db,project,role).get(name)
+        check(last and last[0]!='reverse','No active decision to reverse')
+        state=last[1]
+    elif decision=='retire':
+        check(current!='retired','Revision already retired')
+        state='retired'
+    else:
+        check(current not in ('retired','graduated'),'Reverse retirement or select a new revision')
+        state='graduated'
+    if state=='graduated':
+        trial=item['trial']
+        check(_skill_eligible(trial),
+              'Require repeated passing trials without a blocking result')
+        check('Deteriorating' not in item['flags'],'Investigate deteriorating results before graduation')
+        check(not any(s['state']=='graduated' and s['name'].partition('@')[0]==base for s in data['items']),
+              'Retire the previous graduated revision first')
+    db.execute('INSERT INTO skill_reviews VALUES(?,?,?,?,?,?,?,?,?)',
+               (project,role,name,now(),args.reviewer,args.evidence,decision,current,state))
+    return dict(role=role,skill=name,decision=decision,state=state)
+
+
+# A method screen compares one short, fixed decision rule with the same
+# questions unaided. Never interpolate project content into synthetic prompts.
+# Each round has a target, a non-trigger and a different application.
+def method_cases():
+    data=small(Path(__file__).with_name('methods.json')).replace(b'\r\n',b'\n')
+    check(hashlib.sha256(data).hexdigest()=='e3f8ce461df9ccc1c8a1d2409c96bdd1bac05cbc73b028e0656ef6eedc6844f7','Unverified method fixtures')
+    return json.loads(data)
+
+
+def skill_trials(db,project,role):
+    totals={}
+    for name,raw in db.execute('SELECT skill,data FROM skill_rounds WHERE project=? AND role=? ORDER BY rowid',(project,role)):
+        r=json.loads(raw)
+        t=totals.setdefault(name,dict(rounds=0,wins=0,losses=0,ties=0,tokens=0,blocked=False,eligible=False))
+        t['rounds']+=1
+        for field in ('wins','losses','ties','tokens'):
+            t[field]+=r[field]
+        t['blocked']|=r['blocked']
+        t['eligible']=not t['blocked'] and t['rounds']==2 and r['passed']
+    return totals
+
+
+def skill_screen(db,project,role):
+    name=SKILL_KITS[role]['experimental'][0]+'@1'
+    history=[json.loads(raw) for raw, in db.execute(
+        'SELECT data FROM skill_rounds WHERE project=? AND role=? AND skill=? ORDER BY rowid',(project,role,name))]
+    if len(history)>=2 or (history and not history[0]['passed']) or _skill_states(db,project,role).get(name,(None,None,None))[2]=='retired':
+        return None
+    i=len(history)
+    cases=method_cases()[role]
+    rule=cases[0]
+    probes=cases[1+i]
+    ticket=digest(['method-v1',project,role,name,cases,i])
+    order=['baseline','candidate'] if not i else ['candidate','baseline']
+    key=''
+    questions=[]
+    for index,(prompt,yes,no) in enumerate(probes):
+        left=int(ticket[index],16)%2==0
+        key+='A' if left else 'B'
+        questions.append(f'{index+1}. {prompt} A. {yes if left else no} B. {no if left else yes}')
+    text='\n'.join(questions+['Return exactly three uppercase choices A or B in order, with no spaces.'])
+    cases=[dict(arm=arm,prompt=TITLES[role]+' exercise.\n'+(rule+'\n' if arm=='candidate' else '')+text) for arm in order]
+    return dict(role=role,skill=name,ticket=ticket,level='method',cases=cases),key,history
+
+
+def skill_queue(db,project,selected,rows):
+    # Never schedule from private notes. Run once on a project-level signal,
+    # with one unseen follow-up only when the first round was promising.
+    candidates=[]
+    for role in selected:
+        name=SKILL_KITS[role]['experimental'][0]+'@1'
+        screen=skill_screen(db,project,role)
+        if not screen:
+            continue
+        tried=any(r['role']==role and r.get('scope')=='project' and r.get('trigger')=='task'
+                  and (r.get('first_pass')==0 or any(u['name']==name for u in r.get('skill',[]))) for r in rows)
+        if tried or screen[2]:
+            candidates.append((not screen[2],screen[0]))
+    return [plan for _,plan in sorted(candidates,key=lambda x:x[0])]
+
+
+def screen_action(db,project,args):
+    fingerprint=digest(vars(args))
+    if args.ticket:
+        prior=db.execute('SELECT data FROM skill_rounds WHERE project=? AND ticket=?',(project,args.ticket)).fetchone()
+        if prior:
+            result=json.loads(prior[0])
+            check(result['submission']==fingerprint,'Trial already graded')
+            return dict(result,replayed=True)
+    screen=skill_screen(db,project,args.role)
+    check(screen,'No pending method round')
+    plan,key,history=screen
+    if args.reserve:
+        limits=budget(db,project)
+        check(args.session and re.fullmatch('[a-f0-9]{64}',args.session),'Invalid reservation')
+        if args.reserve!=plan['ticket'] or not limits['available']:
+            return dict(reserved=False,budget=limits)
+        db.execute('INSERT INTO practice_cost VALUES(?,?,?,?,?,?)',
+                   (project,args.session,args.reserve,now(),'reserved',0))
+        return dict(reserved=True,allowance=PAIR_ALLOWANCE)
+    if not args.ticket:
+        check(not any((args.answers,args.tokens,args.session,args.reservation,args.costs)),
+              'Supply the matching ticket')
+        return dict(plan=plan,budget=budget(db,project))
+    check(args.ticket==plan['ticket'] and args.reservation and args.model and slug(args.model)
+          and args.model.lower() not in ('auto','unknown','default') and args.effort,'Invalid trial settings')
+    check(args.answers and re.fullmatch('[ABX]{6}',args.answers) and args.session
+          and re.fullmatch('[a-f0-9]{64},[a-f0-9]{64}',args.session),'Expected two fresh method answers')
+    check(args.costs and re.fullmatch(r'[1-9]\d{0,10},[1-9]\d{0,10}',args.costs)
+          and args.ms and re.fullmatch(r'\d{1,10},\d{1,10}',args.ms),'Missing pair costs or times')
+    costs=list(map(int,args.costs.split(',')))
+    check(sum(costs)==args.tokens,'Inconsistent method usage')
+    for session in args.session.split(','):
+        check(db.execute('INSERT OR IGNORE INTO skill_sessions VALUES(?)',(session,)).rowcount,'Repeated session')
+    settings=digest([args.model,args.effort,method_cases()[args.role],TOOLKITS[args.role],METHOD_RELEASE])
+    changed=db.execute("""UPDATE practice_cost SET state='completed',tokens=?
+                       WHERE project=? AND id=? AND ticket=? AND state='reserved'""",
+                       (args.tokens,project,args.reservation,args.ticket))
+    check(changed.rowcount==1,'Unknown reservation')
+    # Order alternates across independent rounds. All telemetry is stored
+    # in baseline,candidate order. The deterministic grader uses no model.
+    arms=[args.answers[:3],args.answers[3:]]
+    elapsed=list(map(int,args.ms.split(',')))
+    if history:
+        arms.reverse()
+        costs.reverse()
+        elapsed.reverse()
+    left,right=[[a==b for a,b in zip(answer,key)] for answer in arms]
+    wins=sum(b and not a for a,b in zip(left,right))
+    losses=sum(a and not b for a,b in zip(left,right))
+    blocked=bool(losses or not all(right) or 'X' in args.answers or args.tokens>PAIR_ALLOWANCE
+                 or costs[1]*10>costs[0]*11 or (history and history[0]['settings']!=settings))
+    result=dict(submission=fingerprint,wins=wins,losses=losses,ties=3-wins-losses,settings=settings,blocked=blocked,
+                passed=bool(wins and not blocked),tokens=args.tokens,ms=elapsed,costs=costs,answers=arms,
+                model=args.model,effort=args.effort,release=METHOD_RELEASE,reservation=args.reservation)
+    db.execute('INSERT INTO skill_rounds VALUES(?,?,?,?,?,?)',
+               (project,args.role,plan['skill'],args.ticket,now(),encode(result)))
+    return result
+
+
+def skills_action(db,project,main,args):
+    selected=profiles(Path.cwd().resolve(),main)
+    check(args.role in selected,'Role unavailable')
+    if args.operation=='screen':
+        return screen_action(db,project,args)
+    if args.operation=='review':
+        args.reviewer=ALIASES[args.reviewer]
+        check(args.reviewer in selected,'Reviewer unavailable')
+        return skill_review(db,project,args)
+    rows=observations(db,project)
+    return dict(kit=toolkit(db,project,args.role,rows),performance=skill_performance(db,project,args.role,rows),
+                history=[dict(skill=name,at=at,decision=decision,reviewer=reviewer,receipt=receipt)
+                         for name,at,decision,reviewer,receipt in db.execute(
+                         'SELECT skill,at,decision,reviewer,evidence FROM skill_reviews WHERE project=? AND role=? ORDER BY rowid',
+                         (project,args.role))],
+                rounds=[dict(skill=name,at=at,**json.loads(raw)) for name,at,raw in db.execute(
+                    'SELECT skill,at,data FROM skill_rounds WHERE project=? AND role=? ORDER BY rowid',(project,args.role))])
+
+
+def skills_parser(sub,role_option):
+    commands=sub.add_parser('skills',allow_abbrev=False).add_subparsers(dest='operation',required=True)
+    role_option(commands.add_parser('status'),required=True)
+    p=commands.add_parser('review',allow_abbrev=False)
+    role_option(p,required=True)
+    p.add_argument('--decision',required=True,choices=('graduate','retire','reverse'))
+    p.add_argument('--reviewer',required=True,type=str.lower,choices=ALIASES)
+    for key in ('skill','evidence'):
+        p.add_argument('--'+key,required=True,type=bounded)
+    p=commands.add_parser('screen',allow_abbrev=False)
+    role_option(p,required=True)
+    p.add_argument('--effort',choices=('none','minimal','low','medium','high','xhigh','max'))
+    p.add_argument('--tokens',type=int)
+    for key in ('reserve','reservation','answers','ticket','costs','ms','model','session'):
+        p.add_argument('--'+key,type=bounded)
+
+
 def _contrasts(tasks):
     from itertools import groupby, pairwise
     groups=collections.defaultdict(list)
@@ -1798,6 +2247,7 @@ def _contrasts(tasks):
         if (r.get('task') or 'unknown').lower()!='unknown':
             groups[r['role'],r['task'],r.get('risk')].append(r)
 
+    yield from skill_comparisons(tasks)
     fields=('model','instruction_version','release')
     names=('Model','Instructions','Release')
     def settings(r):
@@ -1829,19 +2279,10 @@ def _contrasts(tasks):
                 base,a=eligible[0]
                 yield 'Models',role,f'{label} / {base} vs {m}',a,s
         for (model,_,_),batch in matched.items():
-            baseline=[]
-            skills=collections.defaultdict(list)
             goals=collections.defaultdict(list)
             for r in batch:
-                uses=r.get('skill') or []
-                if len(uses)==1:
-                    skills[uses[0]['name']].append(r)
-                elif not uses and r.get('no_skills'):
-                    baseline.append(r)
                 if r.get('goal') in teams:
                     goals[r['goal']].append(r)
-            for name,s in skills.items():
-                yield 'Skill',role,f'{label} / {model} / none vs {name}',baseline,s
             if len(goals)<10:
                 continue
             for peer in ROLES:
@@ -2129,7 +2570,7 @@ def stamp_assignment(db,project,entry,checks):
     entry.setdefault('competency',COMPETENCY[entry['role']])
     entry['generation']=1
     entry['classification']=first
-    entry['release']=entry.get('release') or '2026.1214.2'
+    entry['release']=entry.get('release') or METHOD_RELEASE
     if 'instruction_version' not in entry:
         last=db.execute('''SELECT id FROM events WHERE project=? AND json_extract(data,'$.trigger')='instructions'
               AND json_extract(data,'$.role')=? AND json_extract(data,'$.scope')!='personal'
@@ -2146,6 +2587,10 @@ def ledger_parser(sub):
     cmds=sub.add_parser('ledger',allow_abbrev=False).add_subparsers(dest='operation',required=True)
     cmds.add_parser('status')
     cmds.add_parser('hook')
+    p=cmds.add_parser('skills',allow_abbrev=False)
+    p.add_argument('--assignment',required=True,type=library_label)
+    p.add_argument('--skill',action='append',type=bounded)
+    p.add_argument('--no-skills',action='store_true')
     p=cmds.add_parser('check',allow_abbrev=False)
     p.add_argument('--assignment',required=True,type=library_label)
     p.add_argument('--evidence',required=True,type=library_label)
@@ -2228,6 +2673,13 @@ def ledger_action(db,project,args):
         opened=db.execute('SELECT id FROM assignments WHERE project=? AND closed IS NULL ORDER BY rowid DESC',(project,)).fetchall()
         return dict(openCount=len(opened),open=[a for a, in opened[:20]],coverage=coverage(tasks),
                     roles={TITLES[role]:role_metrics(role,tasks) for role in ROLES})
+    if args.operation=='skills':
+        row=db.execute('SELECT spec FROM assignments WHERE project=? AND id=? AND closed IS NULL',
+                       (project,args.assignment)).fetchone()
+        check(row,'Unknown or closed assignment')
+        entry=dict(id=args.assignment,skill=args.skill,no_skills=args.no_skills)
+        merge_uses(db,project,entry,save=True)
+        return dict(assignment=args.assignment,role=TITLES[json.loads(row[0])['role']],skills=len(entry['skill'] or []))
     check(slug(args.evidence),'Use an opaque receipt')
     check(not args.cause or args.result in ('revise','fail'),'Cause requires a missed check')
     key=(project,args.assignment)
@@ -2372,6 +2824,7 @@ def ledger_snapshot(tasks):
         m=measurement(local)
         totals={k:m[k] for k in ('correct','checked','reviews','openReviews','tokens','tokenSamples','avoided')}
         totals.update(coverage(local))
+        totals.update(usage_counts(local))
         totals['correct']=m['correct']
         totals['tokenTotal']=m['tokens']
         for item in role_metrics(role,local):
@@ -2462,7 +2915,7 @@ def portfolio_data(db,period='all'):
         roles.append(dict(key=role,name=TITLES[role],responsibility=RESPONSIBILITY[role],practice=PRACTICE[role],
             toolkit=TOOLKITS[role],tasks=m['tasks'],correct=m['correct'],checked=m['checked'],first=m['passes'],
             firstChecked=m['first_pass'],tokens=m['tokenTotal'],tokenSamples=m['tokenSamples'],reviews=m['reviews'],
-            openReviews=m['openReviews'],avoided=m['avoided'],scores=scores,coverage=m,issues=m['retries']))
+            openReviews=m['openReviews'],avoided=m['avoided'],scores=scores,coverage=m,issues=m['retries'],skillPerformance=combined_usage(m)))
     return dict(roles=roles,project='Main Thoth',insights=collective_summary(counts_total),portfolio=True,projects=count,days=days,day=datetime.date.today().isoformat())
 
 
@@ -2643,6 +3096,9 @@ td:first-child b {font:600 1.08rem/1.25 var(--display)}
 }
 .avatar .glyph {color:inherit}
 td .avatar {float:left;margin-right:.75rem}
+@media screen {
+  td:first-child:has(.avatar) {min-width:10.5rem}
+}
 .recommendation,.line,details {border-top:1px solid var(--rule);padding-top:.8rem;margin-top:.8rem}
 .recommendation {display:flex;align-items:center;gap:1rem;padding:1.15rem 0;margin:0}
 .recommendation:last-child {padding-bottom:.25rem}
@@ -2655,6 +3111,29 @@ td .avatar {float:left;margin-right:.75rem}
 .line p {font-size:.94rem}
 summary {cursor:pointer;font-weight:600;min-height:2rem}
 progress {width:100%;accent-color:var(--gold);height:.78rem}
+.skill-strip {display:flex;height:.55rem;gap:2px;border-radius:1rem;overflow:hidden;margin:.8rem 0}
+.skill-strip i,.skill-key b::before {background:var(--gold)}
+.skill-strip .without,.skill-key .without::before {background:var(--green)}
+.skill-strip .unknown,.skill-key .unknown::before {background:repeating-linear-gradient(120deg,var(--muted) 0 2px,var(--rule) 2px 5px)}
+.skill-key,.skill-title {display:flex;align-items:center;gap:.5rem 1.3rem;flex-wrap:wrap;margin-bottom:.6rem}
+.skill-key b::before {content:"";display:inline-block;width:.8rem;height:.55rem;border-radius:.18rem;margin-right:.42rem}
+.skill-summary {display:inline-grid;width:calc(100% - 1.6rem);vertical-align:middle;align-items:center;gap:.4rem 1rem;
+  grid-template-columns:minmax(11rem,1fr) 1fr minmax(22rem,auto)}
+.skill-summary .avatar {margin-right:.6rem}
+.skill-summary small {text-align:right;font-weight:400}
+.skill-items {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,27rem),1fr));gap:var(--gap);margin-top:.8rem}
+.skill-items article {box-shadow:none;background:var(--soft)}
+.skill-title {gap:.4rem}
+.skill-title h3 {margin-right:auto;color:var(--gold)}
+.skill-title .badge {white-space:normal}
+.skill-stats {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:.6rem;margin:.7rem 0 0}
+.skill-stats dt {font-size:.9rem;color:var(--muted)}
+.skill-stats dd {margin:0;font:600 1.22rem/1.45 var(--display)}
+.skill-stats small {font:400 .8rem/1.4 "Segoe UI",sans-serif}
+@media (max-width:940px) {
+  .skill-summary {grid-template-columns:auto 1fr}
+  .skill-summary small {grid-column:1/-1;text-align:left}
+}
 @media (min-width:981px) {
   .mural {left:auto;width:77%;mask-image:linear-gradient(90deg,transparent,#000 27%)}
   .hero {background:linear-gradient(90deg,#080706,#23180e)}
@@ -2686,6 +3165,7 @@ progress {width:100%;accent-color:var(--gold);height:.78rem}
   .totals h3 {font-size:.9rem}
 }
 @media (max-width:760px) {
+  .skill-stats {grid-template-columns:repeat(auto-fit,minmax(min(100%,6.5rem),1fr))}
   .split,.grid {grid-template-columns:1fr}
   .dashboard {--gap:.7rem;--pad:.85rem}
   .rail {padding:.55rem .7rem}
@@ -2960,13 +3440,96 @@ def period_panels(data,index):
             body+=f'<small>{e(r["trend"])}</small>'
         return '<article>'+body+'</article>'
     specialists=grid(profile(r) for r in roles)
-    performance=grid(totals,'metrics')+section('Performance Ledger',table(
+    def skill_strip(used,none,unknown):
+        bars=''.join(f'<i class="{kind}" style="flex:{int(n)}"></i>'
+                     for kind,n in [('with',used),('without',none),('unknown',unknown)] if n)
+        return f'<span class="skill-strip" aria-hidden="true">{bars}</span>'
+
+    def skill_result(item):
+        uses=item['uses']
+        def stat(title,value,samples):
+            known=e(value) if samples else 'Unknown'
+            return (f'<div><dt>{title}</dt><dd>{known}'
+                    f'<small>{fmt(samples)} of {fmt(uses)} measured</small></dd></div>')
+        title=f'<h3>{e(item["name"])}</h3>'
+        title+=badge(('Tasks' if main else 'Uses')+' · '+fmt(uses))
+        if not main:
+            title+=badge(item['state'].title())
+            if item['review']!=item['state'].title():
+                title+=badge(item['review'],'warn' if item['review']=='Review' else '')
+        body=(f'<div class="skill-title">{title}</div><dl class="skill-stats">'
+              +stat('First Pass',ratio(item['firstPass'],item['firstChecked']),item['firstChecked'])
+              +stat('Final Correct',ratio(item['correct'],item['correctChecked']),item['correctChecked'])
+              +stat('Redos',fmt(item['redo']),item['redoSamples'])
+              +stat('Task Tokens' if main else 'Skill Tokens',fmt(item['tokens']),item['tokenSamples'])
+              +stat('Work Seconds',f'{item["seconds"]:,.1f}',item['secondSamples'])+'</dl>')
+        if not main:
+            body+=line('Ratings',f'{item["success"]} helped · {item["neutral"]} neutral · {item["hindered"]} hindered · {uses-item["checked"]} unrated')
+            if item.get('flags'):
+                body+=line('Review Signals',' · '.join(item['flags']))
+            trial=item.get('trial')
+            if trial and trial['rounds']:
+                cost=fmt(trial['tokens'])+' tokens' if trial.get('tokens') is not None else 'Cost unknown'
+                status='Blocked' if trial['blocked'] else 'Eligible' if trial['eligible'] else ('Pending' if trial['rounds']==1 and trial['wins'] else 'No Gain')
+                body+=line('Trials',f'{status} · Rounds {trial["rounds"]} · Wins {trial["wins"]} · Ties {trial["ties"]} · Losses {trial["losses"]} · {cost}')
+        return '<article>'+body+'</article>'
+
+    def skill_performance():
+        used=none=bundles=unknown=0
+        rows=''
+        for role in roles:
+            record=role.get('skillPerformance') or {}
+            coverage=record.get('coverage',{})
+            yes,no=coverage.get('used',0),coverage.get('none',0)
+            missing=coverage.get('unknown',role['tasks']-yes-no)
+            unknown+=missing
+            used+=yes
+            none+=no
+            bundles+=coverage.get('bundles',0)
+            summary=(f'<span class="skill-summary"><span>{portrait(role["key"])}</span>'
+                     +skill_strip(yes,no,missing)
+                     +f'<small>{fmt(yes)} with skills · {fmt(no)} without · {fmt(missing)} unknown</small></span>')
+            items=''.join(skill_result(item) for item in record.get('items',[])
+                          if not main or item['name'] in ('With Skills','Without Skills'))
+            if items:
+                rows+=f'<details><summary>{summary}</summary><div class="skill-items">{items}</div></details>'
+            elif yes+no+missing:
+                rows+=f'<div class="line">{summary}</div>'
+        if not rows:
+            return '<p>No closed assignments in this period.</p>'
+        body=(skill_strip(used,none,unknown)
+              +f'<div class="skill-key"><b>{fmt(used)} With Skills</b><b class="without">{fmt(none)} Without Skills</b>'
+              +f'<b class="unknown">{fmt(unknown)} Unknown</b><small>Multiple skills · {fmt(bundles)}</small></div>'
+              +'<small>Without Skills requires explicit confirmation. Missing reports stay unknown. '
+              +('Each task counts once. Tokens cover the whole task. Skill names stay in each project.'
+                if main else 'Skills can share a task. Tokens cover each skill. Time and outcomes cover the whole task. Trials and decisions span all periods.')
+              +' Task difficulty can affect results. Differences alone cannot show cause.</small>')
+        matches=[]
+        for s in data['insights']:
+            if not s.startswith('Skill /'):
+                continue
+            if main:
+                # Main can show counts from collective_summary, never local comparison labels.
+                parts=s.split(' / ')
+                if (len(parts)!=4 or parts[1] not in TITLES.values() or parts[2] not in ('first pass','correct','redo','tokens','seconds')
+                        or not re.fullmatch(r'[0-9]+ better, [0-9]+ tied, [0-9]+ worse',parts[3])):
+                    continue
+            matches.append(e(s))
+        if matches:
+            intro='Counts of local comparisons with five tasks per side.' if main else 'Five tasks per side. Costs are task averages. Only complete measures appear.'
+            body+=details('Matched Comparisons',f'<p>{intro}</p>'+''.join(f'<p>{s}</p>' for s in matches[:40])+
+                          ('<small>Showing the first 40 matches.</small>' if len(matches)>40 else ''))
+        return body+rows
+
+    performance=grid(totals,'metrics')+section('Skill Performance',skill_performance(),'Performance')
+    performance+=section('Performance Ledger',table(
         ('Specialist','Tasks','Checked First','Passed First','Final Correct','Redos','Lessons Validated','Known Models'),
         [[portrait(r['key']),r['tasks'],ratio(r['firstChecked'],r['tasks']),ratio(r['first'],r['firstChecked']),
           ratio(r['correct'],r['checked']),r['coverage']['retries'] if r['coverage']['redo'] else 'Unknown',
           r['coverage']['transfer'],r['coverage']['model']] for r in roles]),'Performance')
-    performance+=section('Collective Intelligence',''.join('<p>'+e(insight)+'</p>' for insight in data['insights'][:40])+
-                         ('<small>Showing the first 40 comparisons.</small>' if len(data['insights'])>40 else ''),'Performance')
+    comparisons=[s for s in data['insights'] if not s.startswith('Skill /')]
+    performance+=section('Collective Intelligence',''.join('<p>'+e(insight)+'</p>' for insight in comparisons[:40])+
+                         ('<small>Showing the first 40 comparisons.</small>' if len(comparisons)>40 else ''),'Performance')
     performance+=section('Measurement Coverage','<p>Counts show how many closed assignments reported each field. Missing values stay unknown.</p>'+
         table(('Metric','Reported','Missing'),[[label,ratio(cover(field),count),count-cover(field)] for field,label in [
             ('first_pass','First check'),('redo','Rework'),('repeat','Repeat errors'),('missed','Missed recall'),
@@ -3043,14 +3606,6 @@ def dashboard(data):
     return html.replace('</style>',style+'</style>',1)
 
 
-
-
-
-
-
-
-
-
 def action(db, project, args):
     def one(sql, *params):
         row = db.execute(sql, params).fetchone()
@@ -3111,9 +3666,15 @@ def action(db, project, args):
                 result['ledger']=dict(id=args.assignment,acceptance=FIRST_RULE[args.role],fields=role_fields(args.role))
         if op=='brief' and result.get('enabled'):
             result['review']=peer_plan(args.role,args.risk,args.task)
-            advice=adaptive_coach(args.role,observations(db,project))
+            rows=observations(db,project)
+            kit=toolkit(db,project,args.role,[r for r in rows if r.get('scope')!='task'])
+            result['kit']={k:v[:2] for k,v in kit.items() if v}
+            advice=adaptive_coach(args.role,rows)
             if advice['focus']:
                 result['coaching']={k:advice[k] for k in ('focus','advice','trend','review')}
+            if len(encode(result).encode())>2450:
+                result['kit'].pop('optional',None)
+                result['limited']=True
             for key in ('shared','skills','retrospective','setbacks','personal','project','lessons'):
                 while len(encode(result).encode())>2450 and result[key]:
                     result[key].pop()
@@ -3132,6 +3693,7 @@ def action(db, project, args):
               and (not args.task or args.task==r['task'])]
         tasks=[r for r in rows if r.get('trigger')=='task']
         return dict(role=TITLES[args.role],metrics=measurement(tasks),skills=skill_stats(tasks),
+            skillPerformance=skill_performance(db,project,args.role,tasks),
             coaching=adaptive_coach(args.role,rows),indicators=role_metrics(args.role,tasks),coverage=coverage(tasks),
             competencies=competencies(db,project,args.role,tasks),toolkit=TOOLKITS[args.role],
             openReviews=[dict(event=r['id'],plan=peer_plan(args.role,r.get('risk','standard'),r['task']))
@@ -3145,6 +3707,9 @@ def action(db, project, args):
         return {'modelSource':args.state}
     if op in ('checkpoint','sweep','academy'):
         check(automation=='on','Automatic Sage is disabled for this project')
+    if op=='skills':
+        check(automation=='on','Automatic Sage is disabled for this project')
+        return skills_action(db,project,main,args)
     if op=='academy':
         return academy_action(db,project,main,args)
     if op=='sweep':
@@ -3172,6 +3737,8 @@ def action(db, project, args):
             for k in EXTRA+MASTERY_FIELDS+('stage','goal','diagnosis','focus'):
                 if entry.get(k) is None:
                     entry.pop(k,None)
+            if args.trigger=='task' and args.scope!='personal':
+                merge_uses(db,project,entry)
             finish_assignment(db,project,entry)
             validate_mastery(entry)
             if entry['model']=='auto':
@@ -3724,6 +4291,7 @@ def main():
     sub=parser.add_subparsers(dest='command',required=True)
     for op in ('status','register-main','review','refresh-status','compare-guides'):
         sub.add_parser(op)
+    skills_parser(sub,role_option)
     library_parser(sub,role_option)
     ledger_parser(sub)
     sub.choices['brief'].add_argument('--risk',choices=RISK,default='standard')
@@ -3736,6 +4304,7 @@ def main():
     sub.add_parser('retrospective').add_argument('--id',required=True,type=bounded)
     p=sub.add_parser('academy',allow_abbrev=False)
     p.add_argument('--next',action='store_true')
+    p.add_argument('--with-skills',action='store_true')
     p.add_argument('--tokens',type=int)
     for field in ('reserve','reservation','abandon'):
         p.add_argument('--'+field,type=bounded)
@@ -3833,7 +4402,8 @@ def main():
                     output['practicalDue']=TITLES[args.role if args.role in due else due[0]]
             if args.command in ('checkpoint','sweep') and refreshed.get('academyDue'):
                 output['academyDue']=refreshed['academyDue']
-        elif ((args.command=='academy' and (args.answers or args.abandon or args.reserve))
+        elif ((args.command=='skills' and args.operation!='status')
+              or (args.command=='academy' and (args.answers or args.abandon or args.reserve))
               or (args.command=='practical' and args.submit)
               or (args.command=='library' and (args.operation in ('on','off') or output.get('saved')))):
             refresh(db,project,root)
@@ -3860,6 +4430,8 @@ def main():
             if args.trigger=='task':
                 entry=json.loads(db.execute('SELECT data FROM events WHERE project=? AND id=?',(project,args.id)).fetchone()[0])
                 gaps=ledger_gaps(entry)
+                if not entry.get('skill') and not entry.get('no_skills'):
+                    gaps.append('skills')
                 if gaps:
                     output['unmeasured']=gaps
             if args.trigger in ('goal','release','milestone'):

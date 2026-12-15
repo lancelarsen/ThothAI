@@ -2,9 +2,9 @@
 
 ## Choose Independent Evidence
 
-- Use `thoth-review` to select applicable modes. Derive expected behavior from the user requirement and owning contract before relying on the implementation.
-- Use the project's test runner for repeatable assertions. Use a real browser for UI behavior and record the exercised widths and states.
-- For Sage comparisons, inspect the underlying observations, sample sizes and missing measurements. Recompute a disputed result from its source.
+- Use `thoth-review` and, when available, `code-review-and-quality`. Derive expectations from requirements and contracts before seeing Builder's tests.
+- For risky changes try a separate failure case with `thoth-goal/references/specialist-methods.md#inquisitor`. Use the project runner. For UI checks record real browser widths and states.
+- For Sage comparisons inspect observations, sample sizes and missing measurements. Recompute disputed results from source.
 
 ## Check the Result
 

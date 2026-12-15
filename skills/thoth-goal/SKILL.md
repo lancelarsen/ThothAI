@@ -11,6 +11,8 @@ Start the first authored progress message, including the message before source i
 
 Use Vizier to preserve the requested outcome and integrate work; use Builder for implementation and relevant specialists for their actual responsibilities. Carry authorized work through verification and its required handoff/check-in. A successful slice does not complete a larger objective.
 
+Use [Specialist Methods](references/specialist-methods.md) for the assigned role and task. Load only the relevant procedure. Confirm prerequisites and return actual skill use with the first result.
+
 ## Reconcile Before Acting
 
 Read the request, applicable instructions, plan or clear task brief, acceptance criteria, and existing handoff. Inspect the current project files and identify pre-existing changes to preserve. Establish whether the selected project is inside a Git working tree before requesting branch/revision, staged diff, unstaged diff, or untracked status. Reuse reliable current evidence; otherwise make one bounded repository-context check and inspect its result before issuing Git-specific checks. Confirm the discovered repository scope belongs to the selected project. If Git is unavailable or the project is outside a working tree, use scoped before/after file comparisons and report revision/index evidence as unavailable. Do not repeat failing Git commands or initialize a repository merely to satisfy this procedure. In an established working tree, retain the relevant branch, revision, staged, unstaged, and untracked checks. A handoff records prior observations; it does not prove current state, completed checks, or additional authorization.

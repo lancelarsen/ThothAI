@@ -235,3 +235,39 @@ Current Generation starts with accountable task closures. Last 30 Days uses loca
 Sage uses recent competency setbacks to target a practical exercise. Check proposed guidance against current authority, recurring mistakes, a changed case and a nearby control. Retire outdated guidance only after review. Follow the existing universal proposal workflow for validated, generalized lessons. Never transmit a private brief or automatically approve shared changes.
 
 Use known model and release identities. Sage stamps the helper release and a role instruction marker. Record an instructions checkpoint when guidance changes. Supply `--instruction-version` when an authoritative identifier is available. Report each used skill or supply `--no-skills` only for confirmed non-use. Omission stays unknown. Performance compares groups of five per side for complete measures, including goal partners, skills, models and setting changes. An unlisted partner may be unreported. These associations do not establish cause. Inspect regressions locally before recommending changes. Main receives aggregate comparison counts, never task, model, skill or project names.
+
+## Skill Toolkits and Performance
+
+Read the [assigned method](../thoth-goal/references/specialist-methods.md) when it applies. Follow [Skill Receipts](../thoth-goal/references/coordination.md#skill-receipts) on every tracked task. Sage uses actual receipts, including multiple skills per owner. A brief does not prove activation. Record measured skill tokens only when directly attributable. A task's total tokens and work seconds remain separate. Examples below use the same trusted absolute path, project root and permissions as the ledger above.
+
+```text
+python -I sage.py skills status --role builder
+python -I sage.py ledger skills --assignment b17 --skill l2-invariant-check@1=helped
+python -I sage.py skills screen --role builder
+```
+
+The status report shows preferred workflows, conditional tools, experimental methods, reviewed recommendations, retired revisions and decisions. The compact brief can omit lower-priority entries. A method ending in `@1` refers to the first Thoth adaptation. Never attribute it to an upstream package unless that package actually ran. Examples of conditional providers include Microsoft Docs and OpenAI Docs. Check the provider prerequisites before use.
+
+Open **Performance**, then **Skill Performance**. Coverage distinguishes reported use, confirmed nonuse and unknown tasks. Expand a specialist for first pass, correctness, redos, time, tokens and sample counts. Results for a skill include tasks shared with other skills. Adding those rows double-counts shared work. Main receives additive counts for tasks with and without skills, excluding names, ratings, trial details and project text. Older summaries with no breakdown contribute unknowns. Periods filter work, while trials and local decisions retain their full history.
+
+For an individual comparison Sage matches role, task class, risk, known model, release and instruction revision. Both sets must have identical companion skills with exactly one added skill. Confirmed nonuse can serve as an empty set. Each metric needs five complete observations per side. Replaying a task cannot create a second sample. Inspect the matched comparisons before acting on a warning.
+
+### Method Trials
+
+During authorized Academy review, query `academy --next --with-skills`. A project-level first miss or use of the experimental revision makes a method eligible for practice. Sage interleaves eligible screens and ordinary pairs under the same reservation, isolation, automation and daily limits. The trusted Main runner handles execution when configured. Other authorized reviewers can preview locally using `skills screen`. A preview spends no tokens and grants no model access.
+
+The screen uses a fixed, digest-checked decision rule and three synthetic questions per arm. Both fresh sessions see the same task, nearby control and transfer probe. One receives the rule. A promising result earns a second pair with new questions and reversed order. Keep the same model, effort, procedure and release. The candidate must answer all three correctly in each round, improve at least one answer, lose none and stay within 10% of baseline tokens and the pair allowance. One tie across all probes ends the screen without promotion. Retain missing or incomplete charges. Never replace a first answer with a repaired result.
+
+A multiple-choice screen checks judgment. It cannot establish that a host loaded a skill, that real retrieval succeeded or that a full implementation improved. Before recommending adoption, run [L2 Skill Trial](../thoth-goal/references/l2-skill-trial.md) on representative work with an independent reviewer. Use [L2 Recall Check](../thoth-goal/references/l2-recall-check.md) for fresh retrieval and [L2 Invariant Check](../thoth-goal/references/l2-invariant-check.md) for a deterministic transformation.
+
+### Graduation and Retirement
+
+Require an actual authorized independent review with a separate local receipt. The helper checks role separation and receipt identity. It cannot authenticate a reviewer. For example, after two successful rounds and a favorable practical review, record the decision once.
+
+```text
+python -I sage.py skills review --role builder --skill l2-invariant-check@1 --reviewer inquisitor --decision graduate --evidence review17
+```
+
+Use `retire` for an observed or tested revision that should leave recommendations. Use `reverse` with a new receipt to undo the latest decision after rechecking the evidence. A new revision needs new evidence. A warning suspends a graduate's recommendation for investigation. Sage looks for conflicting revisions or ratings, five neutral ratings, repeated hindrance, deteriorating outcomes and matched cost increases of at least 20%. Check the examples before assuming a cause. Retiring a method preserves its evidence, files and required project workflows.
+
+These decisions stay local. Share a generalized lesson only under the existing contribution rules. Use independent review and the normal release and reviewed update process to change a shared default. No trial rewrites instructions or installs an external package.

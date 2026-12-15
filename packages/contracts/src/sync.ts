@@ -6,6 +6,8 @@ import { assertDefaultInputBounds } from "./default-baseline.js";
 export const SYNC_STATE_PATH = ".thoth/sync-state.json";
 export const SYNC_FORMATS = Object.freeze({adapter:"codex-role-pass-v1",installation:2,reconciliation:3,journal:3,store:1});
 export const SYNC_SKILLS = ["thoth","thoth-discover","thoth-plan","thoth-goal","thoth-review","thoth-doctor","thoth-learn","thoth-recall","thoth-sync","thoth-humanize"];
+export const METHOD_ASSET_PATHS = ["specialist-methods","l2-invariant-check","l2-skill-trial","l2-recall-check"]
+  .map(name=>`skills/thoth-goal/references/${name}.md`);
 export const COMMAND_SKILL = "thoth-commands";
 export const COMMAND_REFERENCE = "skills/thoth/references/commands.md";
 export const COMMAND_ASSET_PATHS = [`skills/${COMMAND_SKILL}/SKILL.md`, `skills/${COMMAND_SKILL}/agents/openai.yaml`, COMMAND_REFERENCE];
@@ -13,7 +15,7 @@ export const PROJECT_ACTION_SKILLS = ["thoth-install", "thoth-update", "thoth-in
 export const PROJECT_ACTION_ASSET_PATHS = PROJECT_ACTION_SKILLS.flatMap(name=>[`skills/${name}/SKILL.md`, `skills/${name}/agents/openai.yaml`]);
 export function roleSkillAssets(role:AgentRole):string[] {
   const files=roleSkillNames(role).flatMap(name=>[`skills/${name}/SKILL.md`,`skills/${name}/agents/openai.yaml`]);
-  if(role==="sage")files.push("skills/thoth-sage/GUIDE.md","skills/thoth-sage/scripts/sage.py","skills/thoth-sage/scripts/art.json");
+  if(role==="sage")files.push("skills/thoth-sage/GUIDE.md","skills/thoth-sage/scripts/sage.py","skills/thoth-sage/scripts/art.json","skills/thoth-sage/scripts/methods.json");
   return files;
 }
 

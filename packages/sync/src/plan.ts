@@ -1,5 +1,5 @@
 import { contentOf, digestRecord, validateReconciliationRequest, type FileContent, type ReconciliationArtifact, type ReconciliationRequest } from '../../contracts/src/reconciliation.js';
-import { COMMAND_ASSET_PATHS, PROJECT_ACTION_ASSET_PATHS, roleSkillAssets, parseReleaseCatalog, parseSyncRequest, parseSyncState, SYNC_FORMATS, SYNC_STATE_PATH, syncCheck, type ReleaseCatalog, type SyncAssetState, type SyncRequestV1, type SyncStateV1 } from '../../contracts/src/sync.js';
+import { METHOD_ASSET_PATHS, COMMAND_ASSET_PATHS, PROJECT_ACTION_ASSET_PATHS, roleSkillAssets, parseReleaseCatalog, parseSyncRequest, parseSyncState, SYNC_FORMATS, SYNC_STATE_PATH, syncCheck, type ReleaseCatalog, type SyncAssetState, type SyncRequestV1, type SyncStateV1 } from '../../contracts/src/sync.js';
 import { validateInstallationState, type InstallationState } from '../../contracts/src/installation.js';
 import { parseHelperPin, type HelperPinV1 } from '../../contracts/src/helper-pin.js';
 import { createCodexReconciliation, ROLE_DEVELOPMENT_PATHS, ROLE_ENTRYPOINT_ASSET_PATHS, ROLE_SHARED_ASSET_PATHS, type CanonicalBundle, type CodexRenderRequest } from '../../render/src/index.js';
@@ -119,7 +119,7 @@ export function planSync(input:{request:SyncRequestV1;installation:InstallationS
     'skills/thoth/SKILL.md':['skills/thoth/references/detach.md'],
     'skills/thoth-discover/SKILL.md':['skills/thoth-discover/references/discovery-workflow.md','skills/thoth-discover/references/default-skills.md','skills/thoth-discover/references/records.md'],
     'skills/thoth-plan/SKILL.md':['skills/thoth-discover/references/discovery-workflow.md','skills/thoth-goal/references/context-continuity.md'],
-    'skills/thoth-goal/SKILL.md':['skills/thoth-goal/references/context-continuity.md'],
+    'skills/thoth-goal/SKILL.md':['skills/thoth-goal/references/context-continuity.md',...METHOD_ASSET_PATHS.filter(path=>incomingByPath.has('.agents/'+path))],
     'skills/thoth-review/SKILL.md':['skills/thoth-review/references/review-modes.md'],
     'skills/thoth-learn/SKILL.md':['skills/thoth-learn/references/requests.md','skills/thoth-learn/references/history.md','skills/thoth-learn/references/core-proposals.md'],
     'skills/thoth-recall/SKILL.md':['skills/thoth-learn/references/requests.md','skills/thoth-learn/references/history.md'],

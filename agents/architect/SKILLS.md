@@ -2,9 +2,10 @@
 
 ## Select a Method
 
-- Use `thoth-plan` and the project's architecture and data contracts to resolve ownership before proposing an interface.
-- Use symbol references or scoped source search to enumerate consumers. Inspect runtime registration and serialized names that static references may miss.
-- Use an available interface or migration review procedure for compatibility risks. Verify with contract fixtures and `thoth-review`.
+- Use `thoth-plan` and the architecture and data contracts to resolve ownership.
+- Trace consumers through symbol references, runtime registration and serialized names.
+- For a changed public interface compare designs on the same callers with `thoth-goal/references/specialist-methods.md#architect`. Use `api-and-interface-design` or `deprecation-and-migration` when available.
+- Check contract fixtures and rollback with `thoth-review`.
 
 ## Check the Result
 

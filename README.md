@@ -132,6 +132,14 @@ User-level skill refresh affects the entrypoints available to your other project
 
 ## Specialist Mastery
 
+### Specialist Toolkits
+
+Each member of the Order has a [toolkit](skills/thoth-goal/references/specialist-methods.md). Architect compares designs on real callers. Builder and Inquisitor check that tests catch a known mistake. Scribe checks which lesson still applies. These guides adapt six outside methods and include three focused L2 procedures. Use additional tools only when available and relevant.
+
+Open **Performance** in the private dashboard to see [Skill Performance](skills/thoth-sage/GUIDE.md#skill-toolkits-and-performance). Sage separates reported use, confirmed nonuse and missing evidence. It compares similar tasks with one skill added to the same set of tools. Main sees anonymous totals. A specialist's tool names stay in the project.
+
+The Academy tests a candidate decision rule against current practice within its existing allowance. Repeated improvement can qualify the method for independent review. Retiring a method preserves its history. A favorable exercise alone cannot establish a gain on real work.
+
 ### Sage's Performance Ledger
 
 **Current Generation** shows work under the new [first-check rules](skills/thoth-sage/GUIDE.md#first-check-accountability). Switch to **Last 30 Days** or **All Time** for historical context. Sage checks assignment IDs against the goal roster and requires a first result or a reason for the gap. Vizier supplies the dispatch list. Work outside Thoth remains unobserved.

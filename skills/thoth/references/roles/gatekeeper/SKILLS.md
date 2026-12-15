@@ -2,9 +2,9 @@
 
 ## Select the Evidence
 
-- Use `thoth-review` for readiness and the project's approved release tooling to inspect the exact candidate.
-- Use `thoth-sync` for a reviewed Thoth upgrade and `thoth-doctor` to inspect the resulting installation when supported. Preserve the original receipt for recovery.
-- Use authorized deployment logs, health checks and telemetry for the specified target. Check timestamps and environment labels before interpreting a trend.
+- Use `thoth-review` and, when available, `shipping-and-launch` to inspect the exact release artifact with approved tooling.
+- For install or upgrade risk follow `thoth-goal/references/specialist-methods.md#gatekeeper`. Use `thoth-sync` for reviewed Thoth upgrades and `thoth-doctor` when supported. Preserve the original receipt for recovery.
+- Check timestamps and environment labels in authorized deployment logs, health checks and telemetry.
 
 ## Check the Result
 
