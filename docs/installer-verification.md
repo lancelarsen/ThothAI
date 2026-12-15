@@ -1,6 +1,14 @@
 # Installer Verification
 
-## Current 2026.1214.2 Release
+## Current 2026.1215.1 Release
+
+Installer `9767eb04819fc0bd70dfbe67c97422e66fd3fc92` selects helper `8787165511f67541dccdca5b708c02546020fa0c`. SHA-256 is `f11ff5f93968ecd3f4cb3016d7eb8bc2398b551e8287b32147481e88e10d4c9e`. All 400 downloaded files matched the source archive. A clean Codex profile recognized 31 skill folders.
+
+The Windows x64 checks covered both empty and existing projects, 15 authority topics, eleven role charters, the four method guides, Scribe retention and repeat setup. Delegation observations were synthetic. A reviewed upgrade from 2026.1214.2 preserved the project-owned routing, retained learning, private notes, draft and prior performance record. Doctor verified a healthy installation after the upgrade. A separate four-role fixture explicitly opted out of Sage. The development build verified interrupted apply, resume, an unchanged repeat and rollback to its previous helper. Rollback of the public installer was not exercised.
+
+The installed helper passed ten ledger and coaching checks and three toolkit integration checks. An isolated eleven-role goal checked skill attribution, the eleven synthetic method previews, reviewed tool selection and removal of combined counts after isolation. The two private dashboards passed desktop and narrow browser checks in both themes and all three periods. See [Skill Toolkits and Performance](../skills/thoth-sage/GUIDE.md#skill-toolkits-and-performance) for limits. No measured skill improvement, autonomous delegation or native Mac or Linux qualification is claimed.
+
+## Previous 2026.1214.2 Release
 
 Installer `82567dbfaa2ac766bea8fb608e46e0441f3c93ad` selects helper `3b18fdbfb8e95d30b6ebd1f41b141c9bbb5720f5`. SHA-256 is `ffea233126cf2d8c9338848e1f8245c58e0d3971b9b10356e3094a911c4af0d0`. All 394 downloaded files matched the source archive. A clean Codex profile recognized 31 skill folders.
 
