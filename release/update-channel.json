@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "version": "2026.1215.1",
-  "summary": "Specialist toolkits, paired Academy trials and reviewed skill decisions. Both private dashboards show skill coverage, outcomes and costs.",
-  "installerCommit": "9767eb04819fc0bd70dfbe67c97422e66fd3fc92",
-  "helperSourceCommit": "8787165511f67541dccdca5b708c02546020fa0c"
+  "version": "2026.1215.2",
+  "summary": "Practical skill exams for all eleven specialists, contextual selection, verified method receipts, three new L2 guides and optional collective review.",
+  "installerCommit": "ab24a0847d9c320b91a809d22a53a44177b6ae7e",
+  "helperSourceCommit": "cd05340b821e4dfe1a0bc35ebe0d1eca65cf9771"
 }
