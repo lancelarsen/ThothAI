@@ -1,6 +1,18 @@
 # Installer Verification
 
-## Current 2026.1216.5 Release
+## Current 2026.1216.6 Release
+
+Installer [4cf98be909](https://github.com/lancelarsen/ThothAI/commit/4cf98be90961ba6815f0d4984c3e00e99cfa8608) selects [helper 206d9bfce0](https://github.com/lancelarsen/ThothAI/commit/206d9bfce057a6ece6fb1a4fcd66348ba1013571). The source archive SHA-256 is `7074bb74c14b18bc9a64e3ef96b5f19fe3b27bdee5d1188e7a57ab75b962c2a1`. All 415 files matched the verified source. A clean GitHub install matched all 135 files across 31 shared skills.
+
+On Windows, new and existing projects each completed setup with fifteen authority topics, eleven charters and a saved and recalled Scribe decision. A separate upgrade from 2026.1216.5 preserved a draft, private notes, earlier measurements and an open assignment's original version.
+
+Both source trees passed 146 Sage and five locator checks. The public Node suite passed 305 checks with four platform skips. The installed helper passed 41 regression checks, 14 routing checks and five Wisdom checks. The tests covered separate model and interval consent, withdrawal from the saved portfolio, overlapping assignments, distinct reviewer receipts and a control for unavailable evidence.
+
+Five dashboard snapshots passed 150 Chrome checks across five widths, two themes and three periods. The eleven routine role briefs totaled 6,056 serialized bytes versus 15,044 for full briefs. These sizes measure text volume. Actual model costs depend on the rest of the session.
+
+These checks cover layout, calculations and privacy on Windows. They do not measure developer adoption, establish long-term improvement or verify native Linux or macOS behavior.
+
+## Previous 2026.1216.5 Release
 
 Installer [ceb81d391e](https://github.com/lancelarsen/ThothAI/commit/ceb81d391e0495b54ebab8e813ec05579f23dab2) selects [helper 1ece86fd43](https://github.com/lancelarsen/ThothAI/commit/1ece86fd43d0c4c3de03fba7a0cf30b1c5c35450). The source archive SHA-256 is `6ac9da3e99b9a0c79be50beb384b131dbe6418cff8cd8bc4f8a6fcf24d361584`. All 414 files matched the verified source. A clean GitHub install matched all 135 files across 31 shared skills.
 

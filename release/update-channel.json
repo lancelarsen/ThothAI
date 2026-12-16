@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "version": "2026.1216.5",
-  "summary": "Sage dashboards lead with a recommended next step, first and final results, comparable work and lesson reuse. Expand the details when needed.",
-  "installerCommit": "ceb81d391e0495b54ebab8e813ec05579f23dab2",
-  "helperSourceCommit": "1ece86fd43d0c4c3de03fba7a0cf30b1c5c35450"
+  "version": "2026.1216.6",
+  "summary": "Sage separates coordination from rework, measures lesson reuse and reports impact. Opt in to local token measurement or future numeric counts.",
+  "installerCommit": "4cf98be90961ba6815f0d4984c3e00e99cfa8608",
+  "helperSourceCommit": "206d9bfce057a6ece6fb1a4fcd66348ba1013571"
 }
