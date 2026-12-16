@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "version": "2026.1215.4",
-  "summary": "Sage suggests a relevant Council check during real work, remembers verified trials and separates reported lesson use from independently reviewed success.",
-  "installerCommit": "1381bd04a74a4da93e2001eef1f90b10da80e964",
-  "helperSourceCommit": "08046291c653306208e4e123d3e347204e0e0834"
+  "version": "2026.1216.1",
+  "summary": "Sage tracks local follow-up results, including failures and unprompted reuse, compares similar assignments and records the release in use at the start.",
+  "installerCommit": "2f96e0b9f1b01063fa3bd32b942c5ca3f759258b",
+  "helperSourceCommit": "7bed01039d4689de63db36b029a9bae72a0eff93"
 }
