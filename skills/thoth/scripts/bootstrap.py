@@ -15,8 +15,8 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-SOURCE = "c74c8ad13f70d454db4f79503fac3cdb58edcad8"
-SOURCE_SHA = "f6085a98e2ad3ab58090d79c21cf1610eed31bae2da17b7c4d5948bc190a755f"
+SOURCE = "08046291c653306208e4e123d3e347204e0e0834"
+SOURCE_SHA = "6c56c2fa0cbf455e50e2e66d1427bf9b898693527292bc3148f71bf66010aabf"
 NODE = "24.22.3"
 CODEX_SHA = "cefea4ffee1fff04983a99c0dda99944d8b380e891e740a28b32f4b815a6e0b7"
 ASSETS = {
