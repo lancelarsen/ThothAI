@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "version": "2026.1216.2",
-  "summary": "Sage tracks first checks and unprompted reuse. Large projects keep recall across upgrades. Thoth checks storage headroom before it accepts new work.",
-  "installerCommit": "d9642b2a9681cd8fc95bb0e9eb1f4cdcc90f6f6f",
-  "helperSourceCommit": "34ec048112de5927f16e45d1558a43e3c127de85"
+  "version": "2026.1216.3",
+  "summary": "Vizier routes substantive work to selected specialists. Sage checks coverage, handoffs, independent reviews and reported tokens on both dashboards.",
+  "installerCommit": "ed061ff1a1432bd25003a34037050e33f17bc31d",
+  "helperSourceCommit": "9a50671f12605410a3d92ffd021cc31eaf99d387"
 }

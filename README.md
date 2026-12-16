@@ -130,6 +130,14 @@ Thoth checks the published update, refreshes its sibling skills, reviews and app
 User-level skill refresh affects the entrypoints available to your other projects; their managed installations remain unchanged. Use `$thoth check for updates` for a read-only preview. The supported Codex skill spelling uses `$`; `#thoth update` is plain-language text, not a native command registration. See the [update procedure](skills/thoth-sync/references/update-workflow.md#complete-update-request) for scope and verification limits.
 
 
+## How Vizier Uses Specialists
+
+A small question stays with Vizier. For a substantial interface change, Designer owns the experience, Builder implements it and Inquisitor checks the result. Vizier confirms the destination project and dispatches the selected specialists when the host and project permit it. Each specialist reports a start and a result or blocker in the main conversation, in their own voice. An unavailable agent or a local role pass is disclosed.
+
+With Sage enabled, the existing assignment and checkpoint calls compare expected owners with the actual roster. Open **Specialists** and expand **Routing and Token Coverage** under **Vizier Coordination**. Check for missed roles, visible handoffs, independent review receipts and how many assignments supplied token counts. Extra help may be appropriate when the scope grows. Reported unnecessary work is counted separately.
+
+[Specialist Routing](skills/thoth-goal/references/coordination.md#specialist-routing) covers the workflow. [Sage's assessment](skills/thoth-sage/GUIDE.md#vizier-coordination) uses local records without reading chat history or calling another model. Dashboard results reflect reported evidence. Main sees only eligible numerical summaries under existing sharing settings.
+
 ## Specialist Mastery
 
 ### Specialist Toolkits

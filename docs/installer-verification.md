@@ -1,6 +1,16 @@
 # Installer Verification
 
-## Current 2026.1216.2 Release
+## Current 2026.1216.3 Release
+
+Installer [ed061ff1a1](https://github.com/lancelarsen/ThothAI/commit/ed061ff1a1432bd25003a34037050e33f17bc31d) selects [helper 9a50671f12](https://github.com/lancelarsen/ThothAI/commit/9a50671f12605410a3d92ffd021cc31eaf99d387). The source archive SHA-256 is `57e6da8d3f8c9510d8da4f1d1444d70606a3a3bf1efac4558a23f8d433e8a408`. All 413 files matched the verified source. A clean GitHub install matched all 135 files across 31 shared skills.
+
+On Windows, a new project and an existing project both completed setup with fifteen authority topics, eleven role charters and a saved and recalled Scribe decision. Upgrading the previous release preserved the draft, prior measurements, project-owned instructions and private notes. A task already in progress retained its original release stamp.
+
+Each source tree passed 131 Sage checks and five locator checks. The public Node suite passed 305 checks with four platform skips. The installed helper passed 41 existing checks and 14 routing checks. An eleven-role synthetic goal reconciled ten specialist assignments and a separate review receipt. The project and Main dashboards were checked in Chrome at desktop and phone widths in both themes across all three reporting periods.
+
+Sage uses reported dispatches, visible handoffs and measured tokens. It does not independently observe conversations. The qualification does not establish automatic host activation, improved long-term outcomes or native Linux or macOS behavior.
+
+## Previous 2026.1216.2 Release
 
 Installer [d9642b2a96](https://github.com/lancelarsen/ThothAI/commit/d9642b2a9681cd8fc95bb0e9eb1f4cdcc90f6f6f) selects [helper 34ec048112](https://github.com/lancelarsen/ThothAI/commit/34ec048112de5927f16e45d1558a43e3c127de85). The source archive SHA-256 is `ea45c105343890c81e2258c986a6333091aff9d690841f4eaea9ddd1430b2ed7`. All 409 files matched the staged source. A clean GitHub download verified all 133 files across 31 skills.
 
