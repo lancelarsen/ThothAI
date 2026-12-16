@@ -1,6 +1,16 @@
 # Installer Verification
 
-## Current 2026.1216.3 Release
+## Current 2026.1216.5 Release
+
+Installer [ceb81d391e](https://github.com/lancelarsen/ThothAI/commit/ceb81d391e0495b54ebab8e813ec05579f23dab2) selects [helper 1ece86fd43](https://github.com/lancelarsen/ThothAI/commit/1ece86fd43d0c4c3de03fba7a0cf30b1c5c35450). The source archive SHA-256 is `6ac9da3e99b9a0c79be50beb384b131dbe6418cff8cd8bc4f8a6fcf24d361584`. All 414 files matched the verified source. A clean GitHub install matched all 135 files across 31 shared skills.
+
+On Windows, a new project and an existing project both completed setup with fifteen authority topics, eleven role charters and a saved and recalled Scribe decision. Both setup checks resumed on the same fixtures after the test was updated to expect the Tracked Work label. Upgrading the earlier dashboard candidate preserved the draft, prior measurements, project-owned instructions and private notes. A task already in progress retained its original release stamp.
+
+Each source tree passed 141 Sage checks and five locator checks. The public Node suite passed 305 checks with four platform skips. The installed helper passed 41 existing checks and 14 routing checks. An eleven-role synthetic goal reconciled ten specialist assignments and a separate review receipt. The project and Main dashboards passed 150 Chrome checks across five widths, two themes and three periods on five snapshots. A separate ten-assignment fixture moved from two to five first passes per group of five. All three revisions ended correctly. The local comparison stayed out of the pooled view.
+
+These checks cover layout, calculations and privacy on Windows. They do not measure developer adoption, establish long-term improvement or verify native Linux or macOS behavior.
+
+## Previous 2026.1216.3 Release
 
 Installer [ed061ff1a1](https://github.com/lancelarsen/ThothAI/commit/ed061ff1a1432bd25003a34037050e33f17bc31d) selects [helper 9a50671f12](https://github.com/lancelarsen/ThothAI/commit/9a50671f12605410a3d92ffd021cc31eaf99d387). The source archive SHA-256 is `57e6da8d3f8c9510d8da4f1d1444d70606a3a3bf1efac4558a23f8d433e8a408`. All 413 files matched the verified source. A clean GitHub install matched all 135 files across 31 shared skills.
 

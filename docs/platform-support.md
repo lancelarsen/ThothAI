@@ -11,7 +11,7 @@ Thoth's product requirement is to work in any project, existing or new, wherever
 | Linux x64 and ARM64 | Source published | Native execution and pinned-installer adoption pending |
 | Windows ARM64 | Product target | Current Windows native helper remains x64 |
 
-The Windows installer selects 2026.1216.3 from immutable source revision `9a50671f12605410a3d92ffd021cc31eaf99d387`. Each changed helper release uses a distinct version; the same-label sync guard remains intact. See [current release verification](installer-verification.md#current-202612163-release) for the exact archive checksum and remaining update checks. The Mac/Linux code is also published, but Unix provisioning remains an explicit trusted-source-checkout path pending native qualification. Updating the Windows pin does not establish native Mac/Linux acceptance.
+The Windows installer selects 2026.1216.5 from immutable source revision `1ece86fd43d0c4c3de03fba7a0cf30b1c5c35450`. Each changed helper release uses a distinct version; the same-label sync guard remains intact. See [current release verification](installer-verification.md#current-202612165-release) for the exact archive checksum and remaining update checks. The Mac/Linux code is also published, but Unix provisioning remains an explicit trusted-source-checkout path pending native qualification. Updating the Windows pin does not establish native Mac/Linux acceptance.
 
 ## Mac And Linux Implementation
 

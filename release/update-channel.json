@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "version": "2026.1216.3",
-  "summary": "Vizier routes substantive work to selected specialists. Sage checks coverage, handoffs, independent reviews and reported tokens on both dashboards.",
-  "installerCommit": "ed061ff1a1432bd25003a34037050e33f17bc31d",
-  "helperSourceCommit": "9a50671f12605410a3d92ffd021cc31eaf99d387"
+  "version": "2026.1216.5",
+  "summary": "Sage dashboards lead with a recommended next step, first and final results, comparable work and lesson reuse. Expand the details when needed.",
+  "installerCommit": "ceb81d391e0495b54ebab8e813ec05579f23dab2",
+  "helperSourceCommit": "1ece86fd43d0c4c3de03fba7a0cf30b1c5c35450"
 }

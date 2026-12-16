@@ -162,7 +162,7 @@ Main adds an eighth tab, **Collective Learning**. Follow a proposal through inde
 
 ### Sage's Performance Ledger
 
-**Current Generation** shows work under the new [first-check rules](skills/thoth-sage/GUIDE.md#first-check-accountability). Switch to **Last 30 Days** or **All Time** for historical context. Sage checks assignment IDs against the goal roster and requires a first result or a reason for the gap. Vizier supplies the dispatch list. Work outside Thoth remains unobserved.
+**Tracked Work** shows assignments under the [first-check rules](skills/thoth-sage/GUIDE.md#first-check-accountability). Switch to **Last 30 Days** or **All Time** for historical context. Sage checks assignment IDs against the goal roster and requires a first result or a reason for the gap. Vizier supplies the dispatch list. Work outside Thoth remains unobserved.
 
 **Adaptive Coaching** targets a specialist's recent setbacks and checks subsequent lesson use. **Collective Intelligence** compares matched work across team combinations, skills, models and instruction changes. Main receives aggregate counts from eligible projects. Shared lessons still require review.
 
@@ -170,7 +170,15 @@ Did a change pass its first check? Did a specialist apply a lesson or need the s
 
 The **Project Dashboard** and **Main Dashboard** share an Obsidian and Gold design with dark and light modes. Main shows aggregate counts across eligible projects on this computer at `~/.thoth-sage/order.html`. It includes Main's own work and eligible outcomes from projects using private contribution mode. Project names and task details stay out of the comparison. [See the Performance Ledger](skills/thoth-sage/GUIDE.md#performance-ledger) for capture, eligibility and privacy controls.
 
-Open `.thoth/local/mastery.html` in your project after a writable Sage checkpoint. The private dashboard works offline. Switch between **Overview**, **Specialists**, **Performance**, **Quality**, **Library**, **Academy** and **Costs**. Check who needs a second opinion, which tools helped and whether a lesson held up when the assignment changed. A missing measurement stays visible.
+Open `.thoth/local/mastery.html` after a writable Sage checkpoint. Start with **Overview** for the recommended next step. Check the first and final results together. An assignment that needed a second attempt can still finish correctly. Expand recent activity and the seven-day charts when you need them. The [two private dashboards](skills/thoth-sage/GUIDE.md#two-private-dashboards) work offline.
+
+| Developer Question | Where to Look |
+| --- | --- |
+| Which handoff or independent review needs checking? | **Specialists** shows assignments, handoffs and review evidence. |
+| What took more than one attempt? | **Quality** groups reported causes. Expand Recent Verification to inspect the checks. |
+| Is similar work going better? | **Performance** compares two sets of five checked assignments with the same specialist, task, risk and known model. Main shows pooled weekly results and the contributing project count. |
+| Did a lesson hold up on a later assignment? | **Library** shows reuse. **Academy** separates practice from project results. |
+| Can I trust the cost figures? | **Costs** shows how many assignments reported time and tokens. Parallel assignments may overlap. |
 
 Before substantive work, Sage gives each participating specialist a short brief with a role-specific toolkit and relevant experience. A high-risk assignment calls for independent review. A setback can prompt a practical trial. Earning Master takes a passing trial and three independently reviewed assignments, including an exception and a change in conditions.
 

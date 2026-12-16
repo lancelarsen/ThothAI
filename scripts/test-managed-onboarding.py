@@ -18,8 +18,10 @@ import tempfile
 
 
 def check(command, cwd, env, *, output=None, expect_success=True, expected_exit=None):
+    # Full setup on Windows can exceed 15 minutes while writing and verifying all roles.
+    timeout = 1800 if output and output.name == 'apply.json' else 900
     result = subprocess.run([str(value) for value in command], cwd=cwd, env=env,
-                            capture_output=True, text=True, encoding="utf-8", timeout=900)
+                            capture_output=True, text=True, encoding="utf-8", timeout=timeout)
     if output:
         output.write_text(result.stdout, encoding="utf-8")
         output.with_suffix(".stderr").write_text(result.stderr, encoding="utf-8")
@@ -205,7 +207,12 @@ def exercise(project, env, assets, cache, existing):
     assert observe("builder", "correction", "fix", "--focus", "missing-test")["queued"] == 1
     assert "--roster" in (project / "AGENTS.md").read_text(encoding="utf8")
     assert json.loads(brief)["ledger"]["acceptance"]
-    assert all(word in dashboard.read_text(encoding="utf8") for word in ("Current Generation", "Last 30 Days", "All Time", "Collective Intelligence", "Adaptive Coaching"))
+    page = dashboard.read_text(encoding="utf8")
+    for label in ("Tracked Work", "Last 30 Days", "All Time", "Collective Intelligence",
+                  "Adaptive Coaching", "Final Correct", "Sage Recommendation"):
+        assert label in page, f"Missing dashboard label {label}"
+    assert page.count('class="next-step"') == 3
+    assert 'Activity Over the Last 7 Days' not in page
     assert "Performance Ledger" in (project / "AGENTS.md").read_text(encoding="utf8")
     assert json.loads(check([*sage, "ledger", "status"], project, env))["open"] == ["work"]
     observe("builder", "task", "work", "--first-check", "pass", "--verification", "test", "--indicator", "regressions=0")
