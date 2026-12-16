@@ -1,6 +1,16 @@
 # Installer Verification
 
-## Current 2026.1215.3 Release
+## Current 2026.1215.4 Release
+
+Installer [1381bd04a7](https://github.com/lancelarsen/ThothAI/commit/1381bd04a74a4da93e2001eef1f90b10da80e964) selects [helper 08046291c6](https://github.com/lancelarsen/ThothAI/commit/08046291c653306208e4e123d3e347204e0e0834). The source archive SHA-256 is `6c56c2fa0cbf455e50e2e66d1427bf9b898693527292bc3148f71bf66010aabf`. All 409 files matched the staged source. The isolated GitHub installation matched all 133 files across 31 skills.
+
+On Windows x64, a new project and an existing project kept all fifteen authority mappings, eleven specialist charters and the Scribe decision on repeat setup. The reviewed upgrade from 2026.1215.3 kept project instructions, private notes, a draft and the prior performance record. Doctor verified the upgraded installation. A separate Windows fixture verified an interrupted update, recovery, a repeat with no changes and rollback to 2026.1206.3.
+
+All 106 Sage tests passed on each source tree. The installed helper passed 32 focused checks and completed a synthetic eleven-role goal. All eleven specialists received a relevant [Council follow-up](../skills/thoth-sage/GUIDE.md#follow-up-on-real-work), tested a fix and a control, and stopped at the approval step in Suggest mode. Tests covered older cases with ambiguous lessons, saved matches outside the latest twenty results, withdrawal and the difference between a reported use and one with independent review.
+
+Chrome checks compared the project Library and Main Collective Learning pages with the existing dashboard at five widths, in both themes and all three time ranges. Synthetic examples demonstrate the reporting. Actual improvement on future tasks, automatic host activation and native macOS and Linux installs remain unverified.
+
+## Previous 2026.1215.3 Release
 
 Installer [08900b181c](https://github.com/lancelarsen/ThothAI/commit/08900b181cc6b2f1a1d919e356352943f477eb86) selects [helper c74c8ad13f](https://github.com/lancelarsen/ThothAI/commit/c74c8ad13f70d454db4f79503fac3cdb58edcad8). The source archive SHA-256 is `f6085a98e2ad3ab58090d79c21cf1610eed31bae2da17b7c4d5948bc190a755f`. All 409 files matched the staged source. The isolated GitHub installation matched all 133 files across 31 skills.
 

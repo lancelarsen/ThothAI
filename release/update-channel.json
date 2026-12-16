@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "version": "2026.1215.3",
-  "summary": "Sage finds local cases, verifies fixes and controls, and tracks reviewed proposals and measured outcomes in Collective Learning. Includes consent, retry and classification fixes.",
-  "installerCommit": "08900b181cc6b2f1a1d919e356352943f477eb86",
-  "helperSourceCommit": "c74c8ad13f70d454db4f79503fac3cdb58edcad8"
+  "version": "2026.1215.4",
+  "summary": "Sage suggests a relevant Council check during real work, remembers verified trials and separates reported lesson use from independently reviewed success.",
+  "installerCommit": "1381bd04a74a4da93e2001eef1f90b10da80e964",
+  "helperSourceCommit": "08046291c653306208e4e123d3e347204e0e0834"
 }
