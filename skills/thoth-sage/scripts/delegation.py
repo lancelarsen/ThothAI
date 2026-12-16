@@ -715,7 +715,14 @@ FOCUS_STYLE="""
 .fold[open]>summary{margin-bottom:.55rem}
 .fold>article+article,.fold>div+article,.fold>article+div{margin-top:var(--gap)}
 .outcome{font-size:.96rem;line-height:1.4;color:var(--text);margin:.35rem 0}.outcome b{color:var(--gold)}.fold>summary .glyph{width:1rem;height:1rem;margin-right:.4rem;vertical-align:middle}
-.details-list{display:grid;gap:var(--gap)}
+.profile .skill-summary{grid-template-columns:1fr auto;gap:.5rem;line-height:1.35}
+.profile .skill-summary>span{color:var(--text);font:600 1.18rem var(--display)}
+.profile .skill-summary small{grid-column:auto}
+.profile .skill-summary small:last-child{grid-column:1/-1;text-align:left;color:var(--text)}
+@media(min-width:761px) and (max-width:1310px), (max-width:360px){
+ .profile .skill-summary{grid-template-columns:1fr}
+ .profile .skill-summary small{text-align:left}
+}
 details>summary{padding-block:.32rem}
 @media(max-width:1120px){
  .totals{width:min(39rem,100%)}

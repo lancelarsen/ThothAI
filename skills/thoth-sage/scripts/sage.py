@@ -1500,7 +1500,7 @@ def training_cases(role,n,coach):
     return cases
 
 
-METHOD_RELEASE='2026.1216.4'
+METHOD_RELEASE='2026.1216.5'
 
 
 # Public catalog names identify methods, never evidence of activation. @1 is
@@ -3273,16 +3273,22 @@ def period_panels(data,index):
     active=sorted((r for r in roles if r['tasks']),key=lambda r:(r['correct']-r['checked'],r['first']-r['firstChecked'],-r['tasks']))
     inactive=[r for r in roles if not r['tasks']]
     def profile(r):
-        body=(f'<h2>{portrait(r["key"])}</h2><small>{e(r["responsibility"])}</small>'
-              +line('Assignments',r['tasks'])+line('First Pass',ratio(r['first'],r['firstChecked']))
-              +line('Final Correct',ratio(r['correct'],r['checked'])))
-        extra=scores(r)+details('Toolkit','<ul>'+''.join('<li>'+e(x)+'</li>' for x in r['toolkit'])+'</ul>')
+        first=ratio(r['first'],r['firstChecked'])
+        final=ratio(r['correct'],r['checked'])
+        title=f'<span>{portrait(r["key"])}</span>'
+        if r['tasks']:
+            title+=(f'<small>{fmt(r["tasks"])} '+('assignment' if r['tasks']==1 else 'assignments')+'</small>'
+                    f'<small>First Pass · {e(first)} &nbsp; Final Correct · {e(final)}</small>')
+        extra=f'<p>{e(r["responsibility"])}</p>'+scores(r)
+        extra+=details('Toolkit','<ul>'+''.join('<li>'+e(x)+'</li>' for x in r['toolkit'])+'</ul>')
         if not main:
             extra+=details('Skill Outcomes',''.join(line(s['name'],f'{s["success"]} helped · {s["hindered"]} hindered · {s["neutral"]} neutral · {s["checked"]} of {s["uses"]} rated · '+(fmt(s['tokens'])+' tokens' if s['tokenSamples'] else 'Cost unknown')) for s in r['skills']) or '<p>No skill ratings.</p>')
             extra+=f'<small>{e(r["trend"])}</small>'
-        return '<article>'+body+details('Indicators and Toolkit',extra)+'</article>'
+        return ('<article><details class="fold profile"><summary><span class="skill-summary">'
+                +title+'</span></summary>'+extra+'</details></article>')
     specialists=delegation.panel(data,locals())
     if active:
+        specialists+='<small>Active specialists by incorrect final results, missed first checks, then workload. Expand a role for its indicators and toolkit.</small>'
         specialists+=grid(profile(r) for r in active)
     if inactive:
         specialists+=fold(f'Inactive Specialists ({len(inactive)})',grid(profile(r) for r in inactive))
@@ -4467,7 +4473,7 @@ def load_delegation():
     from types import ModuleType
     path=Path(__file__).with_name('delegation.py')
     source=small(path,256*1024).replace(b'\r\n',b'\n')
-    check(hashlib.sha256(source).hexdigest()=='c169fe6b7f8918162c03597a42d45ba29db52b9975e7d7d2f1bcebeccadc3532','Unverified delegation helper')
+    check(hashlib.sha256(source).hexdigest()=='73a7eadeb37ea2468ccdc2531d058f99f601245e6d86f450c392ed79b9e57af8','Unverified delegation helper')
     module=ModuleType('thoth_delegation')
     for key in 'gold_icon ALIASES PRACTICE RESPONSIBILITY ROLES ROLE_INDICATORS TITLES TOOLKITS check collective_counts collective_methods collective_summary combined_usage council coverage encode measurement merge_public_methods peer_plan peer_summary plain public_methods role_metrics slug small usage_counts'.split():
         setattr(module,key,globals()[key])
