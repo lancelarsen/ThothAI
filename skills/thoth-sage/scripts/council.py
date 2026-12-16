@@ -104,10 +104,14 @@ def council_effect(rows,anchor_id,published_at):
         status='partial'
     else:
         status='comparable'
-    applications=sum(bool(anchor.get('lesson') and r.get('lesson')==anchor['lesson']
-                          and r.get('level') in ('applied','adapted','validated') and r.get('evidence'))
-                     for _,r in sorted(after,key=lambda pair:pair[0])[:5])
-    return dict(status=status,before=a,after=b,applications=applications)
+    uses=[r for _,r in after[:5] if anchor.get('lesson') and r.get('lesson')==anchor['lesson']
+          and r.get('level') in ('applied','adapted','validated') and r.get('evidence')]
+    # This is evidence of briefing and an independent outcome review, not causation.
+    reviewed=sum(1 for r in uses if r.get('used_prior') and r.get('correct')==1
+                 and r.get('verification') in ('test','source','visual','review','receipt')
+                 and r.get('independent')==1 and r.get('reviewer') in ROLES and r['reviewer']!=r['role']
+                 and r.get('review_ref') and r['review_ref']!=r['evidence'] and peer_pass(r))
+    return dict(status=status,before=a,after=b,applications=len(uses),reviewedUses=reviewed)
 
 
 
@@ -115,6 +119,8 @@ def setup(db):
     db.executescript("""
     CREATE TABLE IF NOT EXISTS council_cases(
         project TEXT, event TEXT, lead TEXT, outcome TEXT, PRIMARY KEY(project,event));
+    CREATE TABLE IF NOT EXISTS council_matches(
+        project TEXT,event TEXT,test TEXT,control TEXT,PRIMARY KEY(project,event));
     CREATE TABLE IF NOT EXISTS council_previews(
         project TEXT, event TEXT, key TEXT, PRIMARY KEY(project,event,key));
     CREATE TABLE IF NOT EXISTS council_boundaries(project TEXT PRIMARY KEY, since TEXT);
@@ -131,7 +137,7 @@ def receiving(db):
 
 def withdraw(db,project):
     # Changing permissions never turns an earlier suggestion into a Private grant.
-    for table in ('pending','council_previews','council_effects'):
+    for table in ('pending','council_previews','council_effects','council_matches'):
         db.execute('DELETE FROM '+table+' WHERE project=?',(project,))
     db.execute('INSERT OR REPLACE INTO council_boundaries VALUES(?,?)',(project,now()))
     db.execute("""UPDATE council_cases SET outcome=json_set(COALESCE(outcome,'{}'),'$.state','withdrawn') WHERE project=? AND
@@ -190,7 +196,8 @@ def discover(db,project,mode,rows,goal=None,automatic=False):
         return None
     existing=db.execute('SELECT event,outcome FROM council_cases WHERE project=?',(project,)).fetchall()
     if not goal and automatic and any(not state for _,state in existing):
-        return None
+        if any(case.get('next') for case in candidates(db,project,rows)):
+            return None
     local=candidate_rows(db,project,rows)
     if goal is None:
         closed={r.get('goal') for r in local if r.get('trigger')=='goal'}
@@ -202,54 +209,105 @@ def discover(db,project,mode,rows,goal=None,automatic=False):
 
 
 def proof(row):
-    return (row.get('trigger')=='task' and row.get('correct')==1 and row.get('first_pass')==1
+    return (row.get('scope') in ('project','universal') and row.get('trigger')=='task'
+            and row.get('correct')==1 and row.get('first_pass')==1
             and row.get('verification') in ('test','source','visual','review','receipt')
-            and bool(row.get('evidence')) and not row.get('redo') and row.get('review_result')!='fail'
-            and not set(signals(row)) & {'repeat','correction','failure','missed'})
+            and bool(row.get('evidence')) and row.get('review_result')!='fail' and not setback(row))
 
 
-def check_pair(anchor,test,control,states):
-    # One later check applies the correction. A different task guards its boundary.
-    if not (proof(test) and proof(control) and test.get('lesson')
-            and test.get('level') in ('validated','adapted')
-            and test['task']==anchor['task'] and control['task']!=anchor['task']
-            and not control.get('lesson')==test['lesson']
-            and test['role']==control['role']==anchor['role']
-            and len({r['evidence'] for r in (anchor,test,control)})==3):
-        return False
-    if anchor.get('lesson') and anchor['lesson']!=test['lesson']:
-        return False
-    return states.get((test['role'],test['lesson']),{}).get('stage') in ('validated','established')
+def trial(project,anchor):
+    return anchor.get('lesson') or 'trial-'+digest([project,anchor['id']])[:16]
 
 
-def evidence(rows,anchor,states,target=None,control=None):
-    later=rows[rows.index(anchor)+1:]
-    tests=[r for r in later if r['role']==anchor['role'] and proof(r)]
-    # Recheck the exact pair for adoption. Routine previews are bounded.
-    if target is not None:
-        targets=[r for r in tests if r['id']==target]
-        controls=[r for r in tests if r['id']==control]
-    else:
-        targets=controls=tests[-20:][::-1]
-    return next(((a,b) for a in targets for b in controls if check_pair(anchor,a,b,states)),None)
+def evidence(project,anchor,later,states,target=None,control=None,matched=None):
+    """Check later clean results, newest first. A legacy control can precede its test."""
+    name=trial(project,anchor)
+    def stage(lesson):
+        return states.get((anchor['role'],lesson),{}).get('stage')
+    stale=('retired','under-review')
+    if stage(name) in stale or not anchor.get('evidence') or (anchor.get('task') or 'unknown').lower()=='unknown':
+        return None
+    tests,controls=[],[]
+    disputed=False
+    for r in later:
+        lesson=r.get('lesson')
+        if (r['role']!=anchor['role'] or not proof(r) or r['evidence']==anchor['evidence']
+                or (r.get('task') or 'unknown').lower()=='unknown'):
+            continue
+        # A generated handle belongs to its case, even on an otherwise valid control.
+        if lesson and lesson!=name and re.fullmatch('trial-[a-f0-9]{16}',lesson):
+            continue
+        if r['task']!=anchor['task']:
+            if (control is None or r['id']==control) and stage(lesson) not in stale:
+                controls.append(r)
+        elif (lesson and r.get('level') in ('validated','adapted') and
+              (not anchor.get('lesson') or lesson==name) and (target is None or r['id']==target)):
+            if stage(lesson) in ('validated','established'):
+                tests.append(r)
+            elif stage(lesson) in stale:
+                disputed=True
+    if target is None:
+        # A known case handle outranks a generic validation in the same category.
+        # Keep a saved legacy lesson bound even when unrelated work is newer.
+        preferred=name if any(t['lesson']==name for t in tests) else matched
+        if preferred:
+            if stage(preferred) in stale:
+                return None
+            tests=[t for t in tests if t['lesson']==preferred]
+        elif len({t['lesson'] for t in tests})>1:
+            # A legacy case can lack both an original lesson and a saved match.
+            # Do not guess which of several different corrections it represents.
+            return None,None
+    for test in tests:
+        for other in controls:
+            if other.get('lesson')!=test['lesson'] and other['evidence']!=test['evidence']:
+                return test,other
+    if tests:
+        return tests[0],None
+    return None if disputed else (None,None)
 
 
-def candidates(db,project,rows,details=False):
+def candidates(db,project,rows,details=False,owner=None):
     states=lessons(rows)
     index={r['id']:r for r in rows}
+    current=candidate_rows(db,project,rows)
+    position={r['id']:i for i,r in enumerate(current)}
+    recent=collections.defaultdict(lambda:collections.deque(maxlen=20))
+    for r in current:
+        if (owner is None or r['role']==owner) and proof(r):
+            recent[r['role']].appendleft(r)
     result=[]
+    saved={k:(t,c) for k,t,c in db.execute('SELECT event,test,control FROM council_matches WHERE project=?',(project,))}
     for event,raw,outcome in db.execute('SELECT event,lead,outcome FROM council_cases WHERE project=? ORDER BY rowid DESC',(project,)):
         lead=json.loads(raw)
+        if owner is not None and (outcome or lead['role']!=owner):
+            continue
         anchor=index.get(event)
         info=json.loads(outcome) if outcome else {}
         state=info.get('state','needs-validation')
         if not anchor or (anchor.get('lesson') and states.get((anchor['role'],anchor['lesson']),{}).get('stage') in ('retired','under-review')):
             state='withdrawn'
         elif not outcome:
-            pair=evidence(rows,anchor,states)
-            if pair:
-                info.update(test=pair[0]['id'],control=pair[1]['id'])
-                state='needs-classification'
+            pair=None
+            if event in position and anchor['role']==lead['role']:
+                # Keep a previously matched case visible as the 20-result window moves.
+                # Recheck eligibility every time, including withdrawal and retirement.
+                pinned=saved.get(event,())
+                ids=[*pinned,*(r['id'] for r in recent[anchor['role']])]
+                later=(index[k] for k in dict.fromkeys(ids) if position.get(k,-1)>position[event])
+                linked=index[pinned[0]].get('lesson') if pinned and pinned[0] in position else None
+                pair=evidence(project,anchor,later,states,matched=linked)
+            if pair is None:
+                state='withdrawn'
+            else:
+                test,control=pair
+                info.update(lesson=test['lesson'] if test else trial(project,anchor),
+                            next='classify' if control else 'control' if test else 'test')
+                if test:
+                    info['test']=test['id']
+                if control:
+                    info['control']=control['id']
+                    state='needs-classification'
         elif state not in ('withdrawn','dismissed') and info.get('key'):
             if db.execute('SELECT 1 FROM votes WHERE project=? AND id=?',(project,info['key'])).fetchone():
                 state='submitted'
@@ -258,8 +316,47 @@ def candidates(db,project,rows,details=False):
         if details:
             result.append(dict(lead,**{**info,'state':state}))
         else:
-            result.append(dict(role=TITLES[lead['role']],signal=lead['signal'],state=state))
+            result.append(dict(role=TITLES[lead['role']],signal=lead['signal'],state=state,
+                               **({'next':info['next']} if 'next' in info else {})))
     return result
+
+
+def active_case(db,project,mode,role):
+    return mode!='isolated' and db.execute("""SELECT 1 FROM council_cases c
+        LEFT JOIN automation a ON a.project=c.project
+        WHERE c.project=? AND c.outcome IS NULL AND json_extract(c.lead,'$.role')=?
+        AND COALESCE(a.state,'on')='on' LIMIT 1""",(project,role)).fetchone()
+
+
+def follow_up(db,project,mode,rows,role,task):
+    if not active_case(db,project,mode,role) or (task or 'unknown').lower()=='unknown':
+        return None
+    tasks={r['id']:r.get('task') for r in rows}
+    cases=candidates(db,project,rows,True,role)
+    for step in ('test','control'):
+        for case in cases:
+            if case.get('next')==step and (tasks[case['event']]==task)==(step=='test'):
+                return dict(event=case['event'],step=step,lesson=case['lesson'],signal=case['signal'])
+    return None
+
+
+def progress(db,project,mode,rows,entry):
+    if not rows or rows[-1]['id']!=entry['id'] or not proof(entry) or not active_case(db,project,mode,entry['role']):
+        return None
+    role=entry['role']
+    before={c['event']:c.get('next') for c in candidates(db,project,rows[:-1],True,role)}
+    advance=None
+    for case in candidates(db,project,rows,True,role):
+        if case.get('test') and entry['id'] in (case['test'],case.get('control')):
+            db.execute('INSERT OR REPLACE INTO council_matches VALUES(?,?,?,?)',
+                       (project,case['event'],case['test'],case.get('control')))
+        step=case.get('next')
+        prior=before.get(case['event'])
+        if ((prior,step) in (('test','control'),('test','classify'),('control','classify'))
+                and entry['id'] in (case.get('test'),case.get('control'))):
+            if advance is None:
+                advance=dict(event=case['event'],step=step)
+    return advance
 
 
 def parser(sub):
@@ -301,8 +398,9 @@ def action(db,project,mode,args):
     anchor=next((r for r in current if r['id']==args.event),None)
     check(anchor,'Case is no longer available')
     states=lessons(rows)
-    pair=evidence(current,anchor,states,args.test,args.control)
-    check(pair,'Need a later verified correction and a distinct passing control')
+    later=(r for r in reversed(current[current.index(anchor)+1:]) if r['id'] in (args.test,args.control))
+    pair=evidence(project,anchor,later,states,args.test,args.control)
+    check(pair and all(pair),'Need a later verified correction and a distinct passing control')
     test,control=pair
     item=dict(role=anchor['role'],**{k:getattr(args,k) for k in FIELDS if k!='role'})
     key=validate(item)
@@ -351,6 +449,8 @@ def combined(effects):
     if not ready:
         return {'status':'awaiting' if effects else 'unavailable'}
     result=dict(status='comparable',projects=len(ready),applications=sum(e.get('applications',0) for e in ready))
+    if all('reviewedUses' in e for e in ready):
+        result['reviewedUses']=sum(e['reviewedUses'] for e in ready)
     for side in ('before','after'):
         groups=[e[side] for e in ready]
         values={'samples':sum(g['samples'] for g in groups)}

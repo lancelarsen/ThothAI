@@ -3575,8 +3575,11 @@ def period_panels(data,index):
                    'manual':'Review this case before sharing it.',
                    'submitted':'Follow the proposal in Main.'}
             def case(row):
+                action={'test':'Test the fix on the next matching task. Record the lesson and the result.',
+                        'control':'Check a different task where the fix should stay out. Use separate evidence.'}
+                guidance=action.get(row.get('next'),steps.get(row['state'],'No action needed.'))
                 return ('<div class="line council-case">'+heading(row)+'<div>'+e(label(row['signal']))
-                        +'<small>'+steps.get(row['state'],'No action needed.')+'</small></div></div>')
+                        +'<small>'+guidance+'</small></div></div>')
             rows=bounded(c['cases'],case)
             return section(title,'<small>Project cases across all periods. Case details stay here.</small>'+
                            (rows or '<p>No cases to review yet.</p>'),icon)
@@ -3596,7 +3599,9 @@ def period_panels(data,index):
             measures=[('first_pass','First Pass'),('correct','Final Correct'),('redo','Redos'),('seconds','Seconds'),('tokens','Tokens')]
             return table(('Measure',f"Before ({before.get('samples',0):,})",f"After ({after.get('samples',0):,})"),
                          [[name,value(before,k),value(after,k)] for k,name in measures])+(
-                f'<small>{effect.get("applications",0):,} reported applications. Averages use measured tasks only. Differences alone cannot establish cause.</small>')
+                f'<small>Reported Uses · {effect.get("applications",0):,} · Briefed and Independently Reviewed · '
+                +('Unmeasured' if effect.get('reviewedUses') is None else fmt(effect['reviewedUses']))
+                +'. A reviewed use requires a successful task. Averages use measured tasks only. Differences alone cannot establish cause.</small>')
 
         steps={'inbox':'Check whether the suggestion applies across projects.',
                'review':'Review the evidence and exceptions before approving a change.',
@@ -3734,6 +3739,10 @@ def action(db, project, args):
         if op=='brief' and result.get('enabled'):
             result['review']=peer_plan(args.role,args.risk,args.task)
             rows=observations(db,project)
+            if automation=='on' and mode!='isolated':
+                hint=council.follow_up(db,project,mode,rows,args.role,args.task)
+                if hint:
+                    result['followUp']=hint
             kit=toolkit(db,project,args.role,[r for r in rows if r.get('scope')!='task'],args.task,args.risk,args.stack)
             result['kit']={k:v[:2] for k,v in kit.items() if v}
             advice=adaptive_coach(args.role,rows)
@@ -3743,6 +3752,8 @@ def action(db, project, args):
                 result['kit'].pop('optional',None)
                 result['limited']=True
             for key in ('shared','skills','retrospective','setbacks','personal','project','lessons'):
+                if key=='personal' and len(encode(result).encode())>2450:
+                    result.pop('followUp',None)
                 while len(encode(result).encode())>2450 and result[key]:
                     result[key].pop()
                     result['limited']=True
@@ -3928,11 +3939,17 @@ def action(db, project, args):
             lead=council.discover(db,project,mode,observations(db,project),args.goal)
         if args.trigger in ('task','goal') and args.scope!='personal' and not periods and mode=='private':
             council.retry(db,project,mode,rows if args.trigger=='task' else observations(db,project))
+        progress={}
+        if (args.trigger=='task' and args.scope in ('project','universal') and mode!='isolated'
+                and automation=='on' and library_enabled(db,project)):
+            hint=council.progress(db,project,mode,rows,rows[-1])
+            if hint:
+                progress['followUp']=hint
         cpd=continuous(db,project,entry,at,comparison)
         summary=sweep(db,project,periods,rows,alerts) if periods else None
         instructions=charter_health(db,project,alerts) if args.trigger=='instructions' and not periods else None
         return dict(recorded=args.id,development=cpd,attribution='reported',replayed=False,signals=flags,comparison=comparison,
-                    routing=routing,candidate=lead,sweeps=periods,summary=summary,health=instructions,
+                    routing=routing,candidate=lead,sweeps=periods,summary=summary,health=instructions,**progress,
                     attention=attention(db,project,mode,main,alerts),alerts=alerts)
     if op in ('report','benchmark','history'):
         rows = observations(db,project)
@@ -4495,6 +4512,7 @@ def main():
         if args.command=='checkpoint' and args.compact:
             practical=output.get('practicalDue')
             lead=output.get('candidate')
+            follow_up=output.get('followUp')
             routing=output.get('routing')
             review=output.get('development') or {}
             output=dict(recorded=output['recorded'],replayed=output['replayed'],
@@ -4505,6 +4523,8 @@ def main():
                         pending=sum(len(items) for items in output.get('attention',{}).values()))
             if routing and routing['state']!='local':
                 output['routing']={k:routing[k] for k in ('state','digest') if k in routing}
+            if follow_up:
+                output['followUp']=follow_up
             if lead:
                 output['candidate']={k:lead[k] for k in ('event','role','signal')}
             if practical:
@@ -4535,10 +4555,10 @@ def load_council():
     from types import ModuleType
     path=Path(__file__).with_name('council.py')
     source=small(path,256*1024).replace(b'\r\n',b'\n')
-    check(hashlib.sha256(source).hexdigest()=='93eee29984fbac28a9ee7c39677ce251ea778705f39a8b0744d74698d900aae8','Unverified Council helper')
+    check(hashlib.sha256(source).hexdigest()=='4ca28f72701f5c6d24fb7051ce4162944bf98c9d7fa824a892f12de40d601f74','Unverified Council helper')
     module=ModuleType('thoth_council')
     for key in ('ROLES','TITLES','FIELDS','lessons','signals','weakness','setback','summarize','submit',
-                'validate','encode','digest','observations','route','check','bounded','now'):
+                'validate','encode','digest','observations','route','check','bounded','now','peer_pass'):
         setattr(module,key,globals()[key])
     exec(compile(source,str(path),'exec'),vars(module))
     return module

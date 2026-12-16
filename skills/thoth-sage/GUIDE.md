@@ -75,9 +75,18 @@ Sage looks for a lesson that could help another project. At goal close it opens 
 
 Open **Library** in the project dashboard for status. Run `council list` for local IDs. Use `council discover` for an explicit search or `council dismiss --event CASE` to close an unsuitable unsubmitted case. Keep a project-specific rule with its owner.
 
+### Follow Up on Real Work
+
+With Sage and the Library enabled, a brief can offer one `followUp` for the assigned specialist. Check the original `event`, its `signal` and evidence against current project guidance. If the case had no lesson ID, `lesson` suggests a local trial ID. Skip an irrelevant suggestion. No extra model call or synthetic assignment is needed.
+
+1. For `step: test`, check the fix on real work in the original task category. Only after verification, add `--lesson HANDLE --level validated --verification test --evidence REF` to the ordinary task checkpoint. Replace `HANDLE` with the lesson ID and `REF` with fresh evidence. Match the verification method to the check. Use `--level adapted` if you tested a revision. Preserve the first result and all rework.
+2. For `step: control`, check a different relevant category without that lesson. Record the outcome with a separate evidence reference. Never relabel work to complete a pair.
+
+When the case advances, the compact task result gives its `event` and next `step` in `followUp`. Expect `control` or `classify`. Check `next` in `council list` or the next action in **Library**. Sage stops prompting once it has a pair, the case is withdrawn or the project opts out. A suggestion changes no version or permission. Classification, confirmation and contribution still require the checks below.
+
 ### Check the Evidence
 
-Sage looks among the latest 20 eligible later results for a pair from the original specialist. **Needs Validation** means a check is missing. **Needs Classification** means a pair is available. Inspect the evidence before using it.
+Sage checks the original specialist's latest 20 eligible later results. A task checkpoint can retain a matching test and control locally as that window moves. Sage rechecks those references before showing or accepting them. If an older case could match several lessons and has no saved match, inspect the evidence and select an exact pair or test the suggested trial on future work. **Needs Validation** means a check is missing. **Needs Classification** means a pair is available. Inspect the evidence before using it.
 
 - **Test** repeats the original task category with a validated or adapted lesson. Match the original lesson if present. Its current stage must be validated or established.
 - **Control** uses a different task category without applying that same lesson. Pick a nearby case where the proposed rule should stay out.
@@ -127,7 +136,7 @@ Vizier assigns the approved change to the domain owner. Prefer a regression test
 
 ### Measure Published Changes
 
-Record `published` only after verifying the ready release. Each supporting checkout compares its last five tasks before publication and first five after it for the same specialist, task category and known model. Main combines eligible summaries only from projects with both windows. Check first pass, final correctness, redos, seconds and tokens with their measured sample counts. Missing values stay unknown. A reported application requires evidence for that specific lesson at the applied, validated or adapted level. A task can pass without using the lesson. Publication alone cannot establish installation, use or cause.
+Record `published` only after verifying the ready release. Each supporting checkout compares its last five tasks before publication and first five after it for the same specialist, task category and known model. Main combines eligible summaries only from projects with both windows. Check first pass, final correctness, redos, seconds and tokens with their measured sample counts. Missing values stay unknown. A reported application requires evidence for that specific lesson at the applied, validated or adapted level. **Collective Learning** also counts the subset of successful tasks where the brief offered the same lesson, the specialist reported using it and a different reviewer independently passed the work with a separate review reference. Do not add the counts together. Neither measure proves the lesson caused the result.
 
 ## Professional Development
 

@@ -144,11 +144,11 @@ The Academy gives each specialist synthetic work with and without a short method
 
 ### Council of Thoth
 
-A specialist catches a mistake in a migration. Can another project avoid it? At goal close, Sage can flag one local case and look for two later checks. One tests the fix. The other checks a nearby situation where the rule should stay out.
+A specialist catches a mistake in a migration. Can another project avoid it? At goal close, Sage can flag one local case. With the Library enabled, Sage can remind the same specialist to test the fix on a similar task and later check a different task where the rule should stay out. Both checks use regular project work.
 
 Open **Library** on the project dashboard to review a case. The [Council of Thoth](skills/thoth-sage/GUIDE.md#council-of-thoth) turns a verified lesson into six choices covering the role, context, problem, change, destination and exception. Suggest keeps it local until you approve that proposal. Private can submit it automatically on this computer. Manual requires an approved export. Isolated keeps the Council off.
 
-Main adds an eighth tab, **Collective Learning**. Follow a proposal through independent review, testing and publication. After release, compare similar tasks before and after the change. Sage reports how often a specialist applied that lesson and how many tasks passed as separate measures.
+Main adds an eighth tab, **Collective Learning**. Follow a proposal through independent review, testing and publication. After release, compare similar tasks before and after the change. Sage shows how often specialists reported applying the lesson. Within that count, see how often the brief offered that lesson and an independent reviewer passed the work. The comparison alone cannot establish cause.
 
 ### Sage's Performance Ledger
 

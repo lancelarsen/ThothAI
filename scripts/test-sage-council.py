@@ -74,6 +74,83 @@ class Council(unittest.TestCase):
         self.assertEqual(single['after']['tokens'],dict(n=0,sum=None,mean=None))
         self.assertEqual(single['before']['samples'],1)
 
+    def test_briefed_and_reviewed_use_is_a_strict_subset(self):
+        rows=[row(i) for i in range(-5,6) if i]
+        rows[4].update(lesson='fix',level='validated')
+        rows[5].update(lesson='fix',level='applied')
+        rows[6].update(lesson='fix',level='adapted',used_prior=True,independent=1,
+                       reviewer='qa',review_ref='checked',review_result='pass',verification='test')
+        def result():
+            return self.effect(rows,'event--1',start.isoformat())
+        observed=result()
+        self.assertEqual((observed['applications'],observed['reviewedUses']),(2,1))
+        self.assertEqual(observed['after']['correct']['sum'],5)
+        for bad in (dict(used_prior=False),dict(independent=0),dict(correct=0),dict(reviewer='developer'),
+                    dict(review_result='fail'),dict(review_ref='hidden-2'),dict(verification='reported'),
+                    dict(reviewer=None),dict(review_ref=None),dict(lesson='unrelated')):
+            with self.subTest(bad=bad):
+                trial=rows.copy()
+                trial[6]=dict(trial[6],**bad)
+                self.assertEqual(self.effect(trial,'event--1',start.isoformat())['reviewedUses'],0)
+        legacy=dict(observed)
+        del legacy['reviewedUses']
+        self.assertIsNone(api['council'].combined([observed,legacy]).get('reviewedUses'))
+        combined=api['council'].combined([observed,observed])
+        self.assertEqual((combined['applications'],combined['reviewedUses']),(4,2))
+
+    def test_matched_pair_outlives_preview_and_rechecks_consent(self):
+        import sqlite3
+        db=sqlite3.connect(':memory:')
+        self.addCleanup(db.close)
+        m=api['council']
+        m.setup(db)
+        db.executescript("""
+            CREATE TABLE automation(project TEXT,state TEXT);
+            CREATE TABLE pending(project TEXT,key TEXT,event TEXT,data TEXT);
+        """)
+        anchor=row(0,missed=1,first_pass=0,correct=0,goal=None,verification='test')
+        rows=[anchor]
+        m.discover(db,'p','suggest',rows)
+        hint=m.follow_up(db,'p','suggest',rows,'developer','portal')
+        self.assertEqual(hint['step'],'test')
+        self.assertIsNone(m.follow_up(db,'p','suggest',rows,'developer','other'))
+        fix=hint['lesson']
+        rows.append(row(1,lesson=fix,level='validated',verification='test'))
+        self.assertEqual(m.progress(db,'p','suggest',rows,rows[-1])['step'],'control')
+        rows.append(row(2,lesson='unrelated',level='validated',verification='test'))
+        self.assertIsNone(m.progress(db,'p','suggest',rows,rows[-1]))
+        self.assertEqual(m.follow_up(db,'p','suggest',rows,'developer','other')['lesson'],fix)
+        rows.extend(row(n,verification='test') for n in range(3,25))
+        self.assertEqual(m.follow_up(db,'p','suggest',rows,'developer','other')['step'],'control')
+        rows.append(row(25,task='other',verification='source'))
+        self.assertEqual(m.progress(db,'p','suggest',rows,rows[-1])['step'],'classify')
+        rows.extend(row(n,verification='test') for n in range(26,49))
+        self.assertIsNone(m.follow_up(db,'p','suggest',rows,'developer','portal'))
+        case,=m.candidates(db,'p',rows,True)
+        self.assertEqual((case['test'],case['control']),('event-1','event-25'))
+        summary=m.local_panel(db,'p','suggest',rows)
+        self.assertNotIn('event-',str(summary))
+        self.assertNotIn(fix,str(summary))
+        rows.append(row(49,trigger='correction',lesson=fix))
+        self.assertEqual(m.candidates(db,'p',rows)[0]['state'],'withdrawn')
+        self.assertIsNone(m.follow_up(db,'p','suggest',rows,'developer','portal'))
+        rows.append(row(50,redo=1,first_pass=0,goal=None))
+        self.assertEqual(m.discover(db,'p','suggest',rows,automatic=True)['event'],'event-50')
+        m.withdraw(db,'p')
+        self.assertFalse(db.execute('SELECT * FROM council_matches').fetchall())
+
+    def test_unbound_legacy_case_does_not_guess_between_lessons(self):
+        m=api['council']
+        anchor=row(0,missed=1,first_pass=0,correct=0)
+        old=row(1,lesson='old',level='validated',verification='test')
+        other=row(2,lesson='different',level='validated',verification='test')
+        control=row(3,task='elsewhere',verification='test')
+        cases=[control,other,old]
+        states=api['lessons']([anchor,old,other,control])
+        self.assertEqual(m.evidence('p',anchor,cases,states),(None,None))
+        self.assertEqual(m.evidence('p',anchor,cases,states,matched='old'),(old,control))
+        self.assertEqual(m.evidence('p',anchor,cases,states,'event-2','event-3'),(other,control))
+
     def test_invalid_anchor(self):
         for change in (dict(scope='personal'),dict(scope='task'),dict(model='unknown'),dict(model='auto'),
                        dict(task='unknown'),dict(recorded='bad'),dict(id='unknown')):

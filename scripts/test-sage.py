@@ -1130,6 +1130,96 @@ class Sage(unittest.TestCase):
         self.assertEqual(self.call('history','other'),[])
         self.assertEqual(list((self.root/'game').iterdir()),[])
 
+    def followup_case(self,lesson=None):
+        self.call('register-main','main')
+        outcome=(' --lesson '+lesson+' --level validated --correct 1 --first-pass 1'
+                 if lesson else ' --correct 0 --first-pass 0 --missed 1')
+        self.call(CHECKPOINT+' --trigger task --id private-anchor'+outcome)
+        self.call('council discover')
+        self.assertEqual(self.call('council list')['cases'][0]['event'],'private-anchor')
+        brief='brief --role designer --task map'
+        self.assertIn('followUp',self.call(brief))
+        return brief
+
+    def followup_proof(self,key,lesson=None,task='map',receipt=None):
+        cmd=CHECKPOINT.replace('local-evidence',receipt or key+'-proof').replace('--task map','--task '+task)
+        cmd+=' --trigger task --compact --correct 1 --first-pass 1 --id '+key
+        return cmd+(' --lesson '+lesson+' --level validated' if lesson else '')
+
+    def test_followup_progress(self):
+        brief=self.followup_case()
+        first=self.call(brief)['followUp']
+        self.assertEqual((first['event'],first['signal'],first['step']),('private-anchor','missed','test'))
+        self.assertTrue(first['lesson'])
+        start=brief+' --assignment proof --risk low'
+        assigned=self.call(start)
+        self.assertEqual(assigned['followUp'],first)
+        self.assertLessEqual(len(json.dumps(assigned,separators=(',',':')).encode()),2450)
+        self.assertEqual(self.call(start)['followUp'],first)
+        cmd=self.followup_proof('proof',first['lesson'])
+        result=self.call(cmd)
+        self.assertEqual(result['followUp']['step'],'control')
+        self.assertEqual(result['followUp']['event'],'private-anchor')
+        self.assertTrue(self.call(cmd)['replayed'])
+        control=brief.replace('--task map','--task export')
+        self.assertEqual(self.call(control)['followUp']['step'],'control')
+        done=self.call(self.followup_proof('boundary',task='export'))
+        self.assertEqual(done['followUp']['step'],'classify')
+        self.assertEqual(done['followUp']['event'],'private-anchor')
+        self.assertEqual(self.call('council list')['cases'][0]['next'],'classify')
+        self.assertEqual(len(self.call('history')),3)
+        for request in (brief,control):
+            self.assertNotIn('followUp',self.call(request))
+        self.assertEqual(self.call('review','main'),[])
+
+    def test_followup_relevance(self):
+        brief=self.followup_case('private-fix')
+        for request in (brief.replace('designer','builder'),brief.replace('--task map','--task export')):
+            self.assertNotIn('followUp',self.call(request))
+        for project in ('other','main'):
+            self.assertNotIn('private-',json.dumps(self.call(brief,project)))
+        self.assertEqual(self.call(brief)['followUp']['lesson'],'private-fix')
+        self.call(self.followup_proof('unrelated','different-fix'))
+        self.assertEqual(self.call(brief)['followUp']['step'],'test')
+
+    def test_followup_no_inferred_credit(self):
+        brief=self.followup_case()
+        hint=self.call(brief+' --assignment unused --risk low')['followUp']
+        self.call(self.followup_proof('unused'))
+        row=self.call('history')[-1]
+        self.assertFalse(row.get('lesson'))
+        self.assertFalse(row.get('level'))
+        self.assertEqual(self.call(brief)['followUp'],hint)
+
+    def test_followup_proof_boundaries(self):
+        brief=self.followup_case('private-fix')
+        self.call(self.followup_proof('copy','private-fix',receipt='local-evidence'))
+        self.assertEqual(self.call(brief)['followUp']['step'],'test')
+        self.call(self.followup_proof('apply','private-fix'))
+        other=brief.replace('--task map','--task export')
+        self.call(self.followup_proof('duplicate',task='export',receipt='apply-proof'))
+        self.assertEqual(self.call(other)['followUp']['step'],'control')
+        self.call(CHECKPOINT+' --trigger correction --lesson private-fix --id disputed')
+        self.assertNotIn('followUp',self.call(other))
+        self.assertNotEqual(self.call('council list')['cases'][0].get('next'),'classify')
+
+    def test_followup_dismissal(self):
+        brief=self.followup_case()
+        self.call('council dismiss --event private-anchor')
+        self.assertNotIn('followUp',self.call(brief))
+        self.assertNotIn('followUp',self.call(self.followup_proof('later','fresh')))
+
+    def test_followup_permission_boundaries(self):
+        brief=self.followup_case()
+        self.call('automation off')
+        self.assertNotIn('followUp',self.call(brief))
+        self.call('automation on')
+        self.assertNotIn('followUp',self.call(brief))
+        self.call('configure isolated')
+        self.assertNotIn('followUp',self.call(brief))
+        self.assertNotIn('followUp',self.call(self.followup_proof('local','fresh')))
+        self.assertEqual(self.call('review','main'),[])
+
     def council_fixture(self):
         self.call('register-main','main')
         task=CHECKPOINT+' --trigger task --goal release'
