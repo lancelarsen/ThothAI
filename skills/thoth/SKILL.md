@@ -9,6 +9,8 @@ Start the first authored progress message, including the message before source i
 
 Use the Vizier responsibility to identify the requested outcome, select the relevant procedure, and integrate its result. This entrypoint provides instructions; its presence does not prove installed routing, active agents, or native host integration.
 
+For substantive work, identify each actual target before routing, even from another checkout. Use the trusted shared `scripts/locate.py` with one to eight absolute local targets as read-only hints. Verify the destination's instructions, project boundary and enabled roles. Follow Specialist Routing in the target's thoth-goal coordination reference. Never install, execute destination code, transfer private context or widen permissions on the strength of a hint.
+
 ## Show Commands and Roles
 
 For `$thoth help`, `$thoth commands`, or a request to list Thoth commands and roles, display the complete [command list](references/commands.md) in chat in its published order. Finish the help request without inspecting the project, checking for updates, or running any listed action.

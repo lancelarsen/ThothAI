@@ -706,6 +706,8 @@ def continuous(db,project,entry,at,comparison):
         boundary=next((i+1 for i in range(len(segment)-1,-1,-1) if segment[i]['trigger'] in stops),0)
         window=segment[boundary:]
         result['retrospective']=recap(window)
+        if 'coordination' in entry:
+            result['retrospective']['coordination']={k:v for k,v in entry['coordination'].items() if k!='roles'}
         result['retrospective']['practices']={owner:PRACTICE[owner] for owner in result['retrospective']['followUp']}
         result['retrospective']['reviewInstructions']=sorted({r['role'] for r in window
             if r.get('diagnosis') in ('outdated','missing','conflict','misunderstood')})
@@ -1089,7 +1091,7 @@ def mastery_data(db,project,selected,rows,mode):
     tasks=[r for r in rows if r['role'] in selected and r.get('trigger')=='task' and r['scope']!='personal']
     opened=collections.Counter(json.loads(raw)['role'] for raw, in db.execute(
         'SELECT spec FROM assignments WHERE project=? AND closed IS NULL',(project,)))
-    return dict(roles=roles,project=Path.cwd().resolve().name,opened=opened,
+    return dict(roles=roles,delegation=delegation.metrics_for(rows),project=Path.cwd().resolve().name,opened=opened,
                 skillHealth=skill_health(db,project,selected,tasks),insights=[x for role in selected for x in skill_signals(role,tasks)]+collective(tasks),
                 activity=tasks[-50:][::-1],days=ledger_snapshot(tasks)['days'],day=datetime.date.today().isoformat(),library=library_counts(db,project,mode),
                 budget=limits,practical=practical_counts(db,project,list(selected)))
@@ -1497,7 +1499,7 @@ def training_cases(role,n,coach):
     return cases
 
 
-METHOD_RELEASE='2026.1216.2'
+METHOD_RELEASE='2026.1216.3'
 
 
 # Public catalog names identify methods, never evidence of activation. @1 is
@@ -2809,6 +2811,8 @@ def start_assignment(db,project,args,brief):
     details=dict(role=args.role,task=args.task,risk=args.risk,goal=args.goal,direct=args.direct)
     if args.stack:
         details['stack']=args.stack
+    if hasattr(args,'_route'):
+        details['route']=args._route
     previous=db.execute('SELECT spec,closed FROM assignments WHERE project=? AND id=?',(project,args.assignment)).fetchone()
     if previous:
         original=json.loads(previous[0])
@@ -3017,134 +3021,6 @@ def coverage(tasks):
 def ledger_gaps(entry):
     return [k for k in ('first_pass','correct','redo','verification','model','tokens','elapsed','indicators')
             if entry.get(k) in (None,'unknown') and (k!='indicators' or role_fields(entry['role']))]
-
-
-def ledger_snapshot(tasks):
-    # Materialize additive counts in each participant, without identifiers,
-    # skills, task labels, lessons, receipts, model names or private history.
-    days={}
-    roles={}
-    for row in tasks:
-        day=datetime.datetime.fromisoformat(row['recorded']).astimezone().date().isoformat()
-        bucket=days.setdefault(day,[0,0,0])
-        bucket[0]+=1
-        bucket[1]+=row.get('first_pass') is not None
-        bucket[2]+=row.get('first_pass')==1
-    for role in ROLES:
-        local=[r for r in tasks if r['role']==role]
-        if not local:
-            continue
-        m=measurement(local)
-        totals={k:m[k] for k in ('correct','checked','reviews','openReviews','tokens','tokenSamples','avoided')}
-        totals.update(coverage(local))
-        totals.update(usage_counts(local))
-        totals['correct']=m['correct']
-        totals['tokenTotal']=m['tokens']
-        for item in role_metrics(role,local):
-            key=item['key']
-            totals['count.'+key]=item['samples']
-            totals['sum.'+key]=sum((r if key in ('first_pass','redo') else r.get('indicators',{})).get(key) or 0 for r in local)
-        roles[role]=totals
-    return dict(roles=roles,days={d:days[d] for d in sorted(days)[-7:]})
-
-
-def withdraw_methods(db,project):
-    db.execute('DELETE FROM method_consent WHERE project=?',(project,))
-    db.execute("""UPDATE rollups SET data=json_remove(data,'$.methodVotes','$.current.methodVotes','$.monthMethodVotes')
-                  WHERE project=?""",(project,))
-
-
-def publish_counts(db,project,main,mode,enabled,rows):
-    council.publish_effects(db,project,main,mode,enabled,rows)
-    if not enabled or mode=='isolated' or (not main and mode!='private'):
-        db.execute('DELETE FROM rollups WHERE project=?',(project,))
-        return
-    tasks=[r for r in rows if r.get('trigger')=='task' and r.get('scope')!='personal'
-           and r.get('scope')!='task' and (main or r.get('active_eligible'))]
-    data=ledger_snapshot(tasks)
-    data['insights']=collective_counts(tasks)
-    current=[t for t in tasks if t.get('generation')==1]
-    data['current']=dict(ledger_snapshot(current),insights=collective_counts(current))
-    # Daily totals age out even when another checkout refreshes Main weeks later.
-    daily=collections.defaultdict(list)
-    recent=last_month(tasks)
-    for row in recent:
-        daily[local_date(row)].append(row)
-    data['daily']={d:ledger_snapshot(batch) for d,batch in daily.items()}
-    # A later receipt can resolve an earlier day's review in this same window.
-    unresolved={item['id'] for item in peer_summary(recent)}
-    for day,batch in daily.items():
-        pending=collections.Counter(t['role'] for t in batch if t['id'] in unresolved)
-        for key,metrics in data['daily'][day]['roles'].items():
-            metrics['openReviews']=pending[key]
-    data['asof']=datetime.date.today().isoformat()
-    data['monthInsights']=collective_counts(recent)
-    since=db.execute('SELECT since FROM method_consent WHERE project=?',(project,)).fetchone()
-    if since:
-        for group,key,scope in ((tasks,'methodVotes',data),(current,'methodVotes',data['current']),
-                                (recent,'monthMethodVotes',data)):
-            scope[key]=public_methods([t for t in group if t['recorded']>since[0]])
-    db.execute('INSERT OR REPLACE INTO rollups VALUES(?,?)',(project,encode(data)))
-
-
-def local_date(row):
-    return datetime.datetime.fromisoformat(row['recorded']).astimezone().date().isoformat()
-
-
-def last_month(rows):
-    today=datetime.date.today()
-    lower=(today-datetime.timedelta(days=29)).isoformat()
-    return [r for r in rows if lower<=local_date(r)<=today.isoformat()]
-
-
-def portfolio_data(db,period='all'):
-    method_votes=collections.Counter()
-    counts_total=collections.Counter()
-    groups={}
-    days={}
-    count=0
-    # No joins to other projects' events, lesson history or filesystem.
-    for (body,) in db.execute("""SELECT r.data FROM rollups r JOIN authority a ON a.id=1
-        LEFT JOIN automation x ON x.project=r.project LEFT JOIN settings s ON s.project=r.project
-        LEFT JOIN automation mx ON mx.project=a.project LEFT JOIN settings ms ON ms.project=a.project
-        WHERE COALESCE(mx.state,'on')='on' AND COALESCE(ms.mode,'suggest')!='isolated'
-        AND COALESCE(x.state,'on')='on' AND (r.project=a.project OR s.mode='private')"""):
-        data=json.loads(body)
-        if period=='month':
-            today=datetime.date.today()
-            start=(today-datetime.timedelta(days=29)).isoformat()
-            batches=[v for d,v in data.get('daily',{}).items() if start<=d<=today.isoformat()]
-            if data.get('asof')==today.isoformat():
-                counts_total.update(data.get('monthInsights',{}))
-                merge_public_methods(method_votes,data.get('monthMethodVotes'))
-        else:
-            if period=='current':
-                data=data.get('current',{})
-            counts_total.update(data.get('insights',{}))
-            merge_public_methods(method_votes,data.get('methodVotes'))
-            batches=[data]
-        count+=any(batch.get('roles') for batch in batches)
-        for batch in batches:
-            for role,bucket in batch.get('roles',{}).items():
-                groups.setdefault(role,collections.Counter()).update(bucket)
-            for day,counts in batch.get('days',{}).items():
-                summary=days.setdefault(day,[0,0,0])
-                for i,n in enumerate(counts):
-                    summary[i]+=n
-    roles=[]
-    for role in ROLES:
-        m=groups.get(role,collections.Counter())
-        scores=[]
-        for key,label,kind in ROLE_INDICATORS[role]:
-            n=m['count.'+key]
-            total=m['sum.'+key]
-            value=(str(total)+' / '+str(n) if kind=='flag' or key=='first_pass' else str(total)) if n else 'Unmeasured'
-            scores.append(dict(label=label,value=value,samples=n))
-        roles.append(dict(key=role,name=TITLES[role],responsibility=RESPONSIBILITY[role],practice=PRACTICE[role],
-            toolkit=TOOLKITS[role],tasks=m['tasks'],correct=m['correct'],checked=m['checked'],first=m['passes'],
-            firstChecked=m['first_pass'],tokens=m['tokenTotal'],tokenSamples=m['tokenSamples'],reviews=m['reviews'],
-            openReviews=m['openReviews'],avoided=m['avoided'],scores=scores,coverage=m,issues=m['retries'],skillPerformance=combined_usage(m)))
-    return dict(roles=roles,project='Main Thoth',insights=collective_methods(method_votes)+collective_summary(counts_total),portfolio=True,projects=count,days=days,day=datetime.date.today().isoformat())
 
 
 """Local dashboard presentation. The renderer owns all measurements and panel markup."""
@@ -3410,7 +3286,7 @@ def period_panels(data,index):
             body+=details('Skill Outcomes',''.join(line(s['name'],f'{s["success"]} helped · {s["hindered"]} hindered · {s["neutral"]} neutral · {s["checked"]} of {s["uses"]} rated · '+(fmt(s['tokens'])+' tokens' if s['tokenSamples'] else 'Cost unknown')) for s in r['skills']) or '<p>No skill ratings.</p>')
             body+=f'<small>{e(r["trend"])}</small>'
         return '<article>'+body+'</article>'
-    specialists=grid(profile(r) for r in roles)
+    specialists=delegation.panel(data,locals())+grid(profile(r) for r in roles)
     def skill_strip(used,none,unknown):
         bars=''.join(f'<i class="{kind}" style="flex:{int(n)}"></i>'
                      for kind,n in [('with',used),('without',none),('unknown',unknown)] if n)
@@ -3735,6 +3611,7 @@ def action(db, project, args):
             if args.assignment:
                 check(automation=='on','Automatic Sage is disabled for this project')
                 result['ledger']=dict(id=args.assignment,acceptance=FIRST_RULE[args.role],fields=role_fields(args.role))
+            delegation.prepare(db,project,args,result)
         if op=='brief' and result.get('enabled'):
             result['review']=peer_plan(args.role,args.risk,args.task)
             rows=observations(db,project)
@@ -3756,6 +3633,9 @@ def action(db, project, args):
                 while len(encode(result).encode())>2450 and result[key]:
                     result[key].pop()
                     result['limited']=True
+            if 'route' in result and len(encode(result).encode())>2450:
+                result.pop('coaching',None)
+                result['route'].pop('last',None)
             check(len(encode(result).encode())<=2450,'Brief size limit exceeded')
         if op=='brief' and args.assignment:
             start_assignment(db,project,args,result)
@@ -3834,6 +3714,7 @@ def action(db, project, args):
             if args.trigger=='task' and args.scope!='personal':
                 merge_uses(db,project,entry)
             finish_assignment(db,project,entry)
+            delegation.task_fields(db,project,entry)
             validate_mastery(entry)
             if entry.get('skill'):
                 sources=dict(db.execute('SELECT name,source FROM skill_invocations WHERE project=? AND assignment=?',(project,args.id)))
@@ -3872,7 +3753,7 @@ def action(db, project, args):
             prior=one('SELECT data FROM events WHERE project=? AND id=?',project,args.id)
             if prior:
                 original=json.loads(prior)
-                for field in ('changes','active_eligible'):
+                for field in ('changes','active_eligible','coordination','coordination_shared'):
                     original.pop(field,None)
                 check(original==entry,'Checkpoint ID already binds different evidence')
                 return {'recorded':args.id,'replayed':True,'alerts':[],'sweeps':[],'signals':[]}
@@ -3899,6 +3780,7 @@ def action(db, project, args):
             supplied=[k for k in FIELDS if k!='role' and entry[k] is not None]
             check(not supplied or len(supplied)==len(FIELDS)-1,'Supply the full bounded classification or omit it')
             entry['active_eligible']=mode=='private' and args.scope!='personal'
+            delegation.assess(db,project,entry,main,mode)
             periods=[p for p in PERIODS if due(db,project,p,at)]
             rows=observations(db,project) if args.trigger=='task' or periods else []
             if args.trigger=='task' and args.scope!='personal':
@@ -4466,6 +4348,7 @@ def main():
     p.add_argument('--evidence',required=True,type=bounded)
     p.add_argument('--vizier','--chief',dest='chief',type=bounded)
     p.add_argument('--inquisitor','--qa',dest='qa',type=bounded)
+    delegation.options(sub.choices['brief'],sub.choices['checkpoint'])
     args=parser.parse_args()
     if getattr(args,'role',None):
         args.role=ALIASES[args.role]
@@ -4533,6 +4416,8 @@ def main():
         if args.command=='checkpoint' and args.scope!='personal':
             if args.trigger=='task':
                 entry=json.loads(db.execute('SELECT data FROM events WHERE project=? AND id=?',(project,args.id)).fetchone()[0])
+                if 'coordination' in entry:
+                    output['coordination']=entry['coordination']['advice']
                 gaps=ledger_gaps(entry)
                 if not entry.get('skill') and not entry.get('no_skills'):
                     gaps.append('skills')
@@ -4564,6 +4449,23 @@ def load_council():
 
 
 council=load_council()
+
+
+def load_delegation():
+    from types import ModuleType
+    path=Path(__file__).with_name('delegation.py')
+    source=small(path,256*1024).replace(b'\r\n',b'\n')
+    check(hashlib.sha256(source).hexdigest()=='7e88d81a03048b77e04d9f3071c7dd35f163b93806261da0f9d3c47c0100b242','Unverified delegation helper')
+    module=ModuleType('thoth_delegation')
+    for key in 'ALIASES PRACTICE RESPONSIBILITY ROLES ROLE_INDICATORS TITLES TOOLKITS check collective_counts collective_methods collective_summary combined_usage council coverage encode measurement merge_public_methods peer_plan peer_summary plain public_methods role_metrics slug small usage_counts'.split():
+        setattr(module,key,globals()[key])
+    exec(compile(source,str(path),'exec'),vars(module))
+    return module
+
+
+delegation=load_delegation()
+for _key in 'ledger_snapshot withdraw_methods publish_counts local_date last_month portfolio_data'.split():
+    globals()[_key]=getattr(delegation,_key)
 
 
 if __name__=='__main__':

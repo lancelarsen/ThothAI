@@ -9,6 +9,8 @@ For a direct top-level invocation, follow [Lightweight Update Notice](../thoth/S
 
 Start the first authored progress message, including the message before source inspection or tool calls, with the actual active role in brackets and write in first person. Use [𓂀 Vizier] for primary intake or the assigned role for an already delegated specialist.
 
+Follow [Specialist Routing](references/coordination.md#specialist-routing) before substantive work. Resolve the actual destination and dispatch relevant selected specialists when permitted. Require both visible updates and reconcile the planned owners at close.
+
 Use Vizier to preserve the requested outcome and integrate work; use Builder for implementation and relevant specialists for their actual responsibilities. Carry authorized work through verification and its required handoff/check-in. A successful slice does not complete a larger objective.
 
 Use [Specialist Methods](references/specialist-methods.md) for the assigned role and task. Load only the relevant procedure. Confirm prerequisites and return actual skill use with the first result.

@@ -90,6 +90,7 @@ function bundle(input:unknown):CanonicalBundle {
   const sageSource=value.files.find(f=>f.path==="skills/thoth-sage/scripts/sage.py");
   const entrypoints=ROLE_ENTRYPOINT_ASSET_PATHS.filter(path=>
     (path!=="skills/thoth-sage/scripts/council.py"||Buffer.from(sageSource?.content.contentBase64??"","base64").includes("council.py"))&&
+    (path!=="skills/thoth-sage/scripts/delegation.py"||Buffer.from(sageSource?.content.contentBase64??"","base64").includes("delegation.py"))&&
     (path!=="skills/thoth-sage/scripts/scenarios.json"||Buffer.from(sageSource?.content.contentBase64??"","base64").includes("scenarios.json"))&&
     (path!=="skills/thoth-sage/scripts/methods.json"||Buffer.from(sageSource?.content.contentBase64??"","base64").includes("methods.json"))&&
     (path!=="skills/thoth-sage/scripts/art.json"||Buffer.from(sageSource?.content.contentBase64??"","base64").includes("art.json"))&&
@@ -253,7 +254,11 @@ export function renderCodexAssets(input:unknown,canonical:unknown,helperPin?:unk
     ...(aliases?["Use Vizier, Builder, Inquisitor, Watchman and Archivist as display names. Their stored role IDs are coordinator, developer, qa, security and documentation respectively. Use those IDs for charter paths. Preserve historical attribution and selected roles."]:[]),
     ...(usePrefixes?[`Use these exact prefixes for updates from selected roles: ${selectedCanonical.map(prefix).join(", ")}.`]:[]),
     "Use the project-local thoth skill for setup and workflow routing. Preserve current user direction and existing project authorities.",
+    "For substantive work, resolve the actual target root and selected roles first. Follow Specialist Routing in .agents/skills/thoth-goal/references/coordination.md. Dispatch relevant selected specialists as separate agents when permitted and available. Give each the absolute target and request both visible updates. Keep questions and trivial edits direct. Respect delegation restrictions, disabled roles and required independent checks.",
     ...(roleEntrypoints && selectedCanonical.includes("sage") && byPath.has("skills/thoth-sage/scripts/sage.py") ? [
+      ...(byPath.has("skills/thoth-sage/scripts/delegation.py")?[
+        "When authorized, start the first Vizier brief with --goal ID --work CATEGORIES before dispatch. Record actual --delegate REF or --local-pass REASON with --handoff on specialist tasks. At goal close reconcile the roster and account for each missing owner. Sage assesses Vizier automatically."
+      ]:[]),
       `${labels.coordinator} follows .agents/skills/thoth-goal/references/coordination.md#automatic-sage-checkpoints on ordinary work. When local measurement is authorized, use the verified Sage helper. Use one bare python -I command per call with the literal absolute sage.py path. Never pipe, chain, redirect, filter output or use variables. Run status first. Respect automation off, opt-outs and permission denials. Keep contribution permissions unchanged.`,
       ...(Buffer.from(byPath.get("skills/thoth-sage/GUIDE.md")?.contentBase64??"","base64").includes("## Continuous Professional Development")?[
         "For Continuous Professional Development use --compact on routine Sage checkpoints. During a goal attach the same opaque --goal ID to each checkpoint. After all task outcomes, Vizier runs checkpoint --trigger goal once before final reporting. Follow the Sage Guide for queued practice and token reservations."

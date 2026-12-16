@@ -48,6 +48,26 @@ The first checkpoint runs both sweeps. Later checkpoints check for seven elapsed
 
 For a validated or adapted universal lesson, include `--scope universal` and all five classification flags from the contribution example below only after checking the full generalization. Suggest keeps a candidate local for exact approval. Private can forward the bounded candidate to registered Main under its existing grant. Manual and Isolated keep automatic observations local. If no trusted destination is available, report the actual pending or failed state without widening permission.
 
+## Vizier Coordination
+
+Use the existing Performance Ledger calls with the selected, verified Sage helper. Keep automatic scoring off where Sage or automation is disabled. Do not read transcripts or launch a model for scoring. A historical or unreported outcome remains unknown.
+
+- On the opening Vizier assignment for substantive work, include `--goal ID --work build,ui`. Select the applicable comma-separated categories. Add `--cross-project` for multiple roots. Keep other project identities and content out of the record. Review the returned owners and the previous assessment. Keep the opening plan fixed. A later expansion is visible as additional work.
+- At each specialist task checkpoint use `--delegate REF` for the actual short host dispatch reference or `--local-pass user|policy|unavailable|small` for an authorized local role pass. Use `small` only for limited, lower-risk work. Include `--handoff both|start|result|none` for what the user actually saw. These are reported observations. Never infer a message from a banner. Record measured tokens once on the appropriate assignment and avoid attributing the same generation twice.
+- For an independent check, record the expected peer's distinct task, dispatch, verification and first acceptance outcome within the same goal. Its evidence must match the reviewed task's `--review-ref`. A receipt can cover one independent review. Credit measures whether the review happened. A failed review still requires resolution.
+- On Vizier's task, report `--indicator unnecessary-delegations=N` only when assessed. Extra roles can reflect valid changes. At goal close include the actual `--roster`. Resolve missing ownership or repeat `--gap ROLE=missed|user|policy|unavailable` for each remaining omission. A disabled owner is automatically counted as an exception. A gap cannot authorize release or bypass an independent check.
+
+| Work | Expected Owners |
+| --- | --- |
+| `build` | Builder and Inquisitor |
+| `ui` | Designer, Builder and Inquisitor |
+| `design`, `test` or `review` | Designer for design, Inquisitor for testing or review |
+| `architecture`, `research`, `docs` | Architect, Researcher or Archivist respectively |
+| `security`, `release` | Watchman or Gatekeeper respectively |
+| `memory`, `learning` | Scribe or Sage respectively |
+
+The goal retrospective and the next Vizier assignment surface feedback. Unplanned implementation and other recognizable task categories still expose missing owners. Absence of a plan remains visible. Older observations are unchanged. Under Specialists, open Vizier Coordination for the selected period. Compare required roles, reported dispatches, local passes, handoffs, independent reviews and token sample coverage. Main receives only permitted numeric totals for eligible goals. Never treat the absence of a sample as zero cost.
+
 ## Evaluate Outcomes
 
 For `$thoth-sage report`, `health` or `benchmark`, check the existing authorization to use the local journal. Use lowercase Order names such as `vizier` for new observations. Existing names work too. The journal keeps its original keys, including `chief` for Vizier. Use `roleLabel` for display. Keep existing coordinator records unchanged. Save authoritative lessons with Thoth Learn. The journal holds observations about those lessons, never a second policy copy.

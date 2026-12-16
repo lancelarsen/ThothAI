@@ -395,7 +395,7 @@
       "dependencies": [],
       "id": "core",
       "required": true,
-      "version": "2026.1216.2"
+      "version": "2026.1216.3"
     },
     {
       "assets": [
@@ -447,7 +447,7 @@
       ],
       "id": "role.architect",
       "required": false,
-      "version": "2026.1216.2"
+      "version": "2026.1216.3"
     },
     {
       "assets": [
@@ -527,7 +527,7 @@
       ],
       "id": "role.coordinator",
       "required": false,
-      "version": "2026.1216.2"
+      "version": "2026.1216.3"
     },
     {
       "assets": [
@@ -579,7 +579,7 @@
       ],
       "id": "role.designer",
       "required": false,
-      "version": "2026.1216.2"
+      "version": "2026.1216.3"
     },
     {
       "assets": [
@@ -645,7 +645,7 @@
       ],
       "id": "role.developer",
       "required": false,
-      "version": "2026.1216.2"
+      "version": "2026.1216.3"
     },
     {
       "assets": [
@@ -711,7 +711,7 @@
       ],
       "id": "role.documentation",
       "required": false,
-      "version": "2026.1216.2"
+      "version": "2026.1216.3"
     },
     {
       "assets": [
@@ -763,7 +763,7 @@
       ],
       "id": "role.gatekeeper",
       "required": false,
-      "version": "2026.1216.2"
+      "version": "2026.1216.3"
     },
     {
       "assets": [
@@ -829,7 +829,7 @@
       ],
       "id": "role.qa",
       "required": false,
-      "version": "2026.1216.2"
+      "version": "2026.1216.3"
     },
     {
       "assets": [
@@ -881,7 +881,7 @@
       ],
       "id": "role.researcher",
       "required": false,
-      "version": "2026.1216.2"
+      "version": "2026.1216.3"
     },
     {
       "assets": [
@@ -942,6 +942,13 @@
           "source": "skills/thoth-sage/scripts/council.py"
         },
         {
+          "destination": ".agents/skills/thoth-sage/scripts/delegation.py",
+          "id": "skills/thoth-sage/scripts/delegation.py",
+          "merge": "text",
+          "ownership": "managed",
+          "source": "skills/thoth-sage/scripts/delegation.py"
+        },
+        {
           "destination": ".agents/skills/thoth-sage/scripts/methods.json",
           "id": "skills/thoth-sage/scripts/methods.json",
           "merge": "text",
@@ -975,7 +982,7 @@
       ],
       "id": "role.sage",
       "required": false,
-      "version": "2026.1216.2"
+      "version": "2026.1216.3"
     },
     {
       "assets": [
@@ -1027,7 +1034,7 @@
       ],
       "id": "role.scribe",
       "required": false,
-      "version": "2026.1216.2"
+      "version": "2026.1216.3"
     },
     {
       "assets": [
@@ -1093,7 +1100,7 @@
       ],
       "id": "role.security",
       "required": false,
-      "version": "2026.1216.2"
+      "version": "2026.1216.3"
     },
     {
       "assets": [
@@ -1117,14 +1124,14 @@
       ],
       "id": "writing",
       "required": false,
-      "version": "2026.1216.2"
+      "version": "2026.1216.3"
     }
   ],
   "recordType": "thoth-release-catalog",
   "release": {
-    "canonicalBundleDigest": "e19bbc3464ea155ffbd512b1ed0ecd74720f57e5ddcd8e3d1ce4fc3dd8a95a69",
+    "canonicalBundleDigest": "c2a773f1840a9b978cc90774cd42c32f5bcf27d90a4db4bfa9b35f344d7efdfb",
     "packageName": "thoth-workspace",
-    "version": "2026.1216.2"
+    "version": "2026.1216.3"
   },
   "schemaVersion": 3
 }

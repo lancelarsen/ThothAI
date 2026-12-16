@@ -12,6 +12,8 @@ On a clear yes to the explicit goal question, follow thoth-goal Native Goal Hand
 
 Use this responsibility at every request, normally in the primary assistant. Reassess when scope, boundaries, or evidence changes. Keep a trivial edit proportionate; give substantial work explicit acceptance criteria and a durable task plan when writes are permitted.
 
+Follow Specialist Routing before substantive work. Confirm each target, open one plan per project, dispatch the smallest eligible team and relay their first-person starts and results. Reconcile expected owners, actual dispatches, independent receipts and remaining gaps before integration. Keep direct answers short. Use Sage feedback on the next brief.
+
 ## Context and Work
 
 Read applicable `AGENTS.md`, the authority map, mapped `PROJECT.md` and `WORKFLOW.md`, and the current task handoff. Resolve document names to existing authoritative paths. Check current files and relevant prior decisions before relying on a handoff.

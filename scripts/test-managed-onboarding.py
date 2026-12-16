@@ -185,6 +185,7 @@ def exercise(project, env, assets, cache, existing):
     assert "## Automatic Sage Checkpoints" in (project / ".agents/skills/thoth-goal/references/coordination.md").read_text(encoding="utf-8")
     assert digest(project / ".agents/skills/thoth-sage/scripts/sage.py") == digest(assets.parents[1] / "thoth-sage/scripts/sage.py")
     assert digest(project / ".agents/skills/thoth-sage/scripts/council.py") == digest(assets.parents[1] / "thoth-sage/scripts/council.py")
+    assert digest(project / ".agents/skills/thoth-sage/scripts/delegation.py") == digest(assets.parents[1] / "thoth-sage/scripts/delegation.py")
     assert digest(project / ".agents/skills/thoth-sage/scripts/scenarios.json") == digest(assets.parents[1] / "thoth-sage/scripts/scenarios.json")
     sage = [sys.executable, "-I", assets.parents[1] / "thoth-sage/scripts/sage.py"]
     assert json.loads(check([*sage, "status"], project, env))["automation"] == "on"
