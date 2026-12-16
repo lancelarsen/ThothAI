@@ -1146,6 +1146,133 @@ class Sage(unittest.TestCase):
         cmd+=' --trigger task --compact --correct 1 --first-pass 1 --id '+key
         return cmd+(' --lesson '+lesson+' --level validated' if lesson else '')
 
+    def assert_tracking(self,event='private-anchor',**expected):
+        cases={c['event']:c for c in self.call('council list')['cases']}
+        self.assertIn('tracking',cases[event])
+        counts=cases[event]['tracking']
+        for key,value in expected.items():
+            self.assertEqual(counts[key],value,(event,key,counts))
+
+    def test_tracking_first_offer_and_replay(self):
+        brief=self.followup_case()
+        self.call(brief)
+        self.assert_tracking(offered=0,pending=0)
+        start=brief+' --assignment attempt --risk low'
+        hint=self.call(start)['followUp']
+        self.assertEqual(self.call(start)['followUp'],hint)
+        self.assert_tracking(offered=1,pending=1,completed=0,reported=0)
+        cmd=self.followup_proof('attempt',hint['lesson'])
+        self.call(cmd)
+        self.assertTrue(self.call(cmd)['replayed'])
+        self.assert_tracking(offered=1,pending=0,completed=1,reported=1,reviewed=0,checked=1,passed=1,controls=0)
+        self.call(self.followup_proof('control',task='export'))
+        self.assert_tracking(offered=1,completed=1,reported=1,controls=1,checked=1,passed=1)
+
+    def test_tracking_rework_and_review(self):
+        brief=self.followup_case('known-fix')
+        self.call(brief+' --assignment failed --risk low')
+        self.call(CHECKPOINT.replace('local-evidence','failed-proof')+
+                  ' --trigger task --id failed --first-pass 0 --correct 0 --redo 1 --repeat 1')
+        self.assert_tracking(completed=1,checked=1,passed=0,rework=1,repeats=1,reported=0)
+        assignment=self.call(brief+' --assignment corrected --risk low')
+        self.assertEqual(assignment['followUp']['lesson'],'known-fix')
+        cmd=self.followup_proof('corrected','known-fix')+' --reviewer qa --independent 1 --review-result pass'
+        self.call(cmd+' --review-ref corrected-proof',ok=False)
+        self.assert_tracking(completed=1,pending=1,reviewed=0)
+        self.call(cmd+' --review-ref peer-proof')
+        self.assert_tracking(offered=2,completed=2,pending=0,checked=2,passed=1,rework=1,repeats=1,reported=1,reviewed=1)
+
+    def test_tracking_one_case_per_assignment(self):
+        task=CHECKPOINT+' --trigger task --correct 0 --first-pass 0 --missed 1'
+        for key in ('alpha','beta'):
+            self.call('brief --role designer --task map --risk low --assignment '+key)
+        for key in ('alpha','beta'):
+            self.call(task.replace('local-evidence',key+'-receipt')+' --id '+key)
+            self.call('council discover')
+        prompt=self.call('brief --role designer --task map --risk low --assignment one')['followUp']
+        selected=prompt['event']
+        other,={'alpha','beta'}-{selected}
+        self.call(self.followup_proof('one',prompt['lesson']))
+        self.assert_tracking(selected,offered=1,completed=1,reported=1,passed=1)
+        self.assert_tracking(other,offered=0,completed=0,reported=0,passed=0)
+
+    def test_tracking_unprompted_assignment(self):
+        # An older open assignment has no offer. Redisplaying it cannot backfill credit.
+        start='brief --role designer --task map --assignment before --risk low'
+        self.assertNotIn('followUp',self.call(start))
+        brief=self.followup_case()
+        lesson=self.call(brief)['followUp']['lesson']
+        self.assertNotIn('followUp',self.call(start))
+        self.call(self.followup_proof('before',lesson))
+        self.assert_tracking(offered=0,completed=0,reported=0,checked=0,passed=0)
+
+    def test_tracking_unknown_and_wrong_handle(self):
+        self.followup_case('known-fix')
+        self.call(CHECKPOINT.replace('local-evidence','unknown-proof')+' --trigger task --id uncertain')
+        self.assert_tracking(completed=1,checked=0,passed=0,reported=0,rework=0,repeats=0)
+        self.call(self.followup_proof('other','wrong-fix')+
+                  ' --reviewer qa --independent 1 --review-result pass --review-ref peer-proof')
+        self.assert_tracking(completed=2,checked=1,passed=1,reported=0,reviewed=0)
+
+    def test_tracking_fresh_controls_and_evidence(self):
+        self.followup_case('known-fix')
+        reuse=self.followup_proof('bad-reuse','known-fix',receipt='local-evidence')
+        self.call(reuse+' --reviewer qa --independent 1 --review-result pass --review-ref fresh-review')
+        self.assert_tracking(completed=1,reported=1,reviewed=0)
+        self.call(self.followup_proof('real-test','known-fix'))
+        self.call(CHECKPOINT.replace('--task map','--task export')+' --trigger task --id unchecked')
+        self.call(self.followup_proof('duplicate',task='probe',receipt='real-test-proof'))
+        self.assert_tracking(controls=0)
+        self.call(self.followup_proof('control',task='other'))
+        self.assert_tracking(controls=1)
+
+    def test_tracking_after_prompt_and_unprompted_reuse(self):
+        brief=self.followup_case()
+        self.call(brief+' --assignment test --risk low')
+        h=self.call(brief)['followUp']['lesson']
+        self.call(self.followup_proof('test',h)+' --repeat 0 --reviewer qa --independent 1 --review-result pass --review-ref peer')
+        self.call(self.followup_proof('control',task='export'))
+        self.assertNotIn('followUp',self.call(brief))
+        self.call(self.followup_proof('later',h)+' --repeat 0')
+        self.call(self.followup_proof('mismatch',h).replace('--model model-a','--model other'))
+        self.call(CHECKPOINT+' --trigger task --id setback --first-pass 0 --correct 0 --redo 2 --repeat 1')
+        data=self.call('council list')['cases'][0]['tracking']
+        self.assertEqual((data['completed'],data['reported'],data['reviewed'],data['repeatChecks']),(1,1,1,1))
+        v=data['comparison']
+        self.assertEqual((v['before']['samples'],v['after']['samples'],v['retained']),(1,3,1))
+        self.assertEqual(v['after']['first_pass']['sum'],2)
+        self.assertEqual(v['after']['tokens']['n'],0)
+        self.assertEqual(v['after']['repeat']['sum'],1)
+        self.assertEqual(v['status'],'awaiting')
+
+    def test_tracking_version_at_start_not_close(self):
+        expected=json.loads((Path(__file__).resolve().parents[1]/'skills/thoth/scripts/release-info.json').read_text())['version']
+        for key in ['old','interrupted','new']:
+            self.call('brief --role designer --task map --risk low --assignment '+key)
+        from contextlib import closing
+        with closing(sqlite3.connect(self.root/'home/.thoth-sage/journal.sqlite')) as db, db:
+            db.execute("UPDATE assignments SET spec=json_remove(spec,'$.release') WHERE id='old'")
+            db.execute("UPDATE assignments SET spec=json_set(spec,'$.release','2026.1010.3') WHERE id='interrupted'")
+        for key in ['old','interrupted','new']:
+            self.call('brief --role designer --task map --risk low --assignment '+key)
+            cmd=self.followup_proof(key)
+            self.call(cmd)
+            self.assertTrue(self.call(cmd)['replayed'])
+        self.assertEqual([x['release'] for x in self.call('history')],['unknown','2026.1010.3',expected])
+
+    def test_tracking_opt_out(self):
+        brief=self.followup_case()
+        self.call(brief+' --assignment unfinished --risk low')
+        self.assert_tracking(offered=1,pending=1)
+        self.call('automation off')
+        self.call('council list',ok=False)
+        self.call('automation on')
+        self.assertNotIn('followUp',self.call(brief))
+        for case in self.call('council list')['cases']:
+            if case['event']=='private-anchor':
+                self.assertFalse(case.get('tracking',{}).get('pending'))
+        self.assertEqual(self.call('review','main'),[])
+
     def test_followup_progress(self):
         brief=self.followup_case()
         first=self.call(brief)['followUp']

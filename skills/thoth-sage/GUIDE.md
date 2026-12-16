@@ -84,6 +84,20 @@ With Sage and the Library enabled, a brief can offer one `followUp` for the assi
 
 When the case advances, the compact task result gives its `event` and next `step` in `followUp`. Expect `control` or `classify`. Check `next` in `council list` or the next action in **Library**. Sage stops prompting once it has a pair, the case is withdrawn or the project opts out. A suggestion changes no version or permission. Classification, confirmation and contribution still require the checks below.
 
+Report `--repeat 1` if the original mistake recurred or `--repeat 0` if you checked and ruled it out. Omit the flag if you could not tell. A passing task alone cannot rule out a repeat.
+
+### Read Local Case Outcomes
+
+Open **Library** or run `council list`. Sage counts a test or control only if the final brief included it when the assignment started. Previews and replays add nothing. A prompt alone earns no lesson recall credit.
+
+- **Tests** include pending and completed offers. Completed work includes unsuccessful attempts. Compare first passes with known first checks. Sage also counts tasks with rework and explicitly reported repeats.
+- **Reported use** requires evidence that the specialist applied, adapted or validated the offered lesson. The independently reviewed subset requires a verified correct result and a passing review by another role with a separate reference. Look separately for reported reuse on later work without this prompt.
+- **Controls** require a clean check in a different category without the tested lesson and fresh, distinct evidence.
+
+Sage matches completed assignments to the original role, task category and known model exactly. It compares the last five eligible tasks completed before the first test offer with the first five eligible tasks started at or after that offer. The groups never overlap. Later work includes failures and tasks without a prompt. Check for partial samples and unmeasured results. The comparison cannot establish cause.
+
+These counts stay local. Validated cases retain them. Dismissed and withdrawn cases hide them. Counts never approve a proposal.
+
 ### Check the Evidence
 
 Sage checks the original specialist's latest 20 eligible later results. A task checkpoint can retain a matching test and control locally as that window moves. Sage rechecks those references before showing or accepting them. If an older case could match several lessons and has no saved match, inspect the evidence and select an exact pair or test the suggested trial on future work. **Needs Validation** means a check is missing. **Needs Classification** means a pair is available. Inspect the evidence before using it.
@@ -253,7 +267,7 @@ At goal close use `--roster a1,a2,a3` with the actual dispatched assignment IDs,
 
 ## Performance Ledger
 
-When automation is on and permitted, Vizier opens one assignment per specialist in the ordinary brief and closes it at the task checkpoint. A specialist working alone owns their record. Use short opaque IDs. Carry the same goal through all related checkpoints. Keep risk, role and task consistent. Repeating the same receipt is safe. A read-only brief without an assignment does not start a clock.
+When automation is on and permitted, Vizier opens one assignment per specialist in the ordinary brief and closes it at the task checkpoint. A specialist working alone owns their record. Use short opaque IDs. Carry the same goal through all related checkpoints. Keep risk, role and task consistent. Repeating the same receipt is safe. A read-only brief without an assignment does not start a clock. Sage records the helper version at assignment start. For older open assignments, supply `--release VERSION` only if you verified the original release. Otherwise a missing version stays unknown.
 
 Run each example separately with the verified absolute helper path. For one successful first check, skip the two intermediate commands and add `--first-check pass --verification test` at close. For a revision, record the first deliverable result before fixing it and the new result after rechecking.
 

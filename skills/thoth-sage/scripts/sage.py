@@ -1497,7 +1497,7 @@ def training_cases(role,n,coach):
     return cases
 
 
-METHOD_RELEASE='2026.1215.2'
+METHOD_RELEASE='2026.1216.1'
 
 
 # Public catalog names identify methods, never evidence of activation. @1 is
@@ -2765,7 +2765,6 @@ def stamp_assignment(db,project,entry,checks):
     entry.setdefault('competency',COMPETENCY[entry['role']])
     entry['generation']=1
     entry['classification']=first
-    entry['release']=entry.get('release') or METHOD_RELEASE
     if 'instruction_version' not in entry:
         last=db.execute('''SELECT id FROM events WHERE project=? AND json_extract(data,'$.trigger')='instructions'
               AND json_extract(data,'$.role')=? AND json_extract(data,'$.scope')!='personal'
@@ -2810,14 +2809,19 @@ def start_assignment(db,project,args,brief):
     details=dict(role=args.role,task=args.task,risk=args.risk,goal=args.goal,direct=args.direct)
     if args.stack:
         details['stack']=args.stack
-    spec=encode(details)
     previous=db.execute('SELECT spec,closed FROM assignments WHERE project=? AND id=?',(project,args.assignment)).fetchone()
-    check(not previous or previous==(spec,None),'Assignment closed or changed')
+    if previous:
+        original=json.loads(previous[0])
+        original.pop('release',None)
+        check(previous[1] is None and original==details,'Assignment closed or changed')
+        if (hint:=brief.get('followUp')) and not council.same_offer(db,project,args.assignment,hint):
+            del brief['followUp']
     if not previous:
         open_goal(db,project,args.goal)
         check(not db.execute('SELECT 1 FROM events WHERE project=? AND id=?',(project,args.assignment)).fetchone(),'ID already used')
         binding=channel(os.getenv('CODEX_SESSION_ID'),os.getenv('CODEX_THREAD_ID')) if args.direct and opted_in(db,project) else None
-        db.execute('INSERT INTO assignments VALUES(?,?,?,?,?,NULL)',(project,args.assignment,now(),spec,binding))
+        db.execute('INSERT INTO assignments VALUES(?,?,?,?,?,NULL)',(project,args.assignment,now(),encode(dict(details,release=METHOD_RELEASE)),binding))
+        council.offer(db,project,args.assignment,brief.get('followUp'))
         for lesson in brief.get('lessons',[]):
             db.execute('INSERT OR IGNORE INTO recalls VALUES(?,?,?)',(project,args.assignment,lesson['id']))
 
@@ -2935,6 +2939,8 @@ def finish_assignment(db,project,entry):
     if not closed:
         open_goal(db,project,entry.get('goal'))
         check(spec['goal']==entry.get('goal'),'Register the goal when starting work')
+        # Preserve the starting helper across an upgrade. Older starts lack a reliable release.
+        entry['release']=entry.get('release') or spec.get('release') or 'unknown'
         stamp_assignment(db,project,entry,checks)
     if entry.get('first_check'):
         check(not checks,'Use the recorded acceptance checks')
@@ -3204,7 +3210,8 @@ def gold_shell(title, subtitle, hero, panels, art, logo):
 .council-stages b{font:600 1.48rem var(--display);color:var(--gold)}
 .council-heading b{margin-right:auto;font:600 1.24rem var(--display)}
 .council-heading+.change{margin:.85rem 0 .4rem;font:600 1.16rem/1.35 var(--display);color:var(--gold)}
-.council-case{display:grid;gap:.75rem;grid-template-columns:minmax(10rem,1fr) 2fr;align-items:center}
+.council-case{display:grid;gap:.75rem;grid-template-columns:minmax(10rem,1fr) minmax(0,2fr);align-items:center}
+.council-case>details{grid-column:1/-1;min-width:0;margin:0}
 @media(max-width:620px){.council-case{grid-template-columns:1fr}}
 
 .periods{display:flex;background:var(--panel);border:1px solid var(--border);border-radius:.65rem;overflow:hidden}
@@ -3568,18 +3575,10 @@ def period_panels(data,index):
         def bounded(items,render):
             return ''.join(map(render,items[:20]))+('<small>Showing the first 20 records.</small>' if len(items)>20 else '')
         if not main:
-            steps={'needs-validation':'Check the result on another task.',
-                   'needs-classification':'Decide which parts could help other projects.',
-                   'awaiting-approval':'Check the proposed wording and approve or dismiss it.',
-                   'main-unavailable':'Check the connection to Main before trying again.',
-                   'manual':'Review this case before sharing it.',
-                   'submitted':'Follow the proposal in Main.'}
             def case(row):
-                action={'test':'Test the fix on the next matching task. Record the lesson and the result.',
-                        'control':'Check a different task where the fix should stay out. Use separate evidence.'}
-                guidance=action.get(row.get('next'),steps.get(row['state'],'No action needed.'))
+                body,report=council.local_case(row,details,table,line)
                 return ('<div class="line council-case">'+heading(row)+'<div>'+e(label(row['signal']))
-                        +'<small>'+guidance+'</small></div></div>')
+                        +'<small>'+body+'</small></div>'+report+'</div>')
             rows=bounded(c['cases'],case)
             return section(title,'<small>Project cases across all periods. Case details stay here.</small>'+
                            (rows or '<p>No cases to review yet.</p>'),icon)
@@ -4555,7 +4554,7 @@ def load_council():
     from types import ModuleType
     path=Path(__file__).with_name('council.py')
     source=small(path,256*1024).replace(b'\r\n',b'\n')
-    check(hashlib.sha256(source).hexdigest()=='4ca28f72701f5c6d24fb7051ce4162944bf98c9d7fa824a892f12de40d601f74','Unverified Council helper')
+    check(hashlib.sha256(source).hexdigest()=='b0d365bd4fd9c1da708b9bef105e2433a8a661a58b94ced2f5c0424dd4b9f82a','Unverified Council helper')
     module=ModuleType('thoth_council')
     for key in ('ROLES','TITLES','FIELDS','lessons','signals','weakness','setback','summarize','submit',
                 'validate','encode','digest','observations','route','check','bounded','now','peer_pass'):

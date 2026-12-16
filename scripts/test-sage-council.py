@@ -151,6 +151,33 @@ class Council(unittest.TestCase):
         self.assertEqual(m.evidence('p',anchor,cases,states,matched='old'),(old,control))
         self.assertEqual(m.evidence('p',anchor,cases,states,'event-2','event-3'),(other,control))
 
+    def test_case_start_windows(self):
+        m=api['council']
+        anchor=row(0)
+        def task(i,**fields):
+            return (2*i,2*i+1,row(i,repeat=0,**fields),None)
+        before=[task(i) for i in range(-8,1)]
+        # Unfinished work at the boundary cannot be assigned to either window.
+        overlap=(1,5,row(20,first_pass=0),None)
+        use=dict(lesson='trial',level='applied')
+        after=[(2,3,row(1,repeat=0,**use),anchor['id']),task(2,correct=0,first_pass=0),
+               task(3,**use),task(4,**use,evidence='hidden-1'),task(5),task(6,**use)]
+        result=m.case_comparison(anchor,[*before,overlap,*after],2,'trial')
+        self.assertEqual(result['status'],'comparable')
+        self.assertEqual(result['before']['samples'],5)
+        self.assertEqual(result['after']['samples'],5)
+        self.assertEqual(result['after']['first_pass']['sum'],4)
+        self.assertEqual(result['retained'],1)
+        self.assertEqual(m.case_comparison(dict(anchor,model='unknown'),before,2,'trial'),{'status':'unmatched'})
+        self.assertEqual(m.case_comparison(anchor,[*before,*after[:4],task(5,tokens=None)],2,'trial')['status'],'partial')
+
+    def test_method_release_matches_package(self):
+        import json
+        root=Path(__file__).resolve().parents[1]
+        version=json.loads((root/'package.json').read_text(encoding='utf-8'))['version']
+        self.assertEqual(api['METHOD_RELEASE'],version)
+        self.assertEqual(json.loads((root/'skills/thoth/scripts/release-info.json').read_text())['version'],version)
+
     def test_invalid_anchor(self):
         for change in (dict(scope='personal'),dict(scope='task'),dict(model='unknown'),dict(model='auto'),
                        dict(task='unknown'),dict(recorded='bad'),dict(id='unknown')):

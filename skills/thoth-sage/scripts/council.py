@@ -64,6 +64,12 @@ def council_discover(rows,goal=None,excluded=()):
     return best
 
 
+def independent_success(r):
+    return (r.get('correct')==1 and r.get('verification') in ('test','source','visual','review','receipt')
+            and r.get('independent')==1 and r.get('reviewer') in ROLES and r['reviewer']!=r['role']
+            and r.get('review_ref') and r['review_ref']!=r['evidence'] and peer_pass(r))
+
+
 def council_effect(rows,anchor_id,published_at):
     """Observe matched tasks on either side of publication. No causal inference."""
     def stamp(value):
@@ -107,10 +113,7 @@ def council_effect(rows,anchor_id,published_at):
     uses=[r for _,r in after[:5] if anchor.get('lesson') and r.get('lesson')==anchor['lesson']
           and r.get('level') in ('applied','adapted','validated') and r.get('evidence')]
     # This is evidence of briefing and an independent outcome review, not causation.
-    reviewed=sum(1 for r in uses if r.get('used_prior') and r.get('correct')==1
-                 and r.get('verification') in ('test','source','visual','review','receipt')
-                 and r.get('independent')==1 and r.get('reviewer') in ROLES and r['reviewer']!=r['role']
-                 and r.get('review_ref') and r['review_ref']!=r['evidence'] and peer_pass(r))
+    reviewed=sum(1 for r in uses if r.get('used_prior') and independent_success(r))
     return dict(status=status,before=a,after=b,applications=len(uses),reviewedUses=reviewed)
 
 
@@ -121,6 +124,8 @@ def setup(db):
         project TEXT, event TEXT, lead TEXT, outcome TEXT, PRIMARY KEY(project,event));
     CREATE TABLE IF NOT EXISTS council_matches(
         project TEXT,event TEXT,test TEXT,control TEXT,PRIMARY KEY(project,event));
+    CREATE TABLE IF NOT EXISTS council_offers(
+        project TEXT,assignment TEXT,event TEXT,lesson TEXT,step TEXT,PRIMARY KEY(project,assignment));
     CREATE TABLE IF NOT EXISTS council_previews(
         project TEXT, event TEXT, key TEXT, PRIMARY KEY(project,event,key));
     CREATE TABLE IF NOT EXISTS council_boundaries(project TEXT PRIMARY KEY, since TEXT);
@@ -137,7 +142,7 @@ def receiving(db):
 
 def withdraw(db,project):
     # Changing permissions never turns an earlier suggestion into a Private grant.
-    for table in ('pending','council_previews','council_effects','council_matches'):
+    for table in ('pending','council_previews','council_effects','council_matches','council_offers'):
         db.execute('DELETE FROM '+table+' WHERE project=?',(project,))
     db.execute('INSERT OR REPLACE INTO council_boundaries VALUES(?,?)',(project,now()))
     db.execute("""UPDATE council_cases SET outcome=json_set(COALESCE(outcome,'{}'),'$.state','withdrawn') WHERE project=? AND
@@ -267,11 +272,137 @@ def evidence(project,anchor,later,states,target=None,control=None,matched=None):
     return None if disputed else (None,None)
 
 
+def same_offer(db,project,assignment,hint):
+    return db.execute('SELECT event,lesson,step FROM council_offers WHERE project=? AND assignment=?',
+                      (project,assignment)).fetchone()==(hint['event'],hint['lesson'],hint['step'])
+
+
+def offer(db,project,assignment,hint):
+    """Bind only the prompt retained in the first assignment brief."""
+    if not hint or hint.get('step') not in ('test','control') or not hint.get('lesson'):
+        return
+    db.execute("""INSERT OR IGNORE INTO council_offers
+        SELECT a.project,a.id,c.event,?,? FROM assignments a
+        JOIN council_cases c ON c.project=a.project AND c.event=? AND c.outcome IS NULL
+        JOIN events e ON e.project=c.project AND e.id=c.event AND e.at<=a.start
+        LEFT JOIN automation x ON x.project=a.project
+        LEFT JOIN settings s ON s.project=a.project
+        WHERE a.project=? AND a.id=? AND a.closed IS NULL
+          AND COALESCE(x.state,'on')='on' AND COALESCE(s.mode,'suggest')!='isolated'
+          AND json_extract(e.data,'$.scope') IN ('project','universal')
+          AND json_extract(e.data,'$.role')=json_extract(a.spec,'$.role')
+          AND (json_extract(e.data,'$.task')=json_extract(a.spec,'$.task'))=?""",
+        (hint['lesson'],hint['step'],hint['event'],project,assignment,hint['step']=='test'))
+
+
+def case_comparison(anchor,window,first,lesson):
+    """Observe work around a prompt, including subsequent tasks without another prompt."""
+    keys=('first_pass','correct','redo','repeat','seconds','tokens')
+    def metrics(group):
+        sample=summarize([dict(r,level=None) for r in group])
+        return {k:sample[k] for k in ('samples',*keys)}
+    if (anchor.get('model') or '').lower() in ('unknown','auto','default'):
+        return {'status':'unmatched'}
+    before=sorted(((end,r) for start,end,r,_ in window if end<first),key=lambda pair:pair[0])
+    after=[(r,offered) for start,end,r,offered in window if start>=first][:5]
+    a=metrics([r for _,r in before[-5:]])
+    b=metrics([r for r,_ in after])
+    status='comparable'
+    if min(a['samples'],b['samples'])<5:
+        status='awaiting'
+    elif any(x[k]['n']<5 for x in (a,b) for k in keys):
+        status='partial'
+    # Only count reuse after an earlier explicit application in the same case.
+    seen={anchor.get('evidence')}
+    used=False
+    retained=0
+    for row,offered in after:
+        if (row.get('lesson')==lesson and row.get('evidence') and row['evidence'] not in seen
+                and row.get('level') in ('applied','adapted','validated')):
+            if not offered and used and row.get('correct')==1:
+                retained+=1
+            if offered==anchor['id']:
+                used=True
+            seen.add(row['evidence'])
+    return dict(status=status,before=a,after=b,retained=retained)
+
+
+def tracking(db,project,index,position):
+    """Count assignment outcomes, including failed checks, independently of clean proof selection."""
+    fields='offered pending completed reported reviewed passed checked rework redoChecks controls repeats repeatChecks'.split()
+    counts=collections.defaultdict(lambda:dict.fromkeys(fields,0))
+    controls={}
+    first={}
+    if not db.execute('SELECT 1 FROM council_offers WHERE project=? LIMIT 1',(project,)).fetchone():
+        return counts,controls
+    receipts=db.execute("""SELECT o.event,o.assignment,o.lesson,o.step,a.start,a.closed,
+            json_extract(a.spec,'$.role'),json_extract(a.spec,'$.task')
+        FROM council_offers o JOIN assignments a ON a.project=o.project AND a.id=o.assignment
+        WHERE o.project=?""",(project,))
+    for event,assignment,lesson,step,start,closed,role,task in receipts:
+        if event not in position or index[event]['role']!=role:
+            continue
+        anchor=index[event]
+        test=step=='test'
+        if test!=(task==anchor['task']) or (test and lesson!=trial(project,anchor)):
+            continue
+        totals=counts[event]
+        if closed and position.get(assignment,-1)<=position[event]:
+            continue
+        if test:
+            first[event]=min(first.get(event,start),start)
+        if not closed:
+            if test:
+                totals['offered']+=1
+                totals['pending']+=1
+            continue
+        r=index[assignment]
+        if r.get('trigger')!='task' or r['role']!=role or r['task']!=task:
+            continue
+        if not test:
+            if proof(r) and r.get('lesson')!=lesson:
+                controls[event,assignment]=lesson
+            continue
+        totals['offered']+=1
+        totals['completed']+=1
+        if r.get('lesson')==lesson and r.get('level') in ('applied','adapted','validated') and r.get('evidence'):
+            totals['reported']+=1
+            if independent_success(r) and anchor.get('evidence') not in (r['evidence'],r.get('review_ref')):
+                totals['reviewed']+=1
+        if r.get('generation')==1 and r.get('first_pass') in (0,1):
+            totals['checked']+=1
+            totals['passed']+=r['first_pass']==1
+        totals['rework']+=(r.get('redo') or 0)>0
+        totals['redoChecks']+=r.get('redo') is not None
+        totals['repeats']+=r.get('repeat')==1
+        totals['repeatChecks']+=r.get('repeat') in (0,1)
+
+    if first:
+        # A task that started before the offer and closed afterwards belongs to neither side.
+        # Group once per refresh. Routine briefs never query comparison history.
+        def group(r):
+            return (r['role'],r['task'],r.get('model'))
+        windows={group(index[event]):[] for event in first}
+        assignments=db.execute('''SELECT a.start,a.closed,a.id,o.event FROM assignments a
+            LEFT JOIN council_offers o ON o.project=a.project AND o.assignment=a.id
+            WHERE a.project=? AND a.closed IS NOT NULL ORDER BY a.start,a.rowid''',(project,))
+        for start,end,key,offered in assignments:
+            if key in position:
+                r=index[key]
+                if r.get('trigger')=='task' and group(r) in windows:
+                    windows[group(r)].append((start,end,r,offered))
+        for event,start in first.items():
+            anchor=index[event]
+            counts[event]['comparison']=case_comparison(anchor,windows[group(anchor)],start,trial(project,anchor))
+    return counts,controls
+
+
 def candidates(db,project,rows,details=False,owner=None):
     states=lessons(rows)
     index={r['id']:r for r in rows}
     current=candidate_rows(db,project,rows)
     position={r['id']:i for i,r in enumerate(current)}
+    outcomes,controls=tracking(db,project,index,position) if owner is None else (None,None)
     recent=collections.defaultdict(lambda:collections.deque(maxlen=20))
     for r in current:
         if (owner is None or r['role']==owner) and proof(r):
@@ -313,11 +444,17 @@ def candidates(db,project,rows,details=False,owner=None):
                 state='submitted'
             elif not eligible(index.get(info['validation']),states):
                 state='withdrawn'
-        if details:
-            result.append(dict(lead,**{**info,'state':state}))
-        else:
-            result.append(dict(role=TITLES[lead['role']],signal=lead['signal'],state=state,
-                               **({'next':info['next']} if 'next' in info else {})))
+        case=dict(lead,**info) if details else dict(role=TITLES[lead['role']],signal=lead['signal'])
+        case['state']=state
+        if 'next' in info:
+            case['next']=info['next']
+        if outcomes is not None and state not in ('dismissed','withdrawn'):
+            stats=outcomes[event]
+            tested=index.get(info.get('test'))
+            if tested and controls.get((event,info.get('control')))==tested.get('lesson'):
+                stats['controls']=1
+            case['tracking']=stats
+        result.append(case)
     return result
 
 
@@ -493,3 +630,50 @@ def inbox(db):
 def local_panel(db,project,mode,rows):
     return dict(main=False,enabled=mode!='isolated',
                 cases=candidates(db,project,rows) if mode!='isolated' else [])
+
+
+def local_case(row,details,table,line):
+    """Render the local-only part of a Library case using the dashboard components."""
+    steps={'needs-validation':'Check the result on another task.',
+           'needs-classification':'Decide which parts could help other projects.',
+           'awaiting-approval':'Check the proposed wording and approve or dismiss it.',
+           'main-unavailable':'Check the connection to Main before trying again.',
+           'manual':'Review this case before sharing it.',
+           'submitted':'Follow the proposal in Main.'}
+    action={'test':'Test the fix on the next matching task. Record the lesson and the result.',
+            'control':'Check a different task where the fix should stay out. Use separate evidence.'}
+    guidance=action.get(row.get('next'),steps.get(row['state'],'No action needed.'))
+
+    counts=row.get('tracking',{})
+    if not counts.get('offered') and not counts.get('controls'):
+        return guidance,''
+
+    def rate(n,total):
+        return f"{counts[n]:,} / {counts[total]:,}" if counts[total] else 'Unmeasured'
+
+    status=f"{counts['completed']:,} of {counts['offered']:,} Tests Complete"
+    body=line('Reported Uses',counts['reported'])+line('Independently Reviewed Successes',counts['reviewed'])
+    body+=line('First Pass',rate('passed','checked'))+line('Tasks With Rework',rate('rework','redoChecks'))
+    body+=line('Reported Repeats',rate('repeats','repeatChecks'))+line('Verified Controls',counts['controls'])
+    body+='<small>Counts include failed tests. Each fraction uses only tasks with a recorded result.</small>'
+    comparison=counts.get('comparison',{})
+    if comparison.get('status')=='unmatched':
+        body+='<p>The original model is unknown. No matched comparison is available.</p>'
+    elif comparison:
+        before,after=comparison['before'],comparison['after']
+        def show(group,key):
+            measure=group[key]
+            if not measure['n']:
+                return 'Unmeasured'
+            if key in ('first_pass','correct','repeat'):
+                return f"{measure['sum']:,} / {measure['n']:,}"
+            return f"{measure['mean']:,.2f}<small>{measure['n']:,} measured</small>"
+        rows=[(label,show(before,key),show(after,key)) for label,key in (
+            ('First Pass','first_pass'),('Final Correct','correct'),('Reported Repeats','repeat'),
+            ('Average Redos','redo'),('Average Seconds','seconds'),('Average Tokens','tokens'))]
+        body+='<p class="change">Before and After the First Prompt</p>'
+        body+=table(('Measure',f"Before ({before['samples']})",f"After ({after['samples']})"),rows)
+        body+=line('Later Uses Without a Prompt',comparison['retained'])
+        note={'awaiting':'Waiting for five tasks on each side. ','partial':'Some measures are incomplete. '}.get(comparison['status'],'')
+        body+='<small>'+note+'Same specialist, task and model. Later work includes tasks without a prompt. A change alone cannot establish cause.</small>'
+    return guidance,details('Follow-Up Evidence · '+status,body)
