@@ -853,7 +853,9 @@ class Sage(unittest.TestCase):
               task('fixed',0,generation=1,resolves='bug')]
         with sqlite3.connect(':memory:') as db:
             api['ledger_init'](db)
-            for schema in ('authority(id,project)','automation(project,state)','settings(project,mode)'):
+            api['council'].setup(db)
+            for schema in ('authority(id,project)','automation(project,state)','settings(project,mode)',
+                           'proposals(id,data)','votes(id,project,event)','decisions(id,at,state,evidence)'):
                 db.execute('CREATE TABLE '+schema)
             db.execute("INSERT INTO authority VALUES(1,'p')")
             api['publish_counts'](db,'p',True,'suggest',True,rows)
@@ -889,7 +891,8 @@ class Sage(unittest.TestCase):
         self.assertIn('1 of 1 reported',body)
         for term in ['secretSkill','privateOutcome','local-evidence','model-a','<script','http://localhost']:
             self.assertNotIn(term,body)
-        self.assertEqual(body.count('class="view"'),7)
+        self.assertEqual(body.count('class="view"'),8)
+        self.assertIn('Collective Learning',body)
         self.assertIn('light-mode',body)
         self.call(cmd+'tasklocal --scope task')
         self.call(cmd+'onlymain --scope task','main')
@@ -1126,6 +1129,139 @@ class Sage(unittest.TestCase):
         self.call('review',ok=False)
         self.assertEqual(self.call('history','other'),[])
         self.assertEqual(list((self.root/'game').iterdir()),[])
+
+    def council_fixture(self):
+        self.call('register-main','main')
+        task=CHECKPOINT+' --trigger task --goal release'
+        self.call(task+' --id a --first-pass 0 --correct 0 --missed 1')
+        close=CHECKPOINT.replace('designer','vizier')+' --goal release --trigger goal --roster a --id close'
+        lead=self.call(close+' --compact')['candidate']
+        self.assertEqual(lead['event'],'a')
+        self.assertTrue(self.call(close)['replayed'])
+        self.assertIsNone(self.call('council discover')['candidate'])
+        self.assertEqual(self.call('council list')['cases'][0]['state'],'needs-validation')
+        task=CHECKPOINT+' --trigger task --first-pass 1 --correct 1'
+        self.call(task.replace('local-evidence','new-case')+' --id test --lesson fix --level validated')
+        self.call(task.replace('local-evidence','nearby-case').replace('--task map','--task other')+' --id control')
+        self.assertEqual(self.call('council list')['cases'][0]['state'],'needs-classification')
+        return 'council validate --test test --control control '+PROPOSAL
+
+    def test_council_review_lifecycle(self):
+        cmd=self.council_fixture()
+        self.call(cmd.replace('--control control','--control test'),ok=False)
+        preview=self.call(cmd)
+        self.assertEqual(self.call('review','main'),[])
+        allow=' --confirm '+preview['confirmation']
+        self.call(cmd.replace('maps','ui')+allow,ok=False)
+        result=self.call(cmd+allow)
+        self.assertEqual(result['state'],'awaiting-approval')
+        self.assertEqual(self.call('review','main'),[])
+        self.call(cmd+allow,ok=False)
+        event=result['validation']
+        share='contribute '+PROPOSAL.replace('--event a','--event '+event)
+        self.call(share,ok=False)
+        self.call(share+' --approve '+result['key'])
+        self.assertEqual(self.call('council list')['cases'][0]['state'],'submitted')
+        report,=self.call('review','main')
+        self.assertEqual(report['projects'],1)
+        self.assertNotIn('local-evidence',json.dumps(report))
+        self.assertNotIn('new-case',json.dumps(report))
+        self.assertEqual(self.call('history')[0]['first_pass'],0)
+        self.call('council dismiss --event a',ok=False)
+
+    def test_council_dismissal_and_revocation(self):
+        cmd=self.council_fixture()
+        r=self.call(cmd+' --confirm '+self.call(cmd)['confirmation'])
+        args=PROPOSAL.replace('--event a','--event '+r['validation'])
+        self.call('council dismiss --event a')
+        self.call('collect '+args,ok=False)
+        self.call('contribute '+args+' --approve '+r['key'],ok=False)
+        self.assertEqual(self.call('sweep --period weekly')['attention']['pending'],[])
+        self.assertEqual(self.call('review','main'),[])
+
+    def test_council_rejoin(self):
+        cmd=self.council_fixture()
+        r=self.call(cmd+' --confirm '+self.call(cmd)['confirmation'])
+        self.call('configure isolated')
+        self.call('council discover',ok=False)
+        self.call('configure suggest')
+        args=PROPOSAL.replace('--event a','--event '+r['validation'])
+        self.call('collect '+args,ok=False)
+        self.call('contribute '+args+' --approve '+r['key'],ok=False)
+        self.assertEqual(self.call('review','main'),[])
+
+    def test_council_direct_consent(self):
+        key=self.call(CANDIDATE+' --id a')['routing']['digest']
+        self.call('register-main','main')
+        self.call('automation off')
+        self.call('automation on')
+        self.call('contribute '+PROPOSAL+' --approve '+key,ok=False)
+        self.assertEqual(self.call('review','main'),[])
+
+    def test_council_explicit_destination(self):
+        first=self.call(CANDIDATE+' --id a')['routing']
+        approval=' --approve '+first['digest']
+        for state in ('unregistered','automation off','configure isolated'):
+            if state=='automation off':
+                self.call('register-main','main')
+            elif state=='configure isolated':
+                self.call('automation on','main')
+            if state!='unregistered':
+                self.call(state,'main')
+            with self.subTest(state=state,operation='contribute'):
+                self.call('contribute '+PROPOSAL+approval,ok=False)
+            with self.subTest(state=state,operation='import'):
+                self.call('import'+approval,'main',False,first['candidate'])
+        self.call('configure suggest','main')
+        self.assertEqual(self.call('review','main'),[])
+        self.call('contribute '+PROPOSAL+approval)
+        self.assertEqual(self.call('review','main')[0]['projects'],1)
+
+    def test_council_retry(self):
+        self.call('register-main','main')
+        self.call('automation off','main')
+        for project in ('game','other'):
+            self.call('configure private',project)
+            result=self.call(CANDIDATE+' --id secret-event',project)
+            self.assertEqual(result['routing']['state'],'main-unavailable')
+        self.call('automation on','main')
+        for project,count in [('game',1),('game',1),('other',2)]:
+            result=self.call('sweep --period weekly',project)
+            self.assertFalse(result['attention']['pending'])
+            review,=self.call('review','main')
+            self.assertEqual(review['projects'],count)
+            self.assertEqual(review['proposal'],dict(role='designer',context='maps',problem='inconsistent-design',
+                             change='reuse-reference',destination='charter',exception='accessibility'))
+            for private in ('secret-event','private-key','model-a','local-evidence'):
+                self.assertNotIn(private,json.dumps(review))
+
+    def test_council_withdrawal(self):
+        for project,stage in [('game','approval --stage retired'),('other','correction')]:
+            self.call('configure private',project)
+            self.call(CANDIDATE+' --id a',project)
+            self.call(CHECKPOINT+' --id b --lesson private-key --trigger '+stage,project)
+        self.call('register-main','main')
+        for project in ('game','other'):
+            self.call('sweep --period weekly',project)
+            self.call('contribute '+PROPOSAL,project,False)
+        self.assertEqual(self.call('review','main'),[])
+
+    def test_council_permission_change(self):
+        self.assertEqual(self.call(CANDIDATE+' --id a')['routing']['state'],'pending')
+        self.call('configure private')
+        self.call('configure private','other')
+        self.call(CANDIDATE+' --id a','other')
+        self.call('configure isolated','other')
+        self.call('register-main','main')
+        for project in ('game','other'):
+            self.call('sweep --period weekly',project)
+        self.call('configure private','other')
+        self.call('sweep --period monthly','other')
+        self.assertEqual(self.call('review','main'),[])
+
+    def test_council_compact_classification(self):
+        out=self.call(CANDIDATE.split(' --context')[0]+' --compact --id a')
+        self.assertEqual(out['routing']['state'],'classification-needed')
 
     def test_cycle(self):
         self.call('register-main','main')

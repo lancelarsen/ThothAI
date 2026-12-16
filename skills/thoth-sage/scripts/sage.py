@@ -117,6 +117,7 @@ def journal():
     practical_init(db)
     ledger_init(db)
     skill_tables(db)
+    council.setup(db)
     return db
 
 
@@ -197,6 +198,7 @@ def notify(db, project, alerts, kind, identity, **detail):
 
 
 def submit(db, project, event, item):
+    check(council.receiving(db),'Main is unavailable')
     key=validate(item)
     db.execute('INSERT OR IGNORE INTO proposals VALUES(?,?)',(key,encode(item)))
     db.execute('INSERT OR IGNORE INTO votes VALUES(?,?,?)',(key,project,event))
@@ -216,9 +218,9 @@ def route(db,project,mode,entry):
         return {'state':'manual','digest':key}
     if db.execute('SELECT 1 FROM votes WHERE id=? AND project=?',(key,project)).fetchone():
         return {'state':'already-submitted','digest':key}
-    main=db.execute("""SELECT a.project FROM authority a
-        LEFT JOIN settings s ON a.project=s.project LEFT JOIN automation x ON a.project=x.project
-        WHERE COALESCE(s.mode,'suggest')!='isolated' AND COALESCE(x.state,'on')='on'""").fetchone()
+    if mode=='suggest':
+        council.preview(db,project,entry['id'],key)
+    main=council.receiving(db)
     if mode=='private' and main:
         return {'state':'submitted','digest':submit(db,project,entry['id'],item)}
     db.execute('INSERT OR IGNORE INTO pending VALUES(?,?,?,?)',(project,key,entry['id'],encode(item)))
@@ -332,6 +334,8 @@ def sweep(db,project,periods,rows,alerts,active=False):
                 benchmark_needs=[dict(model=model,release=release) for model,release in sorted(benchmarks,key=encode)],
                 benchmark_run=False)
     if 'weekly' in periods or 'monthly' in periods:
+        mode=(db.execute('SELECT mode FROM settings WHERE project=?',(project,)).fetchone() or ('suggest',))[0]
+        result['retried']=council.retry(db,project,mode,rows)
         main=db.execute('SELECT project FROM authority').fetchone()==(project,)
         result['skillHealth']=skill_health(db,project,profiles(Path.cwd(),main),rows)
         if result['skillHealth']['count']:
@@ -3045,6 +3049,7 @@ def withdraw_methods(db,project):
 
 
 def publish_counts(db,project,main,mode,enabled,rows):
+    council.publish_effects(db,project,main,mode,enabled,rows)
     if not enabled or mode=='isolated' or (not main and mode!='private'):
         db.execute('DELETE FROM rollups WHERE project=?',(project,))
         return
@@ -3142,6 +3147,7 @@ def portfolio_data(db,period='all'):
 def gold_icon(name):
     """Decorative 24-unit line icons. Each icon accompanies a text label."""
     paths = {
+        'Collective Learning': 'M2 8l10-5 10 5H2 M5 11v7m5-7v7m4-7v7m5-7v7M3 21h18',
         'Overview': 'M2 21h20 M5 21v-5m5 5V12m5 9V8m5 13V3',
         'Specialists': ('M5.5 20v-1a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v1 M1 20v-1a5 5 0 0 1 4-5 '
                         'M23 20v-1a5 5 0 0 0-4-5 M8 7.5a4 4 0 1 0 8 0a4 4 0 1 0-8 0 '
@@ -3186,6 +3192,21 @@ def gold_shell(title, subtitle, hero, panels, art, logo):
         rules.append(f'main:has(#range-{i}:checked) [data-period]:not([data-period="{i}"]){{display:none}}')
     rules.append('''
 .period{display:contents}
+.totals article:nth-child(3)>strong.unknown{font-size:clamp(.94rem,11cqi,2rem)}
+@media(max-width:760px){.totals article:nth-child(3)>strong.unknown{font-size:clamp(.91rem,16cqi,1.8rem)}}
+.rail label[for=view-7]{white-space:normal;line-height:1.2;text-align:center}
+@media(min-width:981px){.rail label[for=view-7]{text-align:left}}
+@media(min-width:761px) and (max-width:980px){fieldset:has(#view-7){grid-template-columns:repeat(8,minmax(0,1fr))}}
+.council-heading{display:flex;align-items:center;gap:.5rem .8rem;flex-wrap:wrap}
+.council-heading .badge{white-space:normal}
+.council-stages{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,7rem),1fr));gap:.75rem;margin-top:.8rem}
+.council-stages span{display:flex;align-items:center;gap:.52rem;color:var(--muted);font-size:.9rem;border-top:1px solid var(--rule);padding-top:.6rem}
+.council-stages b{font:600 1.48rem var(--display);color:var(--gold)}
+.council-heading b{margin-right:auto;font:600 1.24rem var(--display)}
+.council-heading+.change{margin:.85rem 0 .4rem;font:600 1.16rem/1.35 var(--display);color:var(--gold)}
+.council-case{display:grid;gap:.75rem;grid-template-columns:minmax(10rem,1fr) 2fr;align-items:center}
+@media(max-width:620px){.council-case{grid-template-columns:1fr}}
+
 .periods{display:flex;background:var(--panel);border:1px solid var(--border);border-radius:.65rem;overflow:hidden}
 .periods label{padding:.55rem .8rem;position:relative;cursor:pointer;font-size:.9rem}
 .periods input{opacity:0;position:absolute;inset:0;width:100%;height:100%;cursor:pointer;margin:0}
@@ -3226,7 +3247,7 @@ def gold_shell(title, subtitle, hero, panels, art, logo):
 </main></div></body></html>"""
 
 
-def refresh_portfolio(db,project):
+def refresh_portfolio(db,project,submitted=False):
     """Roll up only this project's permitted numeric evidence. Never open a peer checkout."""
     try:
         with db:
@@ -3238,7 +3259,7 @@ def refresh_portfolio(db,project):
             mode=value('SELECT mode FROM settings WHERE project=?','suggest')
             enabled=value('SELECT state FROM automation WHERE project=?','on')=='on'
             existing=value('SELECT 1 FROM rollups WHERE project=?',False)
-            if not main and mode!='private' and not existing:
+            if not main and mode!='private' and not existing and not submitted:
                 return 'local'
             eligible=enabled and mode!='isolated' and (main or mode=='private')
             publish_counts(db,project,main,mode,enabled,observations(db,project) if eligible else [])
@@ -3247,7 +3268,9 @@ def refresh_portfolio(db,project):
             folder=Path.home()/'.thoth-sage'
             if any((parent/'.git').exists() for parent in (folder,*folder.parents)):
                 return 'skipped'
-            save_dashboard(folder/'order.html',[portfolio_data(db,p) for p in ('current','month','all')])
+            views=[portfolio_data(db,p) for p in ('current','month','all')]
+            views[0]['council']=council.inbox(db)
+            save_dashboard(folder/'order.html',views)
             return 'refreshed'
     except (ValueError,OSError,sqlite3.Error):
         return 'skipped'
@@ -3298,7 +3321,8 @@ def period_panels(data,index):
     def ratio(a,b):
         return f'{fmt(a)} / {fmt(b)}' if b else 'Unknown'
     def card(title,value,note=''):
-        return f'<article><h3>{e(title)}</h3><strong>{e(value)}</strong>'+ (f'<small>{e(note)}</small>' if note else '')+'</article>'
+        attr=' class="unknown"' if value=='Unknown' else ''
+        return f'<article><h3>{e(title)}</h3><strong{attr}>{e(value)}</strong>'+ (f'<small>{e(note)}</small>' if note else '')+'</article>'
     def section(title,body,icon='Overview'):
         return f'<article><h2>{gold_icon(icon)}{e(title)}</h2>{body}</article>'
     def details(title,body):
@@ -3526,8 +3550,88 @@ def period_panels(data,index):
         academy=section('Adaptive Coaching',table(('Specialist','Competency','Setbacks','Next Exercise','Follow-Up'),
             [[portrait(r['key']),e(c['competency']),ratio(c['failures'],c['samples']),e(c['advice']),
               e(' '.join([c['trend'],c['review']]))] for r in roles for c in [r['coach']]]),'Academy')+academy
-    return dict(Hero=hero,Overview=overview,Specialists=specialists,Performance=performance,
+    def council_panel(c):
+        icon='Collective Learning'
+        title='Council of Thoth'
+        if c.get('main')!=main or not c.get('enabled'):
+            return section(title,'<p>Collective learning is off for this snapshot.</p>',icon)
+
+        def label(value):
+            return str(value).replace('-',' ').replace('_',' ').title()
+        def person(role):
+            key=next((k for k,n in TITLES.items() if n==role),None)
+            return portrait(key) if key else '<b>'+e(role)+'</b>'
+        def heading(row):
+            state=row['state']
+            tone='ok' if state in ('submitted','published','accepted') else 'warn' if state in ('main-unavailable','awaiting-approval') else ''
+            return '<div class="council-heading">'+person(row['role'])+badge(label(state),tone)+'</div>'
+        def bounded(items,render):
+            return ''.join(map(render,items[:20]))+('<small>Showing the first 20 records.</small>' if len(items)>20 else '')
+        if not main:
+            steps={'needs-validation':'Check the result on another task.',
+                   'needs-classification':'Decide which parts could help other projects.',
+                   'awaiting-approval':'Check the proposed wording and approve or dismiss it.',
+                   'main-unavailable':'Check the connection to Main before trying again.',
+                   'manual':'Review this case before sharing it.',
+                   'submitted':'Follow the proposal in Main.'}
+            def case(row):
+                return ('<div class="line council-case">'+heading(row)+'<div>'+e(label(row['signal']))
+                        +'<small>'+steps.get(row['state'],'No action needed.')+'</small></div></div>')
+            rows=bounded(c['cases'],case)
+            return section(title,'<small>Project cases across all periods. Case details stay here.</small>'+
+                           (rows or '<p>No cases to review yet.</p>'),icon)
+
+        def effects(effect):
+            def value(group,key):
+                metric=group.get(key) or {}
+                n=metric.get('n')
+                avg=metric.get('mean')
+                if not n or avg is None:
+                    return 'Unknown'
+                text=f'{avg:.1%}' if key in ('first_pass','correct') else f'{avg:,.2f}'
+                return text+f'<small>{n:,} measured</small>'
+            before,after=effect.get('before') or {},effect.get('after') or {}
+            if not (before.get('samples') or after.get('samples')):
+                return '<p>Waiting for outcomes before and after adoption.</p>'
+            measures=[('first_pass','First Pass'),('correct','Final Correct'),('redo','Redos'),('seconds','Seconds'),('tokens','Tokens')]
+            return table(('Measure',f"Before ({before.get('samples',0):,})",f"After ({after.get('samples',0):,})"),
+                         [[name,value(before,k),value(after,k)] for k,name in measures])+(
+                f'<small>{effect.get("applications",0):,} reported applications. Averages use measured tasks only. Differences alone cannot establish cause.</small>')
+
+        steps={'inbox':'Check whether the suggestion applies across projects.',
+               'review':'Review the evidence and exceptions before approving a change.',
+               'experiment':'Test the change on comparable work and review the results.',
+               'accepted':'Check the approved change before publication.',
+               'published':'Compare outcomes after adoption.'}
+        def proposal(p):
+            n=p['projects']
+            body=heading(p)+'<p class="change">'+e(p['change'])+'</p>'
+            body+='<small>'+e(p['destination'])+' · '+fmt(n)+(' supporting project' if n==1 else ' supporting projects')+'</small>'
+            if p['state'] in steps:
+                body+='<p>'+steps[p['state']]+'</p>'
+            info=line('Context',p['context'])+line('Problem',p['problem'])+line('Exception',p['exception'] or 'None recorded')
+            history=p.get('history') or []
+            info+=line('History',' · '.join(h['at']+' '+label(h['state']) for h in history[-12:]) or 'No decisions yet')
+            info+=line('Proposal ID',p['id'])
+            body+=details('Review Details and History',info)
+            effect=p.get('effect') or {}
+            if effect or p['state']=='published':
+                body+=details('Measured Effects · '+label(effect.get('status','unavailable')),effects(effect))
+            return '<article>'+body+'</article>'
+
+        counts=c['counts']
+        body='<small>Across all periods · Only generalized proposals appear here. Project cases stay private.</small>'
+        if not c['proposals'] and not any(counts.values()):
+            return section(title,body+note('No Proposals Yet','When a project shares a suggestion, review it here before adopting it.','Library'),icon)
+        body+=grid((f'<span><b>{counts.get(k,0):,}</b>{label(k)}</span>' for k in
+                    ('inbox','review','experiment','accepted','published','rejected','superseded')),'council-stages')
+        return section(title,body,icon)+'<div class="split">'+bounded(c['proposals'],proposal)+'</div>'
+
+    result=dict(Hero=hero,Overview=overview,Specialists=specialists,Performance=performance,
                 Quality=quality,Library=library,Academy=academy,Costs=costs)
+    if index==0 and data.get('council') is not None:
+        result['Council']=council_panel(data['council'])
+    return result
 
 
 def dashboard(data):
@@ -3541,9 +3645,15 @@ def dashboard(data):
             cls='totals' if key=='Hero' else 'period'
             out+=f'<div class="{cls}" data-period="{i}">{body}</div>'
         return out
+    council=periods[0].pop('Council','')
     panels={k:combine(k) for k in periods[0] if k!='Hero'}
     data=data[0]
     main=data.get('portfolio',False)
+    if council:
+        if main:
+            panels['Collective Learning']=council
+        else:
+            panels['Library']+=council
     artwork=small(Path(__file__).with_name('art.json')).replace(b'\r\n',b'\n')
     check(hashlib.sha256(artwork).hexdigest()=='31e550f06a13040bdf2074cb83f5cbd52a028dffb0a5da385a3c7c085c136843','Unverified artwork')
     ART_URL,LOGO_URL,ATLAS_URL=json.loads(artwork)
@@ -3565,6 +3675,11 @@ def action(db, project, args):
     op = args.command
     if (op=='configure' and (args.mode=='isolated' or (not main and args.mode!='private'))) or (op=='automation' and args.state=='off'):
         withdraw_methods(db,project)
+    if (op=='configure' and args.mode!=mode) or (op=='automation' and args.state=='off'):
+        council.withdraw(db,project)
+    if op=='council':
+        check(automation=='on','Automatic Sage is disabled for this project')
+        return council.action(db,project,mode,args)
     if op == 'configure':
         db.execute('INSERT OR REPLACE INTO settings VALUES (?,?)',(project,args.mode))
         return {'mode':args.mode}
@@ -3684,6 +3799,7 @@ def action(db, project, args):
         check(not args.active_projects or (main and mode!='isolated'),'Active project counts require non-isolated Main')
         alerts=[]
         result=sweep(db,project,[args.period],observations(db,project),alerts,args.active_projects)
+        result['candidate']=council.discover(db,project,mode,observations(db,project),automatic=True)
         return dict(result,alerts=alerts,attention=attention(db,project,mode,main,alerts))
     if op == 'health':
         info = health(args.paths)
@@ -3807,11 +3923,16 @@ def action(db, project, args):
                 notify(db,project,alerts,'peer-review',args.id,role=args.role,reviewer=plan['name'])
         if entry.get('preference') and entry['preference'] in preference_candidates(observations(db,project)):
             notify(db,project,alerts,'preference-candidate',entry['preference'],role=args.role)
+        lead=None
+        if args.trigger=='goal':
+            lead=council.discover(db,project,mode,observations(db,project),args.goal)
+        if args.trigger in ('task','goal') and args.scope!='personal' and not periods and mode=='private':
+            council.retry(db,project,mode,rows if args.trigger=='task' else observations(db,project))
         cpd=continuous(db,project,entry,at,comparison)
         summary=sweep(db,project,periods,rows,alerts) if periods else None
         instructions=charter_health(db,project,alerts) if args.trigger=='instructions' and not periods else None
         return dict(recorded=args.id,development=cpd,attribution='reported',replayed=False,signals=flags,comparison=comparison,
-                    routing=routing,sweeps=periods,summary=summary,health=instructions,
+                    routing=routing,candidate=lead,sweeps=periods,summary=summary,health=instructions,
                     attention=attention(db,project,mode,main,alerts),alerts=alerts)
     if op in ('report','benchmark','history'):
         rows = observations(db,project)
@@ -3821,27 +3942,34 @@ def action(db, project, args):
         check(2<=args.window<=1000,'Window must be 2 through 1000')
         return report(rows,args.window)
     if op in ('collect','contribute','export'):
-        check(mode!='isolated','Isolated project')
+        check(mode!='isolated' and automation=='on','Contributions disabled')
         raw = one('SELECT data FROM events WHERE project=? AND id=?',project,args.event)
         check(raw,'Unknown local observation')
         event = json.loads(raw)
         check(event['scope']=='universal' and event['level'] in ('validated','adapted'), 'Need validated universal candidate')
-        state=lessons(observations(db,project)).get((event['role'],event.get('lesson')),{})
-        check(state.get('stage') not in ('retired','under-review'),'Lesson is no longer eligible')
+        check(council.eligible(event,lessons(observations(db,project))),'Lesson is no longer eligible')
+        closed=one("SELECT 1 FROM council_cases WHERE project=? AND json_extract(outcome,'$.state') IN ('withdrawn','dismissed') AND json_extract(outcome,'$.validation')=?",project,args.event)
+        check(not closed,'Council case closed')
         item = {k:getattr(args,k) for k in FIELDS if k!='role'}
         item['role'] = event['role']
         key = validate(item)
+        if event.get('origin'):
+            check(item=={k:event[k] for k in FIELDS},'Classification differs from reviewed evidence')
         if op=='collect':
+            if mode=='suggest':
+                council.preview(db,project,args.event,key)
             return {'candidate':item, 'digest':key,'mode':mode}
         if op=='export':
             check(mode=='manual' and args.approve==key, 'Manual mode and matching approval required')
             return item
-        check(mode=='private' or (mode=='suggest' and args.approve==key),'Contribution needs permission')
+        check(mode=='private' or (mode=='suggest' and args.approve==key and one(
+              'SELECT 1 FROM council_previews WHERE project=? AND event=? AND key=?',project,args.event,key)),
+              'Contribution needs a current preview and permission')
         check(not args.approve or args.approve==key,'Changed proposal')
         return {'submitted':submit(db,project,args.event,item)}
     check(one('SELECT project FROM authority')==project, 'Use the registered main checkout')
     if op=='import':
-        check(mode!='isolated','Isolated project')
+        check(council.receiving(db),'Main is unavailable')
         raw=sys.stdin.buffer.read(4097)
         check(len(raw)<=4096,'Oversized import')
         item=json.loads(raw)
@@ -3850,11 +3978,14 @@ def action(db, project, args):
         db.execute('INSERT OR IGNORE INTO proposals VALUES(?,?)',(key,encode(item)))
         return {'imported':key}
     if op=='review':
-        return [dict(id=k,proposal=item,roleLabel=TITLES[item['role']],projects=one('SELECT count(*) FROM votes WHERE id=?',k),
+        return [dict(id=k,proposal=item,roleLabel=TITLES[item['role']],projects=support,
                      history=[dict(at=t,state=s,evidence=e) for t,s,e in db.execute('SELECT at,state,evidence FROM decisions WHERE id=? ORDER BY rowid',(k,))],
                      state=one('SELECT state FROM decisions WHERE id=? ORDER BY rowid DESC LIMIT 1',k) or 'inbox')
-                for k,body in db.execute('SELECT id,data FROM proposals ORDER BY rowid') for item in [json.loads(body)]]
+                for k,body,support in db.execute('''SELECT p.id,p.data,count(v.project) FROM proposals p
+                    LEFT JOIN votes v ON v.id=p.id GROUP BY p.id ORDER BY count(v.project) DESC,p.rowid''')
+                for item in [json.loads(body)]]
     if op=='decide':
+        check(council.receiving(db),'Main is unavailable')
         check(one('SELECT 1 FROM proposals WHERE id=?',args.id),'Unknown candidate')
         current=one('SELECT state FROM decisions WHERE id=? ORDER BY rowid DESC LIMIT 1',args.id) or 'inbox'
         check(args.state in NEXT.get(current,()),'Invalid review transition')
@@ -4211,8 +4342,9 @@ def refresh(db,project,root):
                 if current:
                     current=[r for r in rows if r.get('generation')==1 or
                              (r.get('trigger')!='task' and r['recorded']>=current[0]['recorded'])]
-                save_dashboard(local/'mastery.html',[mastery_data(db,project,selected,batch,mode)
-                               for batch in (current,last_month(rows))]+[snapshot])
+                views=[mastery_data(db,project,selected,batch,mode) for batch in (current,last_month(rows))]+[snapshot]
+                views[0]['council']=council.local_panel(db,project,mode,rows)
+                save_dashboard(local/'mastery.html',views)
         return {'status':'refreshed','practicalDue':[item['key'] for item in snapshot['roles'] if item['practicalDue']] if selected else [],'dashboard':'.thoth/local/mastery.html' if selected else None,'performanceProfiles':len(selected),'academyDue':pending_trials if selected else []}
     except Exception:
         # The successful journal transaction is independent of this optional local view.
@@ -4228,6 +4360,7 @@ def main():
     sub=parser.add_subparsers(dest='command',required=True)
     for op in ('status','register-main','review','refresh-status','compare-guides'):
         sub.add_parser(op)
+    council.parser(sub)
     skills_parser(sub,role_option)
     library_parser(sub,role_option)
     ledger_parser(sub)
@@ -4328,10 +4461,18 @@ def main():
     try:
         with db:
             db.execute('BEGIN IMMEDIATE')
-            output=None if args.command=='refresh-status' else action(db,project,args)
+            if args.command=='refresh-status':
+                output=None
+                mode,enabled=db.execute("SELECT COALESCE((SELECT mode FROM settings WHERE project=?),'suggest'),COALESCE((SELECT state FROM automation WHERE project=?),'on')",(project,project)).fetchone()
+                if enabled=='on' and mode!='isolated':
+                    rows=observations(db,project)
+                    council.retry(db,project,mode,rows)
+                    council.discover(db,project,mode,rows,automatic=True)
+            else:
+                output=action(db,project,args)
         if args.command=='refresh-status':
             output=refresh(db,project,root)
-        elif args.command in ('configure','register-main','record','checkpoint','sweep','decide','import','contribute','automation') or getattr(args,'save',False):
+        elif args.command in ('configure','register-main','record','checkpoint','sweep','decide','import','contribute','automation','council') or getattr(args,'save',False):
             refreshed=refresh(db,project,root)
             if args.command=='checkpoint' and not output.get('replayed') and args.trigger in ('task','goal','milestone','release') and args.scope!='personal':
                 due=refreshed.get('practicalDue',[])
@@ -4346,13 +4487,15 @@ def main():
             refresh(db,project,root)
         if args.command=='brief' and args.assignment:
             refresh(db,project,root)
-        if (args.command in ('checkpoint','configure','automation','refresh-status','sweep','register-main')
+        if (args.command in ('checkpoint','configure','automation','refresh-status','sweep','register-main','decide','import','contribute','council')
                 or args.command=='skills' and args.operation=='sharing' and args.state!='status'):
-            state=refresh_portfolio(db,project)
+            state=refresh_portfolio(db,project,args.command=='contribute')
             if args.command=='refresh-status':
                 output['portfolio']=state
         if args.command=='checkpoint' and args.compact:
             practical=output.get('practicalDue')
+            lead=output.get('candidate')
+            routing=output.get('routing')
             review=output.get('development') or {}
             output=dict(recorded=output['recorded'],replayed=output['replayed'],
                         alerts=[item['kind'] for item in output['alerts']],
@@ -4360,6 +4503,10 @@ def main():
                         repeat=review.get('repeated',False),sweeps=output['sweeps'],
                         queued=len(output.get('academyDue',[])),
                         pending=sum(len(items) for items in output.get('attention',{}).values()))
+            if routing and routing['state']!='local':
+                output['routing']={k:routing[k] for k in ('state','digest') if k in routing}
+            if lead:
+                output['candidate']={k:lead[k] for k in ('event','role','signal')}
             if practical:
                 output['practicalDue']=practical
             if review.get('retrospective'):
@@ -4382,6 +4529,22 @@ def main():
         print(encode(output))
     finally:
         db.close()
+
+
+def load_council():
+    from types import ModuleType
+    path=Path(__file__).with_name('council.py')
+    source=small(path,256*1024).replace(b'\r\n',b'\n')
+    check(hashlib.sha256(source).hexdigest()=='93eee29984fbac28a9ee7c39677ce251ea778705f39a8b0744d74698d900aae8','Unverified Council helper')
+    module=ModuleType('thoth_council')
+    for key in ('ROLES','TITLES','FIELDS','lessons','signals','weakness','setback','summarize','submit',
+                'validate','encode','digest','observations','route','check','bounded','now'):
+        setattr(module,key,globals()[key])
+    exec(compile(source,str(path),'exec'),vars(module))
+    return module
+
+
+council=load_council()
 
 
 if __name__=='__main__':

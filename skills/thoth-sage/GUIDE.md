@@ -14,7 +14,7 @@ The first CLI call creates a private SQLite file under the current user's home a
 
 Use [Automatic Sage Checkpoints](../thoth-goal/references/coordination.md#automatic-sage-checkpoints) for ordinary tasks without waiting for a separate request. First verify that this project selected Sage and permits journal writes. Even `status` can initialize private storage. Never run an editable project script based on its name alone. Confirm the trusted installed helper supports these commands. Stop automatic recording if the project opted out, automation is off, or the scope or helper cannot be verified. Preserve older selections. A manual assessment remains possible within the user's request.
 
-Automation defaults to on for selected projects. Check `status` for automation, contribution mode and Main identity. Use `automation off` or `automation on` only at the owner's direction and verify the change with `status`. Neither command changes sharing permission. Explicit reports remain separate from automatic work.
+Automation defaults to on for selected projects. Check `status` for automation, contribution mode and Main identity. Use `automation off` or `automation on` only at the owner's direction and verify the change with `status`. The configured contribution mode stays in place. Turning automation off withdraws pending Council items and disables the optional invocation adapter and method voting. Recheck separate grants before resuming. Explicit reports remain separate from automatic work.
 
 Issue each Python command separately using the verified literal absolute path. Check status first. Automatic fields use short opaque identifiers with letters, digits, dots, underscores or hyphens, starting with a letter or digit. Never put prose or paths in evidence. Use one stable ID per role and event. Use the actual model identifier or `unknown`. Keep task categories consistent. Omit measurements you cannot verify. A failing baseline and final verified outcome are two different events.
 
@@ -69,25 +69,65 @@ Health compares word counts with the previous saved snapshot, flags repeated lin
 
 For a model change run fresh sessions with identical authorized synthetic tasks and a held-out grader. Compare unaided, project guidance, full charter, simplified charter, relevant learning and coordinated review. Record actual model settings, applied decisions before edits, first-pass acceptance, errors, rework and cumulative costs. Unavailable or failed runs stay visible. Never claim a benchmark ran from journal summaries alone.
 
-## Collect and Contribute
+## Council of Thoth
 
-Choose a contribution mode with the project owner. Check `status` first. Run `configure isolated`, `configure suggest`, `configure private` or `configure manual` only after authorization. Check status again. Isolated blocks contribution and candidate collection. Local measurement follows the separate automation setting and project permissions. Suggest is the default and requires approval of the exact candidate. Private permits submission to the local inbox when running the contribution procedure. Manual allows an approved export to standard output only. Changing a mode controls future submissions and does not revoke earlier contributions.
+Sage looks for a lesson that could help another project. At goal close it opens at most one local case, prioritizing a recurring setback, rework, a missed lesson and then a verified fix. Look for `candidate` in the compact result. A sweep or `refresh-status` can catch up on earlier eligible work. Discovery uses project and universal evidence. Task-only and personal records stay out. It takes no model call.
 
-Keep task details within their task, project rules in their mapped authority and personal preferences in authorized private guidance. Only a validated or adapted, genuinely reusable lesson may be marked `--scope universal`. Local Sage generalizes it to a bounded combination of context, problem, change, destination and exception. Review the complete combination for sensitivity even when no project name appears. Unsupported ideas stay local. Never encode free text through field selections.
+Open **Library** in the project dashboard for status. Run `council list` for local IDs. Use `council discover` for an explicit search or `council dismiss --event CASE` to close an unsuitable unsubmitted case. Keep a project-specific rule with its owner.
+
+### Check the Evidence
+
+Sage looks among the latest 20 eligible later results for a pair from the original specialist. **Needs Validation** means a check is missing. **Needs Classification** means a pair is available. Inspect the evidence before using it.
+
+- **Test** repeats the original task category with a validated or adapted lesson. Match the original lesson if present. Its current stage must be validated or established.
+- **Control** uses a different task category without applying that same lesson. Pick a nearby case where the proposed rule should stay out.
+- Both tasks must pass their first check and finish correctly without rework, a failed review or a setback signal. Verify each with `test`, `source`, `visual`, `review` or `receipt`. Give the original event, test and control distinct evidence references. Use actual checkpoint IDs for the three command arguments.
+
+### Generalize the Lesson
+
+Use six fields. Sage supplies the original `role`. Use `council validate --help` to choose the `context`, `problem`, proposed `change`, intended `destination` and limiting `exception`. Check the whole combination for sensitivity. Keep unsupported ideas local. Never encode private text in the choices.
+
+In this example, a team missed a boundary case during migration. Replace `CASE`, `TEST` and `CONTROL` with the IDs from the local list. Preview first. After reviewing the pair and classification, repeat the exact command with the returned `confirmation` in place of `TOKEN`. Check contribution mode first because Private can send immediately.
 
 ```text
-python -I sage.py collect --event trial-24 --context maps --problem inconsistent-design --change reuse-reference --destination charter --exception accessibility
+python -I sage.py council list
+python -I sage.py council validate --event CASE --test TEST --control CONTROL --context migration --problem missing-test --change add-regression --destination test --exception incompatible-version
+python -I sage.py council validate --event CASE --test TEST --control CONTROL --context migration --problem missing-test --change add-regression --destination test --exception incompatible-version --confirm TOKEN
 ```
 
-For `$thoth-sage collect`, show the candidate and digest. For `$thoth-sage contribute`, replace collect with contribute, retain identical arguments and add `--approve DIGEST` after explicit approval in Suggest. Private still requires a project-authorized operation. Manual uses `export` with the same approval. Confirm the destination before transferring an export. Only the bounded candidate travels. Local support counts represent distinct checkout paths and can include copies of one project. Manual imports do not add verified support counts. An isolated main checkout rejects imports.
+`--confirm` binds this checkout, mode, evidence and classification. A changed preview needs a new review. Confirmation records a separate universal validation event and preserves the original scores. The returned `validation` identifies that event. The `key` is the stable digest of the six fields. Different checkouts can support the same proposal.
+
+## Collect and Contribute
+
+Check `status`. Only the owner can authorize a change with `configure suggest`, `configure private`, `configure manual` or `configure isolated`. Verify the resulting mode. Sharing a generalized proposal is separate from [method voting](#collective-method-review) and Library preferences.
+
+| Mode | What Happens After Validation |
+|---|---|
+| Suggest | Default. The candidate stays local until the owner approves that exact proposal. |
+| Private | Submit automatically to the authorized local Main inbox. If Main is unavailable, the source project retries unchanged eligible items at later checkpoints, sweeps or `refresh-status`. |
+| Manual | Keep the candidate local. Use `export` with exact approval and confirm the destination before transferring the six fields. |
+| Isolated | Disable Council discovery, validation and contribution. Local measurements follow the separate automation permission. |
+
+For Suggest, use the returned `validation` as `VALIDATION` and keep the same five choices. Show the complete `collect` preview. Only after explicit approval use its `digest` as `DIGEST`. Never substitute the confirmation token. Manual uses `export` in place of `contribute`. An already validated or adapted universal lesson can use its own eligible event ID for this procedure.
+
+```text
+python -I sage.py collect --event VALIDATION --context migration --problem missing-test --change add-regression --destination test --exception incompatible-version
+python -I sage.py contribute --event VALIDATION --context migration --problem missing-test --change add-regression --destination test --exception incompatible-version --approve DIGEST
+```
+
+Changing mode or disabling automation clears pending work, previews and shared outcome summaries. Earlier unsubmitted cases cannot silently transfer under a later grant. Preserve prior submissions and decision history. Only eligible sources retry. Main never scans other projects. Distinct checkout identities can include several copies of one project. A manual import adds no verified support count.
 
 ## Review in Main Thoth
 
-Only the owner designates the trusted main checkout. Run `register-main` once there with explicit authority. Use `review` for the private inbox and history. For an approved manual import pass the exported JSON on standard input to `import --approve DIGEST`. Treat incoming suggestions as hypotheses. Group equivalent candidates, seek contrary examples and test a small change on a synthetic fixture without copying source-project data.
+Only the owner designates the trusted main checkout. Run `register-main` once there with explicit authority. Open **Collective Learning** on the Main dashboard or use `review` for the private inbox and decision history. For an approved manual import pass the exported JSON on standard input to `import --approve DIGEST`. Treat incoming suggestions as hypotheses. Group equivalent candidates, seek contrary examples and test a small change on a synthetic fixture without copying source-project data.
 
-Use `decide ID STATE --evidence REFERENCE` to record inbox to review, review to experiment, experiment to review or accepted, or rejection before acceptance. Accepted proposals can become published or superseded. Published proposals can be superseded. Acceptance, publication and supersession require separate `--qa REFERENCE` and `--chief REFERENCE` from actual reviews. These are references to check, not signatures. Keep failed experiments. Record release pins only after independent verification. No command edits a charter or publishes a release.
+Use `decide ID STATE --evidence REFERENCE` to record inbox to review, review to experiment, experiment to review or accepted, or rejection before acceptance. Accepted proposals can become published or superseded. Published proposals can be superseded. Acceptance, publication and supersession require separate `--inquisitor REFERENCE` and `--vizier REFERENCE` from actual reviews. These are references to check, not signatures. Keep failed experiments. Record release pins only after independent verification. No command edits a charter or publishes a release.
 
 Vizier assigns the approved change to the domain owner. Prefer a regression test or helper fix for deterministic mistakes. Consolidate shared rules, keep uncommon details in references and remove obsolete advice only after comparison. Follow the project's reviewed release and update policy. Test clean installation and reviewed upgrades against preserved local decisions. Verify the published channel and compare subsequent work. Assess Sage by improvements that survive these checks and by recommendations it should have declined.
+
+### Measure Published Changes
+
+Record `published` only after verifying the ready release. Each supporting checkout compares its last five tasks before publication and first five after it for the same specialist, task category and known model. Main combines eligible summaries only from projects with both windows. Check first pass, final correctness, redos, seconds and tokens with their measured sample counts. Missing values stay unknown. A reported application requires evidence for that specific lesson at the applied, validated or adapted level. A task can pass without using the lesson. Publication alone cannot establish installation, use or cause.
 
 ## Professional Development
 
@@ -95,7 +135,7 @@ Sage refreshes each selected role's private profile alongside local status. In `
 
 The [development procedure](../thoth-goal/references/coordination.md#professional-development) connects coaching to the next assignment. Each report separates instruction checks from measured task results. Compare matched role, model and task groups in sets of five. Missing evidence stays unknown. Review differences in release, task difficulty, effort and tools before drawing conclusions. A trend alone cannot prove that a guide caused an improvement.
 
-The shared guides live next to ROLE.md. Use the existing project learning workflow to record validated lessons. Keep local drafts, raw observations and performance reports out of updates and contributions. Disabled automation pauses report maintenance. A scheduled sweep from Main refreshes other projects' evidence in the journal. Their files refresh on their next writable use.
+The shared guides live next to ROLE.md. Use the existing project learning workflow to record validated lessons. Keep local drafts, raw observations and performance reports out of updates and contributions. Disabled automation pauses report maintenance. Each source project refreshes its evidence and files on its next eligible writable use. Main reads permitted summaries from the local journal.
 
 ## Individual Plans and Portfolios
 
@@ -224,9 +264,9 @@ The example counts one revision, a missed first pass and a successful final resu
 
 ### Two Private Dashboards
 
-Open `.thoth/local/mastery.html` for this project. Open `~/.thoth-sage/order.html` for Main on the same computer and user account. Use the theme switch for light or dark mode. Performance and Quality show what was measured. Charts cover seven local calendar days. Headline counts follow the selected period. Reload after a writable checkpoint or `refresh-status`. Sage regenerates snapshots during work. There is no polling service.
+Open `.thoth/local/mastery.html` for this project. Open `~/.thoth-sage/order.html` for Main on the same computer and user account. The project has seven tabs, with local [Council](#council-of-thoth) cases in **Library**. Main adds an eighth tab, **Collective Learning**, for generalized proposals and measured effects. Council records span all periods. Use the theme switch for light or dark mode. Performance and Quality show what was measured. Charts cover seven local calendar days. Headline counts follow the selected period. Reload after a writable checkpoint or `refresh-status`. Sage regenerates snapshots during work. There is no polling service.
 
-Main combines numeric summaries from enabled Main and eligible private-mode projects after their helpers refresh. Task-only and personal observations stay out. Manual, suggest-only and isolated child projects do not participate. Changing mode does not grant retroactive permission. Project names, task labels, raw histories, model names, receipts and private notes stay out of the aggregate. A small group can still reveal outcomes. Keep both files private. Respect owner edits and check skipped refreshes. Existing projects need a reviewed update with Sage enabled.
+Main combines numeric summaries from enabled Main and eligible private-mode projects after their helpers refresh. Task-only and personal observations stay out. Manual, Suggest and Isolated child projects stay out of numeric performance summaries. Approved proposals have their own contribution rules. Changing mode does not grant retroactive permission. Project names, task labels, raw histories, model names, receipts and private notes stay out of the aggregate. A small group can still reveal outcomes. Keep both files private. Respect owner edits and check skipped refreshes. Existing projects need a reviewed update with Sage enabled.
 
 ## Adaptive Coaching and Collective Intelligence
 

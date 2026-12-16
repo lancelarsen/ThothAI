@@ -142,6 +142,14 @@ Sage uses task, stack, risk and recent evidence to order suggestions. Invoking a
 
 The Academy gives each specialist synthetic work with and without a short method. A second pair reverses the order on new material within the existing allowance. Repeated improvement can qualify the method for independent review. Retiring a method preserves its history. A favorable exercise alone cannot establish a gain on real work.
 
+### Council of Thoth
+
+A specialist catches a mistake in a migration. Can another project avoid it? At goal close, Sage can flag one local case and look for two later checks. One tests the fix. The other checks a nearby situation where the rule should stay out.
+
+Open **Library** on the project dashboard to review a case. The [Council of Thoth](skills/thoth-sage/GUIDE.md#council-of-thoth) turns a verified lesson into six choices covering the role, context, problem, change, destination and exception. Suggest keeps it local until you approve that proposal. Private can submit it automatically on this computer. Manual requires an approved export. Isolated keeps the Council off.
+
+Main adds an eighth tab, **Collective Learning**. Follow a proposal through independent review, testing and publication. After release, compare similar tasks before and after the change. Sage reports how often a specialist applied that lesson and how many tasks passed as separate measures.
+
 ### Sage's Performance Ledger
 
 **Current Generation** shows work under the new [first-check rules](skills/thoth-sage/GUIDE.md#first-check-accountability). Switch to **Last 30 Days** or **All Time** for historical context. Sage checks assignment IDs against the goal roster and requires a first result or a reason for the gap. Vizier supplies the dispatch list. Work outside Thoth remains unobserved.

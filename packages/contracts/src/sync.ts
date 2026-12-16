@@ -17,7 +17,7 @@ export const PROJECT_ACTION_SKILLS = ["thoth-install", "thoth-update", "thoth-in
 export const PROJECT_ACTION_ASSET_PATHS = PROJECT_ACTION_SKILLS.flatMap(name=>[`skills/${name}/SKILL.md`, `skills/${name}/agents/openai.yaml`]);
 export function roleSkillAssets(role:AgentRole):string[] {
   const files=roleSkillNames(role).flatMap(name=>[`skills/${name}/SKILL.md`,`skills/${name}/agents/openai.yaml`]);
-  if(role==="sage")files.push("skills/thoth-sage/GUIDE.md","skills/thoth-sage/scripts/sage.py","skills/thoth-sage/scripts/art.json","skills/thoth-sage/scripts/methods.json","skills/thoth-sage/scripts/scenarios.json");
+  if(role==="sage")files.push("skills/thoth-sage/GUIDE.md","skills/thoth-sage/scripts/sage.py","skills/thoth-sage/scripts/council.py","skills/thoth-sage/scripts/art.json","skills/thoth-sage/scripts/methods.json","skills/thoth-sage/scripts/scenarios.json");
   return files;
 }
 

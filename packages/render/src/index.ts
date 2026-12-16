@@ -89,6 +89,7 @@ function bundle(input:unknown):CanonicalBundle {
   check(aliases===0||aliases===ROLE_ALIAS_ASSET_PATHS.length&&sage,"Role alias closure is incomplete.");
   const sageSource=value.files.find(f=>f.path==="skills/thoth-sage/scripts/sage.py");
   const entrypoints=ROLE_ENTRYPOINT_ASSET_PATHS.filter(path=>
+    (path!=="skills/thoth-sage/scripts/council.py"||Buffer.from(sageSource?.content.contentBase64??"","base64").includes("council.py"))&&
     (path!=="skills/thoth-sage/scripts/scenarios.json"||Buffer.from(sageSource?.content.contentBase64??"","base64").includes("scenarios.json"))&&
     (path!=="skills/thoth-sage/scripts/methods.json"||Buffer.from(sageSource?.content.contentBase64??"","base64").includes("methods.json"))&&
     (path!=="skills/thoth-sage/scripts/art.json"||Buffer.from(sageSource?.content.contentBase64??"","base64").includes("art.json"))&&
