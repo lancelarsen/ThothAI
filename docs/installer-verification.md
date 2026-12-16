@@ -1,6 +1,14 @@
 # Installer Verification
 
-## Current 2026.1215.2 Release
+## Current 2026.1215.3 Release
+
+Installer [08900b181c](https://github.com/lancelarsen/ThothAI/commit/08900b181cc6b2f1a1d919e356352943f477eb86) selects [helper c74c8ad13f](https://github.com/lancelarsen/ThothAI/commit/c74c8ad13f70d454db4f79503fac3cdb58edcad8). The source archive SHA-256 is `f6085a98e2ad3ab58090d79c21cf1610eed31bae2da17b7c4d5948bc190a755f`. All 409 files matched the staged source. The isolated GitHub installation matched all 133 files across 31 skills.
+
+On Windows x64, both a new project and an existing project retained their authority guides, all eleven specialist charters and Scribe records on repeat setup. A reviewed upgrade from 2026.1215.2 preserved the private memory, lesson draft, prior grade and project-owned instructions. Doctor reported a healthy installation. A separate development fixture with Sage disabled verified interrupted apply, resume, a second update with no changes and rollback to the original 2026.1206.3 pin.
+
+All 97 Sage checks passed on both source trees. The installed helper completed a synthetic eleven-role goal. A separate exercise verified all eleven specialists could validate a fix and a control without submitting their cases in Suggest mode. The [Council of Thoth](../skills/thoth-sage/GUIDE.md#council-of-thoth) checks covered exact approvals, unavailable and isolated destinations, retry, withdrawal, missing classification and matched measurements. Chrome checks used both themes, five viewport widths and all three time ranges on Main and project dashboards. The synthetic before and after values demonstrate reporting only. Live improvement, automatic agent selection and native macOS and Linux installation remain unverified.
+
+## Previous 2026.1215.2 Release
 
 Installer `ab24a0847d9c320b91a809d22a53a44177b6ae7e` selects helper `cd05340b821e4dfe1a0bc35ebe0d1eca65cf9771`. SHA-256 is `428ace8c11404b1d770f54db28cf137abb3745e0ad0cbecb2deb2dc0393f585e`. All 407 downloaded files matched the source archive. A clean Codex profile recognized 31 skill folders.
 
