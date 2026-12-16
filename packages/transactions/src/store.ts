@@ -10,6 +10,9 @@ const MAX_JOURNAL_BYTES = 96 * 1024 * 1024;
 const MAX_INSTALLATION_BYTES = 12 * 1024 * 1024;
 const MAX_MUTATION_BYTES = 3 * 1024 * 1024;
 const MAX_RECORDS = 1000;
+// Keep both full-history readers within the existing physical read-only limit.
+const MAX_STORE_BYTES = 256 * 1024 * 1024;
+const RECOVERY_RESERVE_BYTES = 32 * 1024 * 1024;
 const MAX_STAGED_INTENTS = 100000;
 const identifier = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 const same = (a: unknown, b: unknown): boolean => digestRecord(a) === digestRecord(b);
@@ -99,7 +102,7 @@ function readOnlyDatabaseFingerprint(path: string): string {
   const handle = openSync(path,"r");
   try {
     const before = fstatSync(handle), header = Buffer.alloc(100);
-    if (before.size > 256*1024*1024) fail("store-readonly-bound", "Read-only binding database exceeds its 256 MiB inspection limit.");
+    if (before.size > MAX_STORE_BYTES) fail("store-readonly-bound", "Read-only binding database exceeds its 256 MiB inspection limit.");
     if (!before.isFile() || before.nlink !== 1 || readSync(handle,header,0,100,0) !== 100 || !header.subarray(0,16).equals(Buffer.from("SQLite format 3\0")) || header[18] !== 1 || header[19] !== 1) fail("store-readonly-format", "Read-only binding requires a complete rollback-format SQLite database.");
     const after = fstatSync(handle), named = lstatSync(path);
     const stamp = (stat: typeof before) => [stat.dev,stat.ino,stat.size,stat.mtimeMs,stat.ctimeMs];
@@ -190,6 +193,7 @@ export class TransactionStore {
       this.bound = bound;
       this.db.setAuthorizer((action,table,functionName,database,origin) => {
         if (origin !== null || database !== null && database !== "main") return constants.SQLITE_DENY;
+        if (action === constants.SQLITE_PRAGMA && this.access === "read-write" && functionName === null && (table === "page_count" || table === "page_size")) return constants.SQLITE_OK;
         if (action === constants.SQLITE_SELECT || action === constants.SQLITE_TRANSACTION && this.access === "read-write") return constants.SQLITE_OK;
         if (this.access === "read-only" && [constants.SQLITE_INSERT,constants.SQLITE_UPDATE].includes(action)) return constants.SQLITE_DENY;
         if ([constants.SQLITE_READ,constants.SQLITE_INSERT,constants.SQLITE_UPDATE].includes(action) && table !== null && Object.hasOwn(tables,table)) return constants.SQLITE_OK;
@@ -208,6 +212,15 @@ export class TransactionStore {
     this.db.exec("BEGIN IMMEDIATE;");
     try { const result = operation(); this.active(); this.db.exec("COMMIT;"); return result; }
     catch (error) { if (this.db.isTransaction) this.db.exec("ROLLBACK;"); throw error; }
+  }
+  /** Check uncommitted growth before admitting new work. Never gate an existing recovery on reserve. */
+  private checkAdmissionCapacity(): void {
+    const pages = Number(this.db.prepare("PRAGMA main.page_count").get()?.page_count);
+    const size = Number(this.db.prepare("PRAGMA main.page_size").get()?.page_size);
+    const bytes = Math.max(pages * size, lstatSync(this.databasePath).size);
+    if (!Number.isSafeInteger(bytes) || pages < 1 || size < 1 || bytes > MAX_STORE_BYTES - RECOVERY_RESERVE_BYTES) {
+      fail("record-limit", "New transaction exceeds the private storage limit including the 32 MiB recovery reserve. Retained history was preserved.");
+    }
   }
   private state(value: unknown): InstallationState {
     const state = checkedState(value);
@@ -236,6 +249,7 @@ export class TransactionStore {
       if (Number(this.db.prepare("SELECT count(*) AS count FROM staged_mutations WHERE transaction_id=?").get(transactionId)?.count) >= MAX_PREVIEW_ARTIFACTS) fail("record-limit", `A transaction cannot exceed ${MAX_PREVIEW_ARTIFACTS} staged mutations.`);
       if (Number(this.db.prepare("SELECT count(*) AS count FROM staged_mutations").get()?.count) >= MAX_STAGED_INTENTS) fail("record-limit", "Private retained and orphan staging limit exceeded; no recovery records were removed.");
       this.db.prepare("INSERT INTO staged_mutations VALUES (?,?,?,?,?)").run(intent.token,transactionId,intent.path,encoded(intent,MAX_MUTATION_BYTES),digestRecord(intent));
+      this.checkAdmissionCapacity();
     });
   }
   private mutationRow(row: Row): StoredMutation {
@@ -312,7 +326,7 @@ export class TransactionStore {
     if (this.access === "read-only") {
       let count = 0, bytes = 0;
       for (const row of this.db.prepare("SELECT length(CAST(record_json AS BLOB)) AS bytes FROM transactions ORDER BY transaction_id LIMIT 1001").iterate()) {
-        if (++count > MAX_RECORDS || typeof row.bytes !== "number" || !Number.isSafeInteger(row.bytes) || row.bytes < 0 || (bytes += row.bytes) > 64*1024*1024) fail("store-readonly-bound", "Read-only transaction receipt inventory exceeds its 64 MiB aggregate bound.");
+        if (++count > MAX_RECORDS || typeof row.bytes !== "number" || !Number.isSafeInteger(row.bytes) || row.bytes < 0 || (bytes += row.bytes) > MAX_STORE_BYTES) fail("store-readonly-bound", "Read-only transaction receipt inventory exceeds its 256 MiB aggregate bound.");
       }
     }
     this.active();
@@ -365,6 +379,7 @@ export class TransactionStore {
       }
       if (record.phase === "complete" && currentDigest !== digestInstallationState(record.direction === "forward" ? record.core.after : record.core.rollback)) fail("invalid-transition", "Completion requires the corresponding published installation generation.");
       this.db.prepare("INSERT INTO transactions VALUES (?,?,?,?,?,?) ON CONFLICT(transaction_id) DO UPDATE SET record_json=excluded.record_json,record_digest=excluded.record_digest,phase=excluded.phase,direction=excluded.direction").run(record.core.transactionId,record.coreDigest,encoded(record,MAX_JOURNAL_BYTES),digestRecord(record),record.phase,record.direction);
+      if (!existing) this.checkAdmissionCapacity();
     });
   }
   commitInstallation(expectedDigest: string, value: InstallationState): void {
@@ -390,7 +405,7 @@ export class TransactionStore {
     add(accepted,this.readInstallation());let count=0,total=0;
     for(const row of this.db.prepare('SELECT * FROM transactions ORDER BY transaction_id LIMIT 1001').iterate()){
       if(++count>MAX_RECORDS)fail('record-limit','Publication history exceeds its receipt bound.');
-      if(typeof row.record_json!=='string'||(total+=Buffer.byteLength(row.record_json))>64*1024*1024)fail('record-limit','Publication history exceeds its 64 MiB read bound.');
+      if(typeof row.record_json!=='string'||(total+=Buffer.byteLength(row.record_json))>MAX_STORE_BYTES)fail('record-limit','Publication history exceeds its 256 MiB read bound.');
       const record=this.recordRow(row);add(accepted,record.core.before);
       if(record.schemaVersion===3?record.forwardPublished:record.direction==='forward'&&record.phase==='complete')add(accepted,record.core.after);
       else if(record.schemaVersion===2&&record.direction==='rollback')add(ambiguous,record.core.after);

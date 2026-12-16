@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { fork } from "node:child_process";
 import { once } from "node:events";
-import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rm, truncate, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,7 +12,7 @@ import { digestRecord, type ReconciliationRequestV2, type ReconciliationRequestV
 import { reconcileArtifact, type ReconciliationPreview } from "../../reconcile/src/preview.js";
 import { createRoutingBlock } from "../../reconcile/src/routing-block.js";
 import { prepareUpdate, resumeUpdate, rollbackUpdate, type MutationEdge, type TransactionRecord } from "../src/index.js";
-import { openTransactionStore, TRANSACTION_STORE_FILENAME, type OpenTransactionStoreOptions, type TransactionStore } from "../src/store.js";
+import { openTransactionStore, readTransactionBinding, TRANSACTION_STORE_FILENAME, type OpenTransactionStoreOptions, type TransactionStore } from "../src/store.js";
 import { clone, content, model, plan, prepared } from "./model.js";
 
 async function fixture(t: test.TestContext, stateOnly = false) {
@@ -458,4 +458,39 @@ test("corrupt seed descriptors and projectContent hashes or byte budgets fail be
     raw(f.path,db=>db.prepare("UPDATE transactions SET core_digest=?,record_json=?,record_digest=? WHERE transaction_id=?").run(damaged.coreDigest,JSON.stringify(damaged),digestRecord(damaged),f.transactionId));
     const before=await readFile(f.path);assert.throws(()=>openTransactionStore(f.options),/request|invalid|inconsistent|limit/i);assert.deepEqual(await readFile(f.path),before);
   }
+});
+
+test("large receipt inventories retain pending work, publication history and integrity checks", async t => {
+  const f = await fixture(t, true);
+  f.store.close();
+  // JSON whitespace leaves all fingerprints intact while crossing the former aggregate limit.
+  raw(f.path, db => db.prepare("UPDATE transactions SET record_json = printf('%*s', ?, '') || record_json").run(64 * 1024 * 1024));
+  const before = await readFile(f.path);
+  assert.deepEqual(readTransactionBinding(f.options).pendingTransactionIds, [f.transactionId]);
+  assert.deepEqual(await readFile(f.path), before);
+  const store = openTransactionStore(f.options);
+  try {
+    assert.deepEqual(store.publicationHistory().accepted, [f.record.core.before]);
+  } finally { store.close(); }
+  raw(f.path, db => db.exec("UPDATE transactions SET phase='complete'"));
+  assert.throws(() => readTransactionBinding(f.options), /indexes\/fingerprints differ/);
+});
+
+test("near capacity refuses new staging and preparation while keeping existing receipts readable", async t => {
+  const f = await fixture(t);
+  f.store.close();
+  raw(f.path, db => db.exec("DELETE FROM transactions"));
+  // Trailing bytes exercise the physical file bound without generating hundreds of real updates.
+  await truncate(f.path, 224 * 1024 * 1024 + 1);
+  const store = openTransactionStore(f.options);
+  try {
+    const intent = {...f.record.core.mutations[0]!, token: "unused-token"};
+    assert.throws(() => store.registerMutation("new-task", intent), /reserve/);
+    assert.throws(() => store.loadMutation(intent.token), /not registered/);
+    assert.throws(() => store.saveTransaction(f.record), /reserve/);
+    assert.deepEqual(store.pendingTransactions(), []);
+  } finally { store.close(); }
+  assert.deepEqual(readTransactionBinding(f.options).pendingTransactionIds, []);
+  await truncate(f.path, 256 * 1024 * 1024 + 1);
+  assert.throws(() => readTransactionBinding(f.options), /256 MiB/);
 });

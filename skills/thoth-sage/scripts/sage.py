@@ -1497,7 +1497,7 @@ def training_cases(role,n,coach):
     return cases
 
 
-METHOD_RELEASE='2026.1216.1'
+METHOD_RELEASE='2026.1216.2'
 
 
 # Public catalog names identify methods, never evidence of activation. @1 is
