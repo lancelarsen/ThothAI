@@ -380,94 +380,6 @@ def signals(entry):
     return sorted(flags)
 
 
-def effective_model():
-    """Read current local Codex execution metadata only, after project opt-in."""
-    import uuid
-
-    try:
-        thread = os.environ['CODEX_THREAD_ID']
-        session = os.environ['CODEX_SESSION_ID']
-        tool = os.environ['CODEX_TOOL_CALL_ID']
-        identifier = uuid.UUID(thread)
-        if (str(identifier) != thread or identifier.version != 7 or str(uuid.UUID(session)) != session
-                or not re.fullmatch(r'exec-[0-9a-f-]{36}', tool) or str(uuid.UUID(tool[5:])) != tool[5:]):
-            return 'unknown'
-        home = Path.home().resolve()
-        root = home / '.codex'
-        cwd = Path.cwd().resolve()
-        if root.is_relative_to(cwd) or Path(os.environ.get('CODEX_HOME',root)) != root:
-            return 'unknown'
-        date = datetime.datetime.fromtimestamp((identifier.int >> 80) / 1000, datetime.timezone.utc)
-        files = []
-        for offset in (0, -1, 1):
-            day = root / 'sessions' / (date + datetime.timedelta(days=offset)).strftime('%Y/%m/%d')
-            if day.resolve() != day:
-                return 'unknown'
-            if not day.is_dir():
-                continue
-            with os.scandir(day) as entries:
-                for i, entry in enumerate(entries):
-                    if i >= 4096:
-                        return 'unknown'
-                    if entry.name.startswith('rollout-') and entry.name.endswith('-' + thread + '.jsonl'):
-                        files.append(Path(entry.path))
-        if len(files) != 1:
-            return 'unknown'
-        path = files[0]
-        info = path.lstat()
-        if path.resolve() != path or not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
-            return 'unknown'
-        with path.open('rb') as stream:
-            if not os.path.samestat(info, os.fstat(stream.fileno())):
-                return 'unknown'
-            first = json.loads(stream.readline(524288))
-            meta = first['payload']
-            if (first['type'] != 'session_meta' or meta['id'] != thread or meta['session_id'] != session
-                    or Path(meta['cwd']) != cwd):
-                return 'unknown'
-            # Forks can contain inherited parent records. Require the whole current turn.
-            limit = 16 * 1024 * 1024
-            if info.st_size > limit:
-                stream.seek(info.st_size - limit)
-                stream.readline(limit)
-            tail = stream.read(limit + 1)
-        if not tail.endswith(b'\n') or len(tail) > limit:
-            return 'unknown'
-        context = None
-        models = set()
-        active = observed = False
-        for line in tail.splitlines():
-            # Skip all message bodies, reasoning, tool arguments and outputs.
-            if b'"type":"response_item"' in line[:128]:
-                active = bool(re.search(rb'"payload":\{"type":"(?:custom_tool_call|function_call)"[^{}]{0,300}"name":"(?:exec|exec_command)"',line[:512]))
-                observed = False
-                continue
-            if not re.search(rb'"type":"(?:turn_context|token_usage_record)"',line[:128]):
-                continue
-            record = json.loads(line)
-            item = record['payload']
-            if record['type'] == 'turn_context':
-                context = item
-                models.clear()
-                active = observed = False
-            elif record['type'] == 'token_usage_record' and context and item['turn_id'] == context['turn_id']:
-                if item['thread_id'] != thread or item['session_id'] != session:
-                    return 'unknown'
-                models.add(item['model'])
-                observed = active
-                stamp = record['timestamp']
-        # Nested shell exec-UUIDs differ from outer call IDs. Require an active,
-        # recently issued exec in the same turn with corroborating model usage.
-        if (observed and context['turn_id'] and Path(context['cwd']) == cwd
-                and models == {context['model']} and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,63}',context['model'])
-                and context['model'].lower() not in {'unknown','auto','default'}
-                and 0 <= (datetime.datetime.now(datetime.timezone.utc) - datetime.datetime.fromisoformat(stamp)).total_seconds() < 120):
-            return context['model']
-    except (OSError, ValueError, OverflowError, KeyError, TypeError, RuntimeError, AttributeError):
-        pass
-    return 'unknown'
-
-
 # Each case changes one deciding fact. The two close alternatives are both
 # defensible, but only one fits the evidence for the assigned variant.
 # Fields: situation, (observation, action, explanation) pairs, two other actions.
@@ -947,6 +859,8 @@ def peer_plan(role,risk,task):
         owner='gatekeeper'
     elif risk=='standard' and task in ('formatting','typo','copy','label'):
         return None
+    if owner=='chief' and risk!='standard':
+        owner='qa'
     return dict(role=owner,name=TITLES[owner],independent=risk in ('high','security','release'),
                 question=PRACTICE[owner])
 
@@ -1091,7 +1005,7 @@ def mastery_data(db,project,selected,rows,mode):
     tasks=[r for r in rows if r['role'] in selected and r.get('trigger')=='task' and r['scope']!='personal']
     opened=collections.Counter(json.loads(raw)['role'] for raw, in db.execute(
         'SELECT spec FROM assignments WHERE project=? AND closed IS NULL',(project,)))
-    return dict(roles=roles,delegation=delegation.metrics_for(rows),comparison=delegation.comparison(tasks),
+    return dict(roles=roles,impact=delegation.impact(tasks),delegation=delegation.metrics_for(rows),comparison=delegation.comparison(tasks),
                 recovered=sum(r.get('first_pass')==0 and r.get('correct')==1 for r in tasks),project=Path.cwd().resolve().name,opened=opened,
                 skillHealth=skill_health(db,project,selected,tasks),insights=[x for role in selected for x in skill_signals(role,tasks)]+collective(tasks),
                 activity=tasks[-50:][::-1],days=ledger_snapshot(tasks)['days'],day=datetime.date.today().isoformat(),library=library_counts(db,project,mode),
@@ -1500,7 +1414,7 @@ def training_cases(role,n,coach):
     return cases
 
 
-METHOD_RELEASE='2026.1216.5'
+METHOD_RELEASE='2026.1216.6'
 
 
 # Public catalog names identify methods, never evidence of activation. @1 is
@@ -2708,6 +2622,7 @@ def role_metrics(role,tasks):
 # The Performance Ledger records assignments separately from final task events.
 # Replaying a start or receipt must not advance time, usage or retry counters.
 def ledger_init(db):
+    delegation.init_wisdom(db)
     db.execute('CREATE TABLE IF NOT EXISTS method_consent(project TEXT PRIMARY KEY, since TEXT)')
     db.execute("""CREATE TABLE IF NOT EXISTS assignments(
         project TEXT, id TEXT, start TEXT, spec TEXT, channel TEXT, closed TEXT, PRIMARY KEY(project,id))""")
@@ -2784,6 +2699,8 @@ def ledger_parser(sub):
     brief.add_argument('--direct',action='store_true')
     cmds=sub.add_parser('ledger',allow_abbrev=False).add_subparsers(dest='operation',required=True)
     cmds.add_parser('status')
+    for name in ('bind','settle'):
+        cmds.add_parser(name,allow_abbrev=False).add_argument('--assignment',required=True,type=library_label)
     cmds.add_parser('hook')
     cmds.add_parser('invocation')
     p=cmds.add_parser('skills',allow_abbrev=False)
@@ -2826,7 +2743,10 @@ def start_assignment(db,project,args,brief):
         check(not db.execute('SELECT 1 FROM events WHERE project=? AND id=?',(project,args.assignment)).fetchone(),'ID already used')
         binding=channel(os.getenv('CODEX_SESSION_ID'),os.getenv('CODEX_THREAD_ID')) if args.direct and opted_in(db,project) else None
         db.execute('INSERT INTO assignments VALUES(?,?,?,?,?,NULL)',(project,args.assignment,now(),encode(dict(details,release=METHOD_RELEASE)),binding))
+        delegation.begin_window(db,project,args,binding)
         council.offer(db,project,args.assignment,brief.get('followUp'))
+        db.execute("""INSERT OR IGNORE INTO recalls SELECT project,assignment,lesson FROM council_offers
+            WHERE project=? AND assignment=? AND step='test'""",(project,args.assignment))
         for lesson in brief.get('lessons',[]):
             db.execute('INSERT OR IGNORE INTO recalls VALUES(?,?,?)',(project,args.assignment,lesson['id']))
 
@@ -2874,6 +2794,8 @@ def ledger_hook(db,project):
 
 
 def ledger_action(db,project,args):
+    if args.operation in ('bind','settle'):
+        return delegation.bind_child(db,project,args)
     if args.operation=='invocation':
         if not db.execute('SELECT 1 FROM skill_adapter WHERE project=?',(project,)).fetchone():
             return {}
@@ -2986,12 +2908,15 @@ def finish_assignment(db,project,entry):
             entry['metered']=existing['metered']
     elif opted_in(db,project):
         usage=db.execute('SELECT model,tokens FROM meter WHERE project=? AND assignment=?',key).fetchall()
+        usage=delegation.finish_window(db,project,entry,usage)
         if usage:
             models={m for m,_ in usage}
             entry['metered']=dict(requests=len(usage),missing=sum(n is None for m,n in usage),
                 tokens=sum(n or 0 for m,n in usage),model=next(iter(models)) if len(models)==1 else 'unknown')
     if 'metered' in entry:
         sample=entry['metered']
+        if entry.get('tokens') is not None and not closed:
+            sample['override']=True
         if entry['model'] in ('auto','unknown'):
             entry['model']=sample['model']
         if not sample['missing'] and entry.get('tokens') is None:
@@ -3145,10 +3070,11 @@ def refresh_portfolio(db,project,submitted=False):
             mode=value('SELECT mode FROM settings WHERE project=?','suggest')
             enabled=value('SELECT state FROM automation WHERE project=?','on')=='on'
             existing=value('SELECT 1 FROM rollups WHERE project=?',False)
-            if not main and mode!='private' and not existing and not submitted:
+            shared=bool((delegation.consent(db,project) or [None])[0])
+            if not main and mode!='private' and not existing and not submitted and not shared:
                 return 'local'
             eligible=enabled and mode!='isolated' and (main or mode=='private')
-            publish_counts(db,project,main,mode,enabled,observations(db,project) if eligible else [])
+            publish_counts(db,project,main,mode,enabled,observations(db,project) if eligible or shared else [])
             if not db.execute('SELECT 1 FROM authority').fetchone():
                 return 'unregistered'
             folder=Path.home()/'.thoth-sage'
@@ -3396,6 +3322,7 @@ def period_panels(data,index):
     if comparisons:
         performance+=fold('Collective Intelligence',''.join('<p>'+e(insight)+'</p>' for insight in comparisons[:40])+
                          ('<small>Showing the first 40 comparisons.</small>' if len(comparisons)>40 else ''),'Performance')
+    performance+=delegation.impact_panel(data,locals())
     performance+=fold('Measurement Coverage','<p>Counts show how many closed assignments reported each field. Missing values stay unknown.</p>'+
         table(('Metric','Reported','Missing'),[[label,ratio(cover(field),count),count-cover(field)] for field,label in [
             ('first_pass','First check'),('redo','Rework'),('repeat','Repeat errors'),('missed','Missed recall'),
@@ -3573,6 +3500,9 @@ def action(db, project, args):
         withdraw_methods(db,project)
     if (op=='configure' and args.mode!=mode) or (op=='automation' and args.state=='off'):
         council.withdraw(db,project)
+        delegation.withdraw_counts(db,project)
+    if op=='wisdom':
+        return delegation.wisdom(db,project,args,main,mode,automation)
     if op=='council':
         check(automation=='on','Automatic Sage is disabled for this project')
         return council.action(db,project,mode,args)
@@ -3584,6 +3514,7 @@ def action(db, project, args):
         return {'main':True}
     if op in ('automation','model-source') and args.state=='off':
         db.execute('DELETE FROM skill_adapter WHERE project=?',(project,))
+        delegation.stop_intervals(db,project)
         # A partial metering window cannot become complete again on resume.
         db.execute('''DELETE FROM meter WHERE project=? AND assignment IN
             (SELECT id FROM assignments WHERE project=? AND closed IS NULL)''',(project,project))
@@ -3655,6 +3586,8 @@ def action(db, project, args):
             check(len(encode(result).encode())<=2450,'Brief size limit exceeded')
         if op=='brief' and args.assignment:
             start_assignment(db,project,args,result)
+            if args.lean:
+                delegation.trim_brief(result)
         return result
     if op=='ledger':
         if args.operation=='hook' and automation!='on':
@@ -3741,7 +3674,7 @@ def action(db, project, args):
                 previous=one('SELECT data FROM events WHERE project=? AND id=?',project,args.id)
                 enabled=one('SELECT state FROM attribution WHERE project=?',project)=='on'
                 entry['model']=args.model=(json.loads(previous)['model'] if previous else
-                    effective_model() if enabled and args.scope!='personal' else 'unknown')
+                    effective_model() if enabled and args.scope!='personal' and not entry.get('delegate') else 'unknown')
             if entry.get('stage'):
                 check(args.lesson and args.scope!='personal' and args.trigger=='approval',
                       'Stage changes require a local lesson approval')
@@ -4286,6 +4219,12 @@ def main():
     role_option(p,required=True)
     p.add_argument('--task',type=library_label)
     sub.add_parser('configure').add_argument('mode',choices=MODES)
+    report=sub.add_parser('wisdom',allow_abbrev=False)
+    choice=report.add_mutually_exclusive_group()
+    choice.add_argument('--meter',choices=('on','off'))
+    choice.add_argument('--sharing',choices=('on','off'))
+    choice.add_argument('--status',action='store_true')
+    choice.add_argument('--portfolio',action='store_true')
     sub.add_parser('model-source').add_argument('state',choices=('on','off'))
     sub.add_parser('retrospective').add_argument('--id',required=True,type=bounded)
     p=sub.add_parser('academy',allow_abbrev=False)
@@ -4378,6 +4317,7 @@ def main():
     try:
         with db:
             db.execute('BEGIN IMMEDIATE')
+            had_counts=bool((delegation.consent(db,project) or [None])[0])
             if args.command=='refresh-status':
                 output=None
                 mode,enabled=db.execute("SELECT COALESCE((SELECT mode FROM settings WHERE project=?),'suggest'),COALESCE((SELECT state FROM automation WHERE project=?),'on')",(project,project)).fetchone()
@@ -4405,9 +4345,10 @@ def main():
         if args.command=='brief' and args.assignment:
             refresh(db,project,root)
         if (args.command in ('checkpoint','configure','automation','refresh-status','sweep','register-main','decide','import','contribute','council')
+                or args.command=='wisdom' and args.sharing
                 or args.command=='skills' and args.operation=='sharing' and args.state!='status'):
-            state=refresh_portfolio(db,project,args.command=='contribute')
-            if args.command=='refresh-status':
+            state=refresh_portfolio(db,project,had_counts or args.command=='contribute' or args.command=='wisdom')
+            if args.command in ('refresh-status','wisdom'):
                 output['portfolio']=state
         if args.command=='checkpoint' and args.compact:
             practical=output.get('practicalDue')
@@ -4473,16 +4414,16 @@ def load_delegation():
     from types import ModuleType
     path=Path(__file__).with_name('delegation.py')
     source=small(path,256*1024).replace(b'\r\n',b'\n')
-    check(hashlib.sha256(source).hexdigest()=='73a7eadeb37ea2468ccdc2531d058f99f601245e6d86f450c392ed79b9e57af8','Unverified delegation helper')
+    check(hashlib.sha256(source).hexdigest()=='02a655995099bcbd547ebfa72539e5e308ab1a627a150af6a72889eb33862ab0','Unverified delegation helper')
     module=ModuleType('thoth_delegation')
-    for key in 'gold_icon ALIASES PRACTICE RESPONSIBILITY ROLES ROLE_INDICATORS TITLES TOOLKITS check collective_counts collective_methods collective_summary combined_usage council coverage encode measurement merge_public_methods peer_plan peer_summary plain public_methods role_metrics slug small usage_counts'.split():
+    for key in 'opted_in channel digest now observations gold_icon ALIASES PRACTICE RESPONSIBILITY ROLES ROLE_INDICATORS TITLES TOOLKITS check collective_counts collective_methods collective_summary combined_usage council coverage encode measurement merge_public_methods peer_plan peer_summary plain public_methods role_metrics slug small usage_counts'.split():
         setattr(module,key,globals()[key])
     exec(compile(source,str(path),'exec'),vars(module))
     return module
 
 
 delegation=load_delegation()
-for _key in 'ledger_snapshot withdraw_methods publish_counts local_date last_month portfolio_data'.split():
+for _key in 'effective_model ledger_snapshot withdraw_methods publish_counts local_date last_month portfolio_data'.split():
     globals()[_key]=getattr(delegation,_key)
 
 

@@ -7,6 +7,9 @@ import argparse
 import collections
 import datetime
 import json
+import os
+import re
+import stat
 from pathlib import Path
 
 
@@ -25,7 +28,363 @@ ASSIGNMENT = ('delegate','local_pass','handoff')
 COUNTS = ('expected','covered','missed','blocked','delegated','local','unknown')
 
 
+def effective_model(snapshot=False):
+    """Read current local Codex execution metadata only, after project opt-in."""
+    import uuid
+
+    try:
+        thread = os.environ['CODEX_THREAD_ID']
+        session = os.environ['CODEX_SESSION_ID']
+        tool = os.environ['CODEX_TOOL_CALL_ID']
+        identifier = uuid.UUID(thread)
+        if (str(identifier) != thread or identifier.version != 7 or str(uuid.UUID(session)) != session
+                or not re.fullmatch(r'exec-[0-9a-f-]{36}', tool) or str(uuid.UUID(tool[5:])) != tool[5:]):
+            return 'unknown'
+        home = Path.home().resolve()
+        root = home / '.codex'
+        cwd = Path.cwd().resolve()
+        if root.is_relative_to(cwd) or Path(os.environ.get('CODEX_HOME',root)) != root:
+            return 'unknown'
+        date = datetime.datetime.fromtimestamp((identifier.int >> 80) / 1000, datetime.timezone.utc)
+        files = []
+        for offset in (0, -1, 1):
+            day = root / 'sessions' / (date + datetime.timedelta(days=offset)).strftime('%Y/%m/%d')
+            if day.resolve() != day:
+                return 'unknown'
+            if not day.is_dir():
+                continue
+            with os.scandir(day) as entries:
+                for i, entry in enumerate(entries):
+                    if i >= 4096:
+                        return 'unknown'
+                    if entry.name.startswith('rollout-') and entry.name.endswith('-' + thread + '.jsonl'):
+                        files.append(Path(entry.path))
+        if len(files) != 1:
+            return 'unknown'
+        path = files[0]
+        info = path.lstat()
+        if path.resolve() != path or not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+            return 'unknown'
+        with path.open('rb') as stream:
+            if not os.path.samestat(info, os.fstat(stream.fileno())):
+                return 'unknown'
+            first = json.loads(stream.readline(524288))
+            meta = first['payload']
+            if (first['type'] != 'session_meta' or meta['id'] != thread or meta['session_id'] != session
+                    or Path(meta['cwd']) != cwd):
+                return 'unknown'
+            # Forks can contain inherited parent records. Require the whole current turn.
+            limit = 16 * 1024 * 1024
+            if info.st_size > limit:
+                stream.seek(info.st_size - limit)
+                stream.readline(limit)
+            tail = stream.read(limit + 1)
+        if not tail.endswith(b'\n') or len(tail) > limit:
+            return 'unknown'
+        context = None
+        models = set()
+        active = observed = False
+        for line in tail.splitlines():
+            # Skip all message bodies, reasoning, tool arguments and outputs.
+            if b'"type":"response_item"' in line[:128]:
+                active = bool(re.search(rb'"payload":\{"type":"(?:custom_tool_call|function_call)"[^{}]{0,300}"name":"(?:exec|exec_command)"',line[:512]))
+                observed = False
+                continue
+            if not re.search(rb'"type":"(?:turn_context|token_usage_record)"',line[:128]):
+                continue
+            record = json.loads(line)
+            item = record['payload']
+            if record['type'] == 'turn_context':
+                context = item
+                models.clear()
+                active = observed = False
+            elif record['type'] == 'token_usage_record' and context and item['turn_id'] == context['turn_id']:
+                if item['thread_id'] != thread or item['session_id'] != session:
+                    return 'unknown'
+                models.add(item['model'])
+                observed = active
+                total = item.get('thread_token_usage',{}).get('total_tokens')
+                stamp = record['timestamp']
+        # Nested shell exec-UUIDs differ from outer call IDs. Require an active,
+        # recently issued exec in the same turn with corroborating model usage.
+        if (observed and context['turn_id'] and Path(context['cwd']) == cwd
+                and models == {context['model']} and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,63}',context['model'])
+                and context['model'].lower() not in {'unknown','auto','default'}
+                and 0 <= (datetime.datetime.now(datetime.timezone.utc) - datetime.datetime.fromisoformat(stamp)).total_seconds() < 120):
+            if snapshot:
+                if type(total) is int and total>=0:
+                    return dict(turn=digest([thread,session,context['turn_id']]),model=context['model'],total=total)
+                return 'unknown'
+            return context['model']
+    except (OSError, ValueError, OverflowError, KeyError, TypeError, RuntimeError, AttributeError):
+        pass
+    return 'unknown'
+
+
+def init_wisdom(db):
+    db.execute("""CREATE TABLE IF NOT EXISTS windows(
+        project TEXT, assignment TEXT, origin TEXT, channel TEXT, baseline TEXT,
+        settled TEXT, PRIMARY KEY(project,assignment))""")
+    db.execute("CREATE TABLE IF NOT EXISTS interval_consent(project TEXT PRIMARY KEY, state TEXT)")
+    db.execute("CREATE TABLE IF NOT EXISTS outcome_consent(project TEXT PRIMARY KEY, since TEXT)")
+    db.execute("CREATE TABLE IF NOT EXISTS outcome_totals(project TEXT PRIMARY KEY, data TEXT)")
+
+
+def interval_enabled(db,project):
+    return db.execute("SELECT state FROM interval_consent WHERE project=?",(project,)).fetchone()==('on',)
+
+
+def local_channel():
+    return channel(os.getenv('CODEX_SESSION_ID'),os.getenv('CODEX_THREAD_ID'))
+
+
+def begin_window(db,project,args,binding):
+    # A direct owner can measure its own requests. A child must claim from
+    # a distinct host channel. Neither side supplies a session ID to Sage.
+    if not opted_in(db,project) or not interval_enabled(db,project):
+        return
+    origin=local_channel()
+    if not origin:
+        return
+    current=binding or (origin if args.role=='chief' else None)
+    db.execute('INSERT INTO windows VALUES(?,?,?,?,NULL,NULL)',(project,args.assignment,origin,current))
+    if current:
+        baseline(db,project,args.assignment,current)
+
+
+def baseline(db,project,key,current):
+    # A channel shared between open assignments has no unique cost owner.
+    count=db.execute('SELECT COUNT(*) FROM windows WHERE project=? AND channel=? AND settled IS NULL',(project,current)).fetchone()[0]
+    if count!=1:
+        db.execute('UPDATE windows SET baseline=NULL WHERE project=? AND channel=? AND settled IS NULL',(project,current))
+        return
+    mark=effective_model(snapshot=True)
+    if isinstance(mark,dict):
+        db.execute('UPDATE windows SET baseline=? WHERE project=? AND assignment=?',(encode(mark),project,key))
+
+
+def interval(raw):
+    if raw:
+        before=json.loads(raw)
+        after=effective_model(snapshot=True)
+        if isinstance(after,dict) and all(before[k]==after[k] for k in ('turn','model')):
+            delta=after['total']-before['total']
+            if 0<delta<=10**12:
+                return dict(model=after['model'],tokens=delta,source='local-window')
+
+
+def bind_child(db,project,args):
+    key=(project,args.assignment)
+    row=db.execute('SELECT origin,channel,baseline,settled FROM windows WHERE project=? AND assignment=?',key).fetchone()
+    current=local_channel()
+    check(opted_in(db,project) and row and current and current!=row[0],'Need an opted-in separate specialist channel')
+    if args.operation=='bind':
+        check(row[1] in (None,current) and row[3] is None,'Already assigned')
+        if row[1] is None:
+            db.execute('UPDATE windows SET channel=? WHERE project=? AND assignment=?',(current,*key))
+            db.execute('UPDATE assignments SET channel=? WHERE project=? AND id=? AND closed IS NULL',(current,*key))
+            baseline(db,project,args.assignment,current)
+        return dict(bound=True)
+    check(row[1]==current,'Wrong specialist channel')
+    if row[3] is None:
+        sample=interval(row[2])
+        db.execute('UPDATE windows SET settled=? WHERE project=? AND assignment=?',(encode(sample),*key))
+        db.execute('UPDATE assignments SET channel=NULL WHERE project=? AND id=?',(project,args.assignment))
+    return dict(settled=True)
+
+
+def finish_window(db,project,entry,usage):
+    key=(project,entry['id'])
+    row=db.execute('SELECT origin,channel,baseline,settled FROM windows WHERE project=? AND assignment=?',key).fetchone()
+    db.execute('DELETE FROM windows WHERE project=? AND assignment=?',key)
+    if not row:
+        return usage if not entry.get('delegate') else []
+    origin,current,raw,settled=row
+    child=bool(current and current!=origin)
+    if bool(entry.get('delegate'))!=child or child and settled is None:
+        return []
+    # Trusted hook receipts take precedence, including incomplete windows.
+    if usage:
+        return usage
+    sample=json.loads(settled) if child else interval(raw) if current==local_channel() else None
+    if sample:
+        entry['metered']=dict(sample,missing=0)
+    return []
+
+
+def impact(tasks):
+    """All counters are additive. Do not export labels from the caller."""
+    result={}
+    for role in ROLES:
+        batch=[t for t in tasks if t['role']==role]
+        if not batch:
+            continue
+        indicators=[k for k,_,kind in ROLE_INDICATORS[role] if kind!='task']
+        m=collections.Counter()
+        for t in batch:
+            m['tasks']+=1
+            m['recovered']+=t.get('first_pass')==0 and t.get('correct')==1
+            m['rework']+=t.get('redo') or 0
+            m['redoChecks']+=t.get('redo') is not None
+            m['offered']+=bool(t.get('opportunity'))
+            used=bool(t.get('used_prior'))
+            m['applied']+=used
+            m['verifiedUse']+=used and t.get('correct')==1 and t.get('verification') not in (None,'reported') and t.get('level') in ('validated','adapted')
+            m['firstAfterUse']+=used and t.get('first_pass')==1
+            m['checkedAfterUse']+=used and t.get('first_pass') is not None
+            m['repeatedAfterUse']+=used and t.get('repeat')==1
+            m['repeatAfterUseChecks']+=used and t.get('repeat') is not None
+            m['avoided']+=t.get('avoided') or 0
+            m['tokens']+=t.get('tokens') or 0
+            m['metered']+=t.get('tokens') is not None
+            meter=t.get('metered',{})
+            m['automatic']+=bool(t.get('tokens') is not None and meter.get('missing')==0
+                                 and not meter.get('override') and meter.get('tokens')==t['tokens'])
+            m['modeled']+=t.get('model') not in (None,'unknown','auto')
+            m['elapsedMs']+=round((t.get('elapsed') or 0)*1000)
+            m['timed']+=t.get('elapsed') is not None
+            for key in ('first_pass','correct','repeat','missed'):
+                m[key]+=t.get(key)==1
+                m[key+'Checks']+=t.get(key) is not None
+            for key in indicators:
+                value=t.get('indicators',{}).get(key)
+                if type(value) is int:
+                    m[key]+=value
+                    m[key+'Checks']+=1
+        result[role]=dict(m)
+    return result
+
+
+def stop_intervals(db,project):
+    db.execute("UPDATE interval_consent SET state='off' WHERE project=?",(project,))
+    db.execute('''DELETE FROM meter WHERE project=? AND assignment IN
+        (SELECT assignment FROM windows WHERE project=? AND origin!=channel)''',(project,project))
+    db.execute('''UPDATE assignments SET channel=NULL WHERE project=? AND id IN
+        (SELECT assignment FROM windows WHERE project=? AND origin!=channel)''',(project,project))
+    db.execute('DELETE FROM windows WHERE project=?',(project,))
+
+
+def withdraw_counts(db,project):
+    db.execute('DELETE FROM outcome_totals WHERE project=?',(project,))
+    db.execute('UPDATE outcome_consent SET since=NULL WHERE project=?',(project,))
+
+
+def consent(db,project):
+    return db.execute('SELECT since FROM outcome_consent WHERE project=?',(project,)).fetchone()
+
+
+def publish_outcomes(db,project,mode,enabled,rows):
+    since=consent(db,project)
+    if not (since and since[0] and enabled and mode!='isolated'):
+        db.execute('DELETE FROM outcome_totals WHERE project=?',(project,))
+        return
+    # Include only assignments opened AND closed after this grant.
+    eligible={key for key, in db.execute("""SELECT id FROM assignments WHERE project=? AND start>?
+                 AND closed IS NOT NULL""",(project,since[0]))}
+    tasks=[r for r in rows if r['id'] in eligible and r['recorded']>since[0] and r.get('trigger')=='task'
+           and r.get('generation')==1 and r.get('scope') in ('project','universal')]
+    totals=impact(tasks)
+    db.execute('INSERT OR REPLACE INTO outcome_totals VALUES(?,?)',(project,encode(totals)))
+
+
+def shared_outcomes(db):
+    # A separate, cumulative cohort. Do not merge it with private contributions
+    # or with period charts. Read only additive, allowlisted outcomes.
+    projects=active=0
+    roles=collections.defaultdict(collections.Counter)
+    for body, in db.execute("""SELECT t.data FROM outcome_totals t JOIN authority a ON a.id=1
+        JOIN outcome_consent c ON c.project=t.project AND c.since IS NOT NULL
+        LEFT JOIN settings s ON s.project=t.project LEFT JOIN automation x ON x.project=t.project
+        LEFT JOIN settings ms ON ms.project=a.project LEFT JOIN automation mx ON mx.project=a.project
+        WHERE t.project!=a.project AND COALESCE(s.mode,'suggest')!='isolated' AND COALESCE(x.state,'on')='on'
+          AND COALESCE(ms.mode,'suggest')!='isolated' AND COALESCE(mx.state,'on')='on'"""):
+        projects+=1
+        data=json.loads(body)
+        active+=bool(data)
+        for role in ROLES:
+            if role in data:
+                allowed=impact([dict(role=role,indicators={k:0 for k,_,_ in ROLE_INDICATORS[role]})])[role]
+                roles[role].update({k:v for k,v in data[role].items() if k in allowed and type(v) is int and v>=0})
+    return dict(enrolled=projects,reporting=active,roles=dict(roles))
+
+
+def wisdom(db,project,args,main,mode,automation):
+    if args.meter:
+        if args.meter=='on':
+            check(automation=='on' and opted_in(db,project),'Enable model-source first with owner permission')
+        else:
+            stop_intervals(db,project)
+        db.execute('INSERT OR REPLACE INTO interval_consent VALUES(?,?)',(project,args.meter))
+    if args.sharing=='off':
+        db.execute('INSERT OR REPLACE INTO outcome_consent VALUES(?,NULL)',(project,))
+        withdraw_counts(db,project)
+    if args.sharing=='on':
+        check(not main and mode!='isolated' and automation=='on','Sharing requires an active participant')
+        db.execute("""INSERT INTO outcome_consent VALUES(?,?) ON CONFLICT(project) DO UPDATE SET
+                      since=COALESCE(since,excluded.since)""",(project,now()))
+    granted=consent(db,project)
+    source=db.execute('SELECT state FROM attribution WHERE project=?',(project,)).fetchone()
+    interval_state=db.execute('SELECT state FROM interval_consent WHERE project=?',(project,)).fetchone()
+    out=dict(meter=interval_state[0] if interval_state else 'unset',modelSource=source[0] if source else 'unset',automation=automation,mode=mode,main=main,
+             sharing=('on' if granted[0] else 'off') if granted else 'unset')
+    if args.status or args.meter or args.sharing or automation!='on':
+        return out
+    if args.portfolio:
+        check(main and mode!='isolated','Requires non-isolated Main')
+        return dict(out,participants=shared_outcomes(db))
+    rows=[r for r in observations(db,project) if r.get('scope')!='personal']
+    tasks=[r for r in rows if r.get('trigger')=='task']
+    return dict(out,roles=impact(tasks),coordination=metrics_for(rows))
+
+
+def impact_panel(data,ui):
+    line,ratio,fmt=ui['line'],ui['ratio'],ui['fmt']
+    def evidence(roles):
+        if not roles:
+            return '<p>Waiting for an eligible assignment to close.</p>'
+        counts=collections.Counter()
+        for row in roles.values():
+            counts.update(row)
+        def rate(k):
+            return ratio(counts[k],counts[k+'Checks'])
+        body=line('First Check',rate('first_pass'))+line('Final Check',rate('correct'))
+        body+=line('Recovered After Revision',fmt(counts['recovered']))
+        body+=line('Prior Guidance',f"{counts['applied']} applied from {counts['offered']} offers · {counts['verifiedUse']} validated or adapted with a successful check")
+        if counts['applied']:
+            body+=line('First Check After Reuse',ratio(counts['firstAfterUse'],counts['checkedAfterUse']))
+            body+=line('Repeat Errors After Reuse',ratio(counts['repeatedAfterUse'],counts['repeatAfterUseChecks']))
+        body+=line('Repeat Errors',rate('repeat'))+line('Missed Lessons',rate('missed'))
+        cost=fmt(counts['tokens']) if counts['metered'] else 'Unknown'
+        body+=line('Measured Tokens',f"{cost} · {counts['metered']} of {counts['tasks']} assignments · {counts['automatic']} automatic")
+        if not counts['offered']:
+            body+='<p>No matching guidance was offered. Learning effectiveness is still unknown.</p>'
+        return body
+    shared=data.get('participants')
+    if shared is not None:
+        if not shared['enrolled']:
+            return ''
+        body=line('Projects With Outcomes',ratio(shared['reporting'],shared['enrolled']))
+        body+='<p>Since each project opted in, across all dates. These counts stay separate from the period charts and lesson contributions.</p>'
+        body+=evidence(shared['roles'])
+    else:
+        body=evidence(data.get('impact',{}))
+    body+='<small>Delivery rework and coordination are measured separately. An observed improvement alone cannot establish what caused it.</small>'
+    return ui['fold']('Thoth Impact Report',body,'Performance')
+
+
+def trim_brief(result):
+    # Elide repeated reference text only. Preserve all tailored guidance,
+    # review obligations, acceptance criteria and actual Library evidence.
+    if 'ledger' in result and result.get('enabled'):
+        for key in ('answers','shared','competency'):
+            result.pop(key,None)
+        for key in ('project','personal','lessons','skills','setbacks','retrospective','review'):
+            if not result.get(key):
+                result.pop(key,None)
+
+
 def options(brief, checkpoint):
+    brief.add_argument('--lean',action='store_true')
     brief.add_argument('--work', help='Comma-separated scope: '+','.join(WORK))
     brief.add_argument('--cross-project', action='store_true')
     delivery = checkpoint.add_mutually_exclusive_group()
@@ -217,6 +576,11 @@ def evaluate(plan,tasks,values):
     reports=[t['indicators']['unnecessary-delegations'] for t in chiefs
              if 'unnecessary-delegations' in t.get('indicators',{})]
     result.update(unnecessary=sum(reports),judgments=len(reports))
+    # Check the plan and its execution separately from delivery rework.
+    eligible=bool(plan and owners and not blocked)
+    result.update(routingChecks=int(eligible),routingPassed=int(eligible and not missed
+                  and reviewed==due and result['visible']==len(specialists)
+                  and not result['unknown'] and not result['unnecessary']))
     result['advice']=next(key for key,needed in (
         ('missing',missed),('plan',not plan),('blocked',blocked),('unknown',result['unknown']),
         ('review',reviewed<due),('visibility',result['visible']<len(specialists)),
@@ -246,7 +610,7 @@ def assess(db,project,entry,main,mode):
 def combine(summaries):
     total=collections.Counter()
     roles=collections.defaultdict(collections.Counter)
-    fields=set(COUNTS)|set('goals planned assignments handoffs visible reviewsDue reviewed unplanned cross tokens tokenSamples unnecessary judgments'.split())
+    fields=set(COUNTS)|set('goals planned routingChecks routingPassed assignments handoffs visible reviewsDue reviewed unplanned cross tokens tokenSamples unnecessary judgments'.split())
     for summary in summaries:
         if not summary:
             continue
@@ -307,6 +671,9 @@ def panel(data, ui):
         feedback = 'Relay both the start and the result of each handoff.'
     else:
         feedback = 'Choose specialists for the work and risk involved.'
+    if d.get('routingChecks'):
+        summary += line('Complete Coordination',share('routingPassed','routingChecks'))
+        summary += '<small>Planned goals with available owners, visible handoffs and required reviews. A delivery correction alone does not count against Vizier.</small>'
     summary += f'<small>Goals with known requirements · {share("planned", "goals")}. {feedback}</small>'
 
     body = '<p>Coverage counts recorded owners. A visible handoff includes both the start and the result.</p>'
@@ -357,7 +724,7 @@ def ledger_snapshot(tasks):
             totals['count.'+key]=item['samples']
             totals['sum.'+key]=sum((r if key in ('first_pass','redo') else r.get('indicators',{})).get(key) or 0 for r in local)
         roles[role]=totals
-    return dict(roles=roles,days={d:days[d] for d in sorted(days)[-7:]})
+    return dict(roles=roles,days={d:days[d] for d in sorted(days)[-14:]})
 
 
 def withdraw_methods(db,project):
@@ -367,6 +734,7 @@ def withdraw_methods(db,project):
 
 
 def publish_counts(db,project,main,mode,enabled,rows):
+    publish_outcomes(db,project,mode,enabled,rows)
     council.publish_effects(db,project,main,mode,enabled,rows)
     if not enabled or mode=='isolated' or (not main and mode!='private'):
         db.execute('DELETE FROM rollups WHERE project=?',(project,))
@@ -469,7 +837,7 @@ def portfolio_data(db,period='all'):
             toolkit=TOOLKITS[role],tasks=m['tasks'],correct=m['correct'],checked=m['checked'],first=m['passes'],
             firstChecked=m['first_pass'],tokens=m['tokenTotal'],tokenSamples=m['tokenSamples'],reviews=m['reviews'],
             openReviews=m['openReviews'],avoided=m['avoided'],scores=scores,coverage=m,issues=m['retries'],skillPerformance=combined_usage(m)))
-    return dict(roles=roles,delegation=combine(summaries),project='Main Thoth',insights=collective_methods(method_votes)+collective_summary(counts_total),portfolio=True,projects=count,days=days,day=datetime.date.today().isoformat())
+    return dict(roles=roles,participants=shared_outcomes(db),delegation=combine(summaries),project='Main Thoth',insights=collective_methods(method_votes)+collective_summary(counts_total),portfolio=True,projects=count,days=days,day=datetime.date.today().isoformat())
 
 
 def comparison(tasks):
