@@ -1091,7 +1091,8 @@ def mastery_data(db,project,selected,rows,mode):
     tasks=[r for r in rows if r['role'] in selected and r.get('trigger')=='task' and r['scope']!='personal']
     opened=collections.Counter(json.loads(raw)['role'] for raw, in db.execute(
         'SELECT spec FROM assignments WHERE project=? AND closed IS NULL',(project,)))
-    return dict(roles=roles,delegation=delegation.metrics_for(rows),project=Path.cwd().resolve().name,opened=opened,
+    return dict(roles=roles,delegation=delegation.metrics_for(rows),comparison=delegation.comparison(tasks),
+                recovered=sum(r.get('first_pass')==0 and r.get('correct')==1 for r in tasks),project=Path.cwd().resolve().name,opened=opened,
                 skillHealth=skill_health(db,project,selected,tasks),insights=[x for role in selected for x in skill_signals(role,tasks)]+collective(tasks),
                 activity=tasks[-50:][::-1],days=ledger_snapshot(tasks)['days'],day=datetime.date.today().isoformat(),library=library_counts(db,project,mode),
                 budget=limits,practical=practical_counts(db,project,list(selected)))
@@ -1499,7 +1500,7 @@ def training_cases(role,n,coach):
     return cases
 
 
-METHOD_RELEASE='2026.1216.3'
+METHOD_RELEASE='2026.1216.4'
 
 
 # Public catalog names identify methods, never evidence of activation. @1 is
@@ -3067,10 +3068,12 @@ def gold_shell(title, subtitle, hero, panels, art, logo):
         return escape(str(value), quote=True)
 
     controls, views, rules = [], [], []
+    rules.append(delegation.FOCUS_STYLE)
     selectors=''
-    for i,name in enumerate(('Current Generation','Last 30 Days','All Time')):
+    for i,name in enumerate(('Tracked Work','Last 30 Days','All Time')):
         checked=' checked' if i==0 else ''
-        selectors+=f'<label><input type="radio" name="period" id="range-{i}"{checked}>{name}</label>'
+        period_hint=('Since first-check tracking began','Past 30 local calendar days','All history including older records')[i]
+        selectors+=f'<label><input type="radio" name="period" id="range-{i}" title="{e(period_hint)}"{checked}>{name}</label>'
         rules.append(f'main:has(#range-{i}:checked) [data-period]:not([data-period="{i}"]){{display:none}}')
     rules.append('''
 .period{display:contents}
@@ -3105,7 +3108,7 @@ def gold_shell(title, subtitle, hero, panels, art, logo):
             f'aria-controls="panel-{index}"{selected}>{gold_icon(name)}{e(name)}</label>')
         views.append(f'<section class="view" id="panel-{index}" aria-label="{e(name)}">{content}</section>')
         rules.append(f'.rail:has(#view-{index}:checked)~main #panel-{index}{{display:grid}}')
-    for n, key in enumerate(('Specialists', 'Tasks', 'First Pass'), start=1):
+    for n, key in enumerate(('Tasks', 'First Pass', 'Quality'), start=1):
         svg = b64encode(gold_icon(key).encode('ascii')).decode('ascii')
         rules.append(f'.totals article:nth-child({n}){{--metric-icon:url("data:image/svg+xml;base64,{svg}")}}')
     return f"""<!doctype html>
@@ -3234,30 +3237,14 @@ def period_panels(data,index):
     won=total('first')
     eligible=count-cover('exempt')
     missing=eligible-known
-    hero=(card('Specialists',fmt(len(roles)))+card('Tasks',fmt(count))
-          +card('First Pass',ratio(won,known),f'{known} of {eligible} reported'))
-    days=data['days']
-    overview=pair(gold_chart(days,data['day'],False),gold_chart(days,data['day'],True))
-    recs=''
-    if missing:
-        recs+=note('Improve Coverage',f'{missing} tasks lack a first check. Record the next result before revisions.','Performance')
-    opened=data.get('opened',{})
-    if opened:
-        recs+=note('Close Assignments',', '.join(f'{TITLES[k]} · {n}' for k,n in opened.items()),'Tasks')
-    if total('openReviews'):
-        recs+=note('Check Reviews',f"{total('openReviews')} outstanding. See Quality for the affected roles.",'Quality')
-    if cover('model')<count:
-        recs+=note('Limit Comparisons',f"{count-cover('model')} tasks have no model attribution. Compare like work only.",'First Pass')
-    if known>won:
-        recs+=note('Review Rework',f'{known-won} missed first checks. Look for repeat causes before changing guidance.','Academy')
-    if missing and known*5<eligible*4:
-        recs=recs.replace('Improve Coverage','Limited Evidence',1)
-    if not recs:
-        recs=note('Next Assignment','Capture the first acceptance result and check the next comparable task.','First Pass')
+    hero,overview=delegation.overview(data,locals())
+    def fold(heading,content,icon=None):
+        return f'<article><details class="fold"><summary>{gold_icon(icon) if icon else ""}{e(heading)}</summary>{content}</details></article>'
     activity=[]
     if main:
         for r in sorted(roles,key=lambda r:-r['tasks']):
-            activity.append([portrait(r['key']),r['tasks'],ratio(r['first'],r['firstChecked']),ratio(r['firstChecked'],r['tasks'])])
+            if r['tasks']:
+                activity.append([portrait(r['key']),r['tasks'],ratio(r['first'],r['firstChecked']),ratio(r['firstChecked'],r['tasks']-r['coverage']['exempt'])])
         title='Activity by Specialist'
         columns=('Specialist','Tasks','First Pass','Coverage')
     else:
@@ -3268,25 +3255,37 @@ def period_panels(data,index):
             result={1:badge('Correct','ok'),0:badge('Missed','warn')}.get(row.get('correct'),badge('Unknown'))
             activity.append([portrait(row['role']),e(row['task'].replace('-',' ').title()),result,
                              {1:'Passed',0:'Missed'}.get(row.get('first_pass'),{'exempt':'Exempt','unknown':'Unverified'}.get(row.get('classification'),'Unknown')),stamp.strftime('%b %d')])
-    recent=table(columns,activity[:5]) if activity else '<p>No closed assignments yet.</p>'
-    if len(activity)>5:
-        recent+=details('More Activity',table(columns,activity[5:]))
-    overview+=pair(section(title,recent,'Recent Activity'),section('Sage Recommendations',recs,'Sage Recommendations'),'lower')
+    if count:
+        if activity:
+            recent=table(columns,activity[:5])
+            if len(activity)>5:
+                recent+=details('More Activity',table(columns,activity[5:]))
+            overview+=fold(title,recent)
+        if data['days'] and any(sum(x) for x in delegation.weekly_results(data['days'],data['day'])[1:]):
+            charts=pair(gold_chart(data['days'],data['day'],False),gold_chart(data['days'],data['day'],True))
+            overview+=fold('Activity Over the Last 7 Days','<p>Cumulative counts show volume. They cannot show whether quality improved.</p>'+charts)
     totals=[card('Final Correctness',ratio(total('correct'),total('checked')),'Reported outcomes'),
             card('Verified First Checks',ratio(cover('verifiedFirst'),eligible),'Target 95% of eligible work'),
             card('Classified',ratio(cover('classified'),count),f"{missing} unknown · {cover('exempt')} exempt"),
             card('Tracked Starts',ratio(cover('started'),count),'Assignment to close')]
     def scores(role):
         return ''.join(line(item['label'],item['value']+(f' · {item["samples"]} measured' if item['samples'] else '')) for item in role['scores'])
+    active=sorted((r for r in roles if r['tasks']),key=lambda r:(r['correct']-r['checked'],r['first']-r['firstChecked'],-r['tasks']))
+    inactive=[r for r in roles if not r['tasks']]
     def profile(r):
         body=(f'<h2>{portrait(r["key"])}</h2><small>{e(r["responsibility"])}</small>'
-              +line('First Pass',ratio(r['first'],r['firstChecked'])+f' · {r["tasks"]} tasks')
-              +scores(r)+details('Toolkit','<ul>'+''.join('<li>'+e(x)+'</li>' for x in r['toolkit'])+'</ul>'))
+              +line('Assignments',r['tasks'])+line('First Pass',ratio(r['first'],r['firstChecked']))
+              +line('Final Correct',ratio(r['correct'],r['checked'])))
+        extra=scores(r)+details('Toolkit','<ul>'+''.join('<li>'+e(x)+'</li>' for x in r['toolkit'])+'</ul>')
         if not main:
-            body+=details('Skill Outcomes',''.join(line(s['name'],f'{s["success"]} helped · {s["hindered"]} hindered · {s["neutral"]} neutral · {s["checked"]} of {s["uses"]} rated · '+(fmt(s['tokens'])+' tokens' if s['tokenSamples'] else 'Cost unknown')) for s in r['skills']) or '<p>No skill ratings.</p>')
-            body+=f'<small>{e(r["trend"])}</small>'
-        return '<article>'+body+'</article>'
-    specialists=delegation.panel(data,locals())+grid(profile(r) for r in roles)
+            extra+=details('Skill Outcomes',''.join(line(s['name'],f'{s["success"]} helped · {s["hindered"]} hindered · {s["neutral"]} neutral · {s["checked"]} of {s["uses"]} rated · '+(fmt(s['tokens'])+' tokens' if s['tokenSamples'] else 'Cost unknown')) for s in r['skills']) or '<p>No skill ratings.</p>')
+            extra+=f'<small>{e(r["trend"])}</small>'
+        return '<article>'+body+details('Indicators and Toolkit',extra)+'</article>'
+    specialists=delegation.panel(data,locals())
+    if active:
+        specialists+=grid(profile(r) for r in active)
+    if inactive:
+        specialists+=fold(f'Inactive Specialists ({len(inactive)})',grid(profile(r) for r in inactive))
     def skill_strip(used,none,unknown):
         bars=''.join(f'<i class="{kind}" style="flex:{int(n)}"></i>'
                      for kind,n in [('with',used),('without',none),('unknown',unknown)] if n)
@@ -3377,62 +3376,73 @@ def period_panels(data,index):
                           ('<small>Showing the first 40 matches.</small>' if len(matches)>40 else ''))
         return body+rows
 
-    performance=grid(totals,'metrics')+section('Skill Performance',skill_performance(),'Performance')
-    performance+=section('Performance Ledger',table(
+    performance=grid(totals,'metrics')
+    if count:
+        title,text,proof=delegation.progress(data,locals())
+        performance+=section('Weekly First Pass' if main else 'Comparable Work',f'<h3>{e(title)}</h3><p>{e(text)}</p>'+details('Comparison Details',proof),'Performance')
+    performance+=section('Performance Ledger','<p>Each row counts closed assignments. Several can belong to one goal.</p>'+table(
         ('Specialist','Tasks','Checked First','Passed First','Final Correct','Redos','Lessons Validated','Known Models'),
         [[portrait(r['key']),r['tasks'],ratio(r['firstChecked'],r['tasks']),ratio(r['first'],r['firstChecked']),
           ratio(r['correct'],r['checked']),r['coverage']['retries'] if r['coverage']['redo'] else 'Unknown',
-          r['coverage']['transfer'],r['coverage']['model']] for r in roles]),'Performance')
+          r['coverage']['transfer'],r['coverage']['model']] for r in active]),'Performance') if active else section('Performance Ledger','<p>No closed assignments in this period.</p>','Performance')
+    performance+=fold('Skill Performance',skill_performance())
     comparisons=[s for s in data['insights'] if not s.startswith('Skill /')]
-    performance+=section('Collective Intelligence',''.join('<p>'+e(insight)+'</p>' for insight in comparisons[:40])+
+    if comparisons:
+        performance+=fold('Collective Intelligence',''.join('<p>'+e(insight)+'</p>' for insight in comparisons[:40])+
                          ('<small>Showing the first 40 comparisons.</small>' if len(comparisons)>40 else ''),'Performance')
-    performance+=section('Measurement Coverage','<p>Counts show how many closed assignments reported each field. Missing values stay unknown.</p>'+
+    performance+=fold('Measurement Coverage','<p>Counts show how many closed assignments reported each field. Missing values stay unknown.</p>'+
         table(('Metric','Reported','Missing'),[[label,ratio(cover(field),count),count-cover(field)] for field,label in [
             ('first_pass','First check'),('redo','Rework'),('repeat','Repeat errors'),('missed','Missed recall'),
             ('indicators','Specialist indicators'),('verification','Verification method'),('judgment','Judgment'),('adaptability','Adaptability'),
             ('collaboration','Handoff'),('model','Model'),('tokens','Tokens'),('elapsed','Elapsed time'),('seconds','Reported effort')]]),'Performance')
-    quality=grid([card('Reviews',total('reviews')),card('Open Reviews',total('openReviews')),
+    d=data.get('delegation') or {}
+    quality=grid([card('Independent Reviews',ratio(d.get('reviewed',0),d.get('reviewsDue',0)),'With evidence / required'),
+                  card('Peer Follow-Ups',total('openReviews'),'Includes suggested checks'),
                   card('Prevented Rework',total('avoided'),'Documented cases')])
-    quality+=section('Peer Reviews',table(('Specialist','Reviewed','Open','Focus'),[[portrait(r['key']),r['reviews'],r['openReviews'],e(r['practice'])] for r in roles]),'Quality')
-    if not main:
-        quality+=section('Recent Verification',table(('Specialist','Task','Method','Checks','Rework Cause','Review'),
+    quality+=section('Peer Reviews','<p>Follow-ups include suggestions and unresolved reviews. Required reviews can overlap with these counts. See Specialists for independent review evidence.</p>'+
+        (details('Reviews by Specialist',table(('Specialist','Reviews','Follow-Ups','Focus'),[[portrait(r['key']),r['reviews'],r['openReviews'],e(r['practice'])] for r in active])) if active else ''),'Quality')
+    if not main and data['activity']:
+        quality+=delegation.revisions(data,locals())
+        quality+=fold('Recent Verification',table(('Specialist','Task','Method','Checks','Rework Cause','Review'),
               [[portrait(r['role']),e(r['task']),e(r.get('verification','Unknown')),r.get('attempts','Unknown'),
                 e(', '.join(r.get('causes',[])) or '—'),e(r.get('review_result','—'))] for r in data['activity']]),'First Pass')
     library=''
     academy=''
     costs=grid([card('Task Tokens',fmt(total('tokens')) if total('tokenSamples') else 'Unknown',f"{total('tokenSamples')} of {count} measured"),
-        card('Elapsed Time',f"{cover('elapsedTotal')/60:,.1f} min" if cover('elapsed') else 'Unknown','Wall time across assignments'),
-        card('Reported Effort',f"{cover('secondsTotal')/60:,.1f} min" if cover('seconds') else 'Unknown','Explicit work time')])
-    costs+=section('Cost by Specialist',table(('Specialist','Tokens','Samples','Elapsed Minutes','Work Minutes'),
+        card('Elapsed Time',f"{cover('elapsedTotal')/60:,.1f} min" if cover('elapsed') else 'Unknown',f"{cover('elapsed')} of {count} measured · May overlap"),
+        card('Reported Effort',f"{cover('secondsTotal')/60:,.1f} min" if cover('seconds') else 'Unknown',f"{cover('seconds')} of {count} measured · Explicit work time")])
+    if active:
+        costs+=fold('Cost by Specialist',table(('Specialist','Tokens','Samples','Elapsed Minutes','Work Minutes'),
         [[portrait(r['key']),fmt(r['tokens']) if r['tokenSamples'] else 'Unknown',ratio(r['tokenSamples'],r['tasks']),
           f"{r['coverage']['elapsedTotal']/60:.1f}" if r['coverage']['elapsed'] else 'Unknown',
-          f"{r['coverage']['secondsTotal']/60:.1f}" if r['coverage']['seconds'] else 'Unknown'] for r in roles])+
+          f"{r['coverage']['secondsTotal']/60:.1f}" if r['coverage']['seconds'] else 'Unknown'] for r in active])+
         f'<p>Parallel assignment times can overlap. Incomplete usage receipts · {cover("incompleteUsage")}. Provider retries do not count as rework.</p>','Costs')
     if main:
-        overview+=section('Participating Projects',f'<p>{data["projects"]} with outcomes · Local aggregate counts from Main and eligible Private projects. Individual project history stays separate.</p>')
         library=section('Library of Thoth','<p>Only general practices and aggregate learning counts appear here.</p>'+
-                        ''.join(line('Practice',x) for x in LIBRARY_WISDOM),'Library')
+                        details('Shared Practices',''.join(line('Practice',x) for x in LIBRARY_WISDOM)),'Library')
         academy=section('Academy of Thoth','<p>Project exercises, competencies and grades stay in each project dashboard.</p>'+
-                        ''.join(line(TITLES[k],EXERCISES[k]) for k in ROLES),'Academy')
+                        details('Exercises by Specialist',''.join(line(TITLES[k],EXERCISES[k]) for k in ROLES)),'Academy')
     else:
         lib=data['library']
         library=grid([card('Thoth Wisdom',lib['shared']),card('Personal Wisdom',lib['personal'] if lib['personal'] is not None else 'Private'),
                       card('Project Wisdom',lib['project'])])+section('Library of Thoth',
             ('<p>Check current authority before using a lesson. Private preference text stays out of the snapshot.</p>'+
-             ''.join(line('Practice',x) for x in LIBRARY_WISDOM) if lib['shared'] else '<p>Library disabled.</p>'),'Library')
+             details('Shared Practices',''.join(line('Practice',x) for x in LIBRARY_WISDOM)) if lib['shared'] else '<p>Library disabled.</p>'),'Library')
         practical=data['practical']
         b=data['budget']
         academy=grid([card('Practical Trials',practical['attempts']),card('Passed',ratio(practical['passed'],practical['attempts'])),card('Queued Pairs',b['queued'])])
-        academy+=grid(section(r['name'],line('Academy',r['practiceStatus'])+line('Practical',r['exercise']+(' · Due' if r['practicalDue'] else ''))
-                       +f'<p>{e(r["focus"])}</p>'+''.join(line(c['name'],f'{c["level"]} · {c["evidence"]} reviewed') for c in r['competencies']),'Academy') for r in roles)
+        due=[r['name'] for r in roles if r['practicalDue']]
+        academy+=section('Practice Priorities','<p>Practice scores are separate from project outcomes.</p>'+line('Practice Due',', '.join(due) or 'None'),'Academy')
+        academy+=fold('Exercises by Specialist',grid(section(r['name'],line('Academy',r['practiceStatus'])+line('Practical',r['exercise']+(' · Due' if r['practicalDue'] else ''))
+                       +f'<p>{e(r["focus"])}</p>'+''.join(line(c['name'],f'{c["level"]} · {c["evidence"]} reviewed') for c in r['competencies']),'Academy') for r in roles))
         costs+=section('Academy Budget',line('Last 24 Hours',f"{b['projectPairs']} pairs · {fmt(b['projectTokens'])} project tokens · {b['incomplete']} incomplete")+
                        line('Next Pair','Available' if b['available'] else 'Deferred')+f'<p>Reservation per pair · {fmt(b["allowance"])} tokens. Shared allowance · {fmt(b["sharedLimit"])} tokens. Provider usage can exceed estimates.</p>','Academy')
-    library+=section('Learning Transfer',table(('Specialist','Applied / Offered','Validated or Adapted','Prevented Rework','Active Lessons'),
+    library+=fold('Learning Transfer',table(('Specialist','Applied / Offered','Validated or Adapted','Prevented Rework','Active Lessons'),
              [[portrait(r['key']),ratio(r['coverage']['applied'],r['coverage']['opportunities']),r['coverage']['transfer'],r['avoided'],r.get('lessons','Project only')] for r in roles]),'Library')
     if not main:
-        academy=section('Adaptive Coaching',table(('Specialist','Competency','Setbacks','Next Exercise','Follow-Up'),
+        academy+=fold('Adaptive Coaching',table(('Specialist','Competency','Setbacks','Next Exercise','Follow-Up'),
             [[portrait(r['key']),e(c['competency']),ratio(c['failures'],c['samples']),e(c['advice']),
-              e(' '.join([c['trend'],c['review']]))] for r in roles for c in [r['coach']]]),'Academy')+academy
+              e(' '.join([c['trend'],c['review']]))] for r in roles for c in [r['coach']]]))
     def council_panel(c):
         icon='Collective Learning'
         title='Council of Thoth'
@@ -4242,6 +4252,8 @@ def refresh(db,project,root):
                              (r.get('trigger')!='task' and r['recorded']>=current[0]['recorded'])]
                 views=[mastery_data(db,project,selected,batch,mode) for batch in (current,last_month(rows))]+[snapshot]
                 views[0]['council']=council.local_panel(db,project,mode,rows)
+                for view in views:
+                    view['caseCount']=sum(x.get('state')=='needs-validation' for x in views[0]['council']['cases'])
                 save_dashboard(local/'mastery.html',views)
         return {'status':'refreshed','practicalDue':[item['key'] for item in snapshot['roles'] if item['practicalDue']] if selected else [],'dashboard':'.thoth/local/mastery.html' if selected else None,'performanceProfiles':len(selected),'academyDue':pending_trials if selected else []}
     except Exception:
@@ -4455,9 +4467,9 @@ def load_delegation():
     from types import ModuleType
     path=Path(__file__).with_name('delegation.py')
     source=small(path,256*1024).replace(b'\r\n',b'\n')
-    check(hashlib.sha256(source).hexdigest()=='7e88d81a03048b77e04d9f3071c7dd35f163b93806261da0f9d3c47c0100b242','Unverified delegation helper')
+    check(hashlib.sha256(source).hexdigest()=='c169fe6b7f8918162c03597a42d45ba29db52b9975e7d7d2f1bcebeccadc3532','Unverified delegation helper')
     module=ModuleType('thoth_delegation')
-    for key in 'ALIASES PRACTICE RESPONSIBILITY ROLES ROLE_INDICATORS TITLES TOOLKITS check collective_counts collective_methods collective_summary combined_usage council coverage encode measurement merge_public_methods peer_plan peer_summary plain public_methods role_metrics slug small usage_counts'.split():
+    for key in 'gold_icon ALIASES PRACTICE RESPONSIBILITY ROLES ROLE_INDICATORS TITLES TOOLKITS check collective_counts collective_methods collective_summary combined_usage council coverage encode measurement merge_public_methods peer_plan peer_summary plain public_methods role_metrics slug small usage_counts'.split():
         setattr(module,key,globals()[key])
     exec(compile(source,str(path),'exec'),vars(module))
     return module

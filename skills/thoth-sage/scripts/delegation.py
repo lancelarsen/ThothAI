@@ -291,6 +291,8 @@ def panel(data, ui):
     summary = (f'<p><b>Required Roles Covered</b> · {owner} &nbsp; '
                f'<b>Visible Handoffs</b> · {visible} &nbsp; '
                f'<b>Independent Reviews</b> · {reviews}</p>')
+    if d.get('reviewsDue',0) > d.get('reviewed',0):
+        summary += ('<small>Check each required review against the same goal. Sage looks for a separate specialist result with matching evidence. Missing evidence does not prove a review was skipped.</small>')
     if d.get('missed'):
         feedback = 'Check missed roles before closing the next plan.'
     elif d.get('unnecessary'):
@@ -468,3 +470,275 @@ def portfolio_data(db,period='all'):
             firstChecked=m['first_pass'],tokens=m['tokenTotal'],tokenSamples=m['tokenSamples'],reviews=m['reviews'],
             openReviews=m['openReviews'],avoided=m['avoided'],scores=scores,coverage=m,issues=m['retries'],skillPerformance=combined_usage(m)))
     return dict(roles=roles,delegation=combine(summaries),project='Main Thoth',insights=collective_methods(method_votes)+collective_summary(counts_total),portfolio=True,projects=count,days=days,day=datetime.date.today().isoformat())
+
+
+def comparison(tasks):
+    """Two adjacent five-assignment windows per known local group, in journal order."""
+    import collections
+    import re
+    roles='chief architect designer developer documentation gatekeeper qa researcher scribe security sage'.split()
+    risks=('low','standard','high','security','release')
+    # Match on exact local categories but display only fixed, public workflow labels.
+    labels=('build ui design test review security release docs research architecture memory learning '
+            'implementation development coding fix feature migration testing verification deployment '
+            'documentation discovery coordination maps forms api tooling').split()
+    def known(value):
+        return (isinstance(value,str) and value.lower() not in ('unknown','auto','default','unavailable','unspecified')
+                and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,127}',value))
+    counts=dict(better=0,worse=0,same=0,excluded=0,modelSamples=0)
+    groups=collections.defaultdict(lambda:collections.deque(maxlen=10))
+    for i,r in enumerate(tasks):
+        if r.get('trigger')!='task' or r.get('scope') not in ('project','universal') or not known(r.get('model')):
+            continue
+        counts['modelSamples']+=1
+        role,task,risk=r.get('role'),r.get('task'),r.get('risk')
+        if role in roles and risk in risks and known(task) and len(task)<=64:
+            # Keep missing checks in their original positions until the window is full.
+            groups[role,task,risk,r['model']].append((i,r))
+
+    best=()
+    for (role,task,risk,model),group in groups.items():
+        rows=[r for _,r in group]
+        first=[r.get('first_pass') for r in rows]
+        if (len(rows)<10 or any(type(x)!=int or x not in (0,1) for x in first)
+                or any(r.get(k) in ('unknown','exempt') for k in ('classification','first_check') for r in rows)):
+            counts['excluded']+=1
+            continue
+        before,after=sum(first[:5]),sum(first[5:])
+        delta=after-before
+        counts['better' if delta>0 else 'worse' if delta<0 else 'same']+=1
+        changed=any(len({r[k] for r in rows if known(r.get(k))})>1 for k in ('release','instruction_version'))
+        rank=(delta<0,abs(delta),not changed,group[-1][0])
+        if rank>best:
+            best=rank
+            label=task.lower() if task.lower() in labels else 'other'
+            counts['example']=dict(role=role,task=label,before=before,after=after,changed=changed)
+    return counts
+
+
+
+# Dashboard presentation. All source data comes from the selected local snapshot
+# or an existing numeric rollup. Never fetch project records from a portfolio.
+def weekly_results(days, day):
+    today = datetime.date.fromisoformat(day)
+    weeks = []
+    for end in (7, 0):
+        rows = [days.get((today - datetime.timedelta(days=offset)).isoformat(), (0, 0, 0))
+                for offset in range(end, end + 7)]
+        total, checked, passed = map(sum, zip(*rows))
+        weeks.append((total, checked, passed))
+    return weeks
+
+
+def progress(data, ui):
+    """Keep a change in comparable local assignments distinct from pooled volume."""
+    e, line, fmt = ui['e'], ui['line'], ui['fmt']
+    if data.get('portfolio'):
+        before, after = weekly_results(data['days'], data['day'])
+        enough = all(n >= 5 and n*5 >= total*4 for total, n, passes in (before, after))
+        def result(week):
+            total, n, passes = week
+            return f'{fmt(passes)} / {fmt(n)} passed first try · {fmt(total)} assignments' if n else 'No first checks'
+        if enough:
+            title = f'{before[2]/before[1]:.0%} to {after[2]/after[1]:.0%} on the first try'
+            text = 'Pooled results can change when projects or assignments change. Check similar work locally.'
+        else:
+            title = 'No weekly comparison yet'
+            text = 'Each week needs five first checks covering at least 80% of assignments.'
+        proof = line('Previous 7 Days', result(before)) + line('Last 7 Days', result(after))
+        return title, text, proof
+    c = data.get('comparison',{'modelSamples':0})
+    sample = c.get('example')
+    if not sample:
+        n = c['modelSamples']
+        title = 'No matching history yet'
+        text = ('No eligible assignments have a recorded model.' if not n else
+                f'Assignments with a known model available for matching · {fmt(n)}.')
+        proof = ('<p>Compare the latest five with the previous five for the same specialist, task, risk and known model. '
+                 'Both sets need five recorded first checks. Personal and task-only records stay out.</p>')
+        return title, text + ' Sage needs two sets of five comparable first checks.', proof
+    title = f"{TITLES[sample['role']]} · {sample['before']}/5 to {sample['after']}/5"
+    trend = ('more' if sample['after'] > sample['before'] else 'fewer' if sample['after'] < sample['before'] else 'as many')
+    text = f"The latest five {sample['task'].replace('-', ' ')} assignments had {trend} first-pass successes."
+    if sample['changed']:
+        text += ' The release or guidance changed.'
+    proof = (line('Matched Groups', f"{c['better']} improved · {c['same']} unchanged · {c['worse']} declined")
+             + line('Incomplete Groups', fmt(c['excluded']))
+             + '<p>Same role, task, risk and model. The example prioritizes a decline. A change alone cannot establish its cause.</p>')
+    return title, text, proof
+
+
+def priority(data, ui):
+    """Return one bounded, non-blocking suggestion and the tab that supports it."""
+    d = data.get('delegation') or {}
+    main, count, known = ui['main'], ui['count'], ui['known']
+    total, missing, cover = ui['total'], ui['missing'], ui['cover']
+    missed = total('checked') - total('correct')
+    gap = d.get('reviewsDue',0) - d.get('reviewed',0)
+    def owner(field):
+        active = [r for r in data['roles'] if field(r) > 0]
+        return TITLES[max(active,key=field)['key']] if active else 'Vizier'
+    if not count:
+        if main:
+            return ('No project results yet', 'This view includes Main and eligible private summaries. Open a project dashboard for local work.', None)
+        if data.get('opened'):
+            return ('Finish the first assignment', 'Work is in progress. The first check and final outcome will appear once the assignment closes.', None)
+        return ('Start with one real assignment', 'Ask Thoth to handle a project task. Sage will show the first check and final result after it closes.', None)
+    if missed:
+        name = owner(lambda r:r['checked'] - r['correct'])
+        return (f'Inspect {name} outcomes', f'Incorrect final results across all roles · {missed}. Check what went wrong before repeating the work.', 'Performance')
+    if d.get('missed'):
+        return ('Check missed assignments', f"Vizier missed {d['missed']} planned role assignments. Check the handoffs before the next goal.", 'Specialists')
+    if gap>0:
+        return ('Check independent reviews', f"Only {d['reviewed']} of {d['reviewsDue']} required reviews have matching evidence. Ask Vizier to verify the remaining {gap}.", 'Specialists')
+    if d.get('handoffs',0)>d.get('visible',0):
+        return ('Check missing handoffs', f"Vizier reported both updates on {d['visible']} of {d['handoffs']} assignments. Check which specialist updates were missed.", 'Specialists')
+    if d.get('unnecessary'):
+        return ('Narrow the next assignment', f"Vizier reported {d['unnecessary']} unnecessary delegations. Check the roles involved.", 'Specialists')
+    if data.get('comparison',{}).get('worse'):
+        return ('Investigate the drop in first passes', 'Compare recent attempts with earlier work in the same category before changing specialist guidance.', 'Performance')
+    if missing:
+        name = owner(lambda r:r['tasks']-r['firstChecked']-r['coverage']['exempt'])
+        return (f'Check first-pass reporting with {name}', f'Missing first checks across all roles · {missing}. Record the next result before revisions.', 'Performance')
+    if total('checked') < count:
+        return ('Confirm final outcomes', f"Final results were reported for {total('checked')} of {count} assignments. Check the remaining work.", 'Performance')
+    if known > ui['won']:
+        name = owner(lambda r:r['firstChecked']-r['first'])
+        return (f'Review {name} first attempts', f"First checks missed across all roles · {known-ui['won']}. Look for a recurring cause before changing guidance.", 'Performance' if main else 'Quality')
+    if not main and data.get('caseCount'):
+        return ('Test a lesson on the next task', 'Sage has a local case waiting for validation. Check that the next assignment is relevant.', 'Library')
+    if not main and cover('model') < count:
+        return ('Capture the model on the next task', 'Sage needs known models to compare similar assignments fairly.', 'Performance')
+    return ('Keep checking comparable work', 'No outstanding action stands out in the recorded outcomes. Check whether earlier lessons helped on later work.', 'Library')
+
+
+def recovery(data,ui):
+    missed = ui['known'] - ui['won']
+    if not missed or 'recovered' not in data:
+        return ''
+    recovered = data['recovered']
+    return f'<p class="outcome">Correct after missing the first check · <b>{recovered} of {missed}</b></p>'
+
+
+def revisions(data,ui):
+    """Explain recent rework with fixed categories only. Never pool local causes."""
+    rows=[r for r in data['activity'] if r.get('first_pass')==0]
+    if not rows:
+        return ''
+    causes=collections.Counter(c for r in rows for c in set(r.get('causes',[]))
+                              if c in ('defect','requirement','missed-lesson','handoff','design','other'))
+    body=(recovery(data,ui)+f"<p>First checks that needed another attempt in the latest {len(data['activity'])} assignments · {len(rows)}.</p>")
+    if causes:
+        body+=ui['line']('Reported Causes',' · '.join(f"{c.replace('-',' ').title()} {n}" for c,n in causes.most_common()))
+        body+='<small>An assignment can have more than one cause. Check Recent Verification before changing guidance.</small>'
+    else:
+        body+='<small>No causes recorded for these first checks. Ask the specialist to record what changed on the next revision.</small>'
+    return ui['section']('Where Work Needed Revision',body,'First Pass')
+
+
+def overview(data, ui):
+    fmt, e, ratio = ui['fmt'], ui['e'], ui['ratio']
+    card, section, details = ui['card'], ui['section'], ui['details']
+    total, cover = ui['total'], ui['cover']
+    main, count, known, eligible = ui['main'],ui['count'],ui['known'],ui['eligible']
+    if main:
+        n = data['projects']
+        context = f"{n} project" + ('' if n==1 else 's')
+    else:
+        n = sum(data.get('opened',{}).values())
+        active = sum(bool(r['tasks']) for r in data['roles'])
+        context = f'{n} in progress' if n else f"{active} active role"+('' if active==1 else 's')
+    def outcome(label, passed, checked, possible):
+        note = f'{fmt(checked)} of {fmt(possible)} reported' if possible else 'No eligible work' if count else 'No results yet'
+        return card(label, ratio(passed,checked) if checked else '—',note)
+    hero = (card('Assignments',fmt(count),context)
+            + outcome('First Pass',ui['won'],known,eligible)
+            + outcome('Final Correct',total('correct'),total('checked'),count))
+    title, text, target = priority(data,ui)
+    # An additional pointer label activates the same native radio as the sidebar.
+    # Keyboard and screen reader users have the original named radio group.
+    jump = ''
+    if target:
+        index = ('Overview','Specialists','Performance','Quality','Library').index(target)
+        jump = f'<label class="jump" for="view-{index}" aria-hidden="true">View {target} <span>→</span></label>'
+    body = (f'<article class="next-step"><div class="step-body"><span class="eyebrow">{gold_icon("Sage Recommendations")} Sage Recommendation</span>'
+            f'<h2>{e(title)}</h2><p>{e(text)}</p></div>{jump}</article>')
+    if main:
+        body += (f'<small class="scope-note">Participating Projects · {data["projects"]} with outcomes in this period. '
+                 'Only Main and eligible private summaries are included. Local-only work stays in its project.</small>')
+    if not count:
+        return hero,body
+    headline, explanation, evidence = progress(data,ui)
+    progress_card = section('Weekly First Pass' if main else 'Is Work Improving?',
+                            f'<h3>{e(headline)}</h3><p>{e(explanation)}</p>'
+                            + recovery(data,ui) + details('How Sage Compares Work',evidence),'Performance')
+    used, offered = cover('applied'),cover('opportunities')
+    if offered:
+        learning = f'Prior lessons applied · {fmt(used)} of {fmt(offered)} offers'
+    else:
+        learning = 'No lesson offers recorded'
+    confirmed,avoided = cover('transfer'),total('avoided')
+    if confirmed or avoided:
+        if not offered:
+            learning = 'Evidence of lesson reuse' if confirmed else 'Documented rework avoided'
+        proof = (f"{fmt(confirmed)} assignment"+('' if confirmed==1 else 's')+' validated or adapted a lesson. ' if confirmed else '')
+        proof += ('No avoided rework documented.' if not avoided else f'Documented cases of avoided rework · {fmt(avoided)}.')
+        if not offered:
+            proof += ' No offers recorded.'
+    elif not main and data.get('caseCount'):
+        num = data['caseCount']
+        proof = f"{num} local "+('case needs' if num==1 else 'cases need')+' validation. See Library for the next test.'
+    else:
+        proof = 'Look for a lesson applied to later work. Practice alone does not establish improvement.'
+    body += ui['pair'](progress_card,section('Learning on Real Work',f'<h3>{e(learning)}</h3><p>{e(proof)}</p>'
+                      +details('How Sage Checks Reuse','<p>Sage records when earlier guidance was offered and applied on an assignment. A later test or adaptation supplies stronger evidence. Counts can overlap.</p>'),'Library'))
+    return hero,body
+
+FOCUS_STYLE="""
+.totals{width:min(100%,clamp(39rem,57%,48rem));grid-template-columns:repeat(3,minmax(0,1fr))}
+.totals article:nth-child(n)>strong{grid-row:2;font-size:clamp(1.42rem,19cqi,2.2rem);line-height:1.18}
+.totals small{line-height:1.23}
+.next-step{display:flex;align-items:center;justify-content:space-between;gap:.75rem 2rem;background:linear-gradient(112deg,var(--soft),transparent 76%),var(--panel);border-left:4px solid var(--gold)}
+.step-body{max-width:52rem}
+.eyebrow{display:flex;align-items:center;gap:.5rem;font-weight:600;font-size:.93rem;color:var(--gold)}
+.eyebrow .glyph{width:1.25rem;height:1.25rem}
+.next-step h2{font-size:clamp(1.24rem,2vw,1.8rem);margin:.32rem 0 .14rem}
+.next-step p{margin:0;color:var(--muted)}
+.jump{display:inline-flex;align-items:center;justify-content:space-between;gap:1rem;min-height:44px;
+ flex-shrink:0;color:var(--text);background:var(--highlight);border:1px solid var(--gold);
+ border-radius:.48rem;font-size:.94rem;font-weight:600;padding:.45rem 1rem;cursor:pointer}
+.jump span{font-size:1.2rem;color:var(--gold)}
+.jump:hover{box-shadow:0 0 0 2px var(--border)}
+.scope-note{margin:0 .25rem}
+.fold{margin:0;padding:0;border:0}
+.fold>summary{font-size:1rem;min-height:2.25rem;line-height:2}
+.fold[open]>summary{margin-bottom:.55rem}
+.fold>article+article,.fold>div+article,.fold>article+div{margin-top:var(--gap)}
+.outcome{font-size:.96rem;line-height:1.4;color:var(--text);margin:.35rem 0}.outcome b{color:var(--gold)}.fold>summary .glyph{width:1rem;height:1rem;margin-right:.4rem;vertical-align:middle}
+.details-list{display:grid;gap:var(--gap)}
+details>summary{padding-block:.32rem}
+@media(max-width:1120px){
+ .totals{width:min(39rem,100%)}
+ .totals article{column-gap:.44rem}
+}
+@media(max-width:760px){
+ .next-step{align-items:stretch;flex-direction:column;gap:.7rem}
+ .next-step p{font-size:.94rem}
+ .totals article:nth-child(n)>strong{font-size:clamp(1.1rem,19cqi,1.65rem)}
+ .totals article{min-height:5.65rem;align-content:center}
+ .jump{font-size:.91rem}
+}
+@media(max-width:545px){
+ .totals h3{font-size:clamp(.7rem,3.12vw,.83rem)}
+ .totals small{font-size:.72rem}
+ .totals article:nth-child(n)>strong{font-size:clamp(.97rem,18.4cqi,1.5rem)}
+}
+@media(max-width:375px){
+ .rail fieldset{grid-template-columns:repeat(4,minmax(0,1fr));gap:.2rem}
+ .rail label{padding-inline:.08rem}
+ .next-step{padding:.75rem;gap:.55rem}
+ .next-step h2{font-size:1.13rem}
+ .next-step p{font-size:.89rem}
+}
+@media print{.jump{display:none}.next-step{color:black}}
+"""
