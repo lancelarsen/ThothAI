@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "version": "2026.1216.1",
-  "summary": "Sage tracks local follow-up results, including failures and unprompted reuse, compares similar assignments and records the release in use at the start.",
-  "installerCommit": "2f96e0b9f1b01063fa3bd32b942c5ca3f759258b",
-  "helperSourceCommit": "7bed01039d4689de63db36b029a9bae72a0eff93"
+  "version": "2026.1216.2",
+  "summary": "Sage tracks first checks and unprompted reuse. Large projects keep recall across upgrades. Thoth checks storage headroom before it accepts new work.",
+  "installerCommit": "d9642b2a9681cd8fc95bb0e9eb1f4cdcc90f6f6f",
+  "helperSourceCommit": "34ec048112de5927f16e45d1558a43e3c127de85"
 }

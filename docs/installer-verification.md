@@ -1,6 +1,16 @@
 # Installer Verification
 
-## Current 2026.1216.1 Release
+## Current 2026.1216.2 Release
+
+Installer [d9642b2a96](https://github.com/lancelarsen/ThothAI/commit/d9642b2a9681cd8fc95bb0e9eb1f4cdcc90f6f6f) selects [helper 34ec048112](https://github.com/lancelarsen/ThothAI/commit/34ec048112de5927f16e45d1558a43e3c127de85). The source archive SHA-256 is `ea45c105343890c81e2258c986a6333091aff9d690841f4eaea9ddd1430b2ed7`. All 409 files matched the staged source. A clean GitHub download verified all 133 files across 31 skills.
+
+Earlier helpers could finish a project update and then refuse Scribe recall once retained transaction receipts exceeded 64 MiB. Both full-history readers now check the complete inventory within the existing 256 MiB database ceiling. New staging and preparation preserve 32 MiB for recovery. If an earlier installation reports incomplete coverage, select the new helper and verify the original decision against the same project and storage roots. Keep the database and all receipts intact.
+
+Windows x64 checks covered a fresh project, an existing project, repeat setup and an upgrade from 2026.1216.1. Both setup paths retained fifteen authority mappings, eleven charters and a Scribe decision. An open task retained its original release after the upgrade, while a fresh task recorded 2026.1216.2. Prior notes, a draft and a grade were unchanged. The installed helper passed 41 focused checks and a synthetic goal with all eleven roles. Separate practice runs covered test and control behavior under Suggest.
+
+The public Node suite passed 305 tests with four platform skips. Both source trees passed 117 Sage tests each. Regression tests checked large receipts, corrupted metadata, the recovery reserve and the upper read-only limit. These checks do not establish native Mac or Linux support, automatic host activation or live improvement.
+
+## Previous 2026.1216.1 Release
 
 Installer [2f96e0b9f1](https://github.com/lancelarsen/ThothAI/commit/2f96e0b9f1b01063fa3bd32b942c5ca3f759258b) selects [helper 7bed01039d](https://github.com/lancelarsen/ThothAI/commit/7bed01039d4689de63db36b029a9bae72a0eff93). The source archive SHA-256 is `d3e8ef062ef9da5a6c62437dd23af0032ee76c1d6abf824dae6521eed771a273`. All 409 files matched the staged source. The isolated GitHub installation matched all 133 files across 31 skills.
 
