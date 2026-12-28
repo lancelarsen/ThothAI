@@ -86,6 +86,135 @@ def separate(a, b):
         raise ValueError(f"These roots must be separate: {a}, {b}")
 
 
+def project_key(root):
+    # Match the original bootstrap formula, including Windows case handling.
+    return hashlib.sha256((str(root).lower() if os.name == "nt" else str(root)).encode()).hexdigest()[:24]
+
+
+def rename_file(root):
+    directory = Path.home() / ".thoth-sage" / "renames"
+    separate(root, directory)
+    ordinary(directory)
+    return directory / (hashlib.sha256(os.path.normcase(str(root)).encode()).hexdigest() + ".json")
+
+
+def read_rename(root):
+    path = rename_file(root)
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return None
+    if linked(path) or not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size > 16384:
+        raise ValueError("Unsafe project rename receipt")
+    with path.open("rb") as stream:
+        if not os.path.samestat(info, os.fstat(stream.fileno())):
+            raise ValueError("Project rename receipt changed")
+        data = json.loads(stream.read(16385))
+    if not isinstance(data, dict) or type(data.get("schemaVersion")) is not int or not isinstance(data.get("originalRoot"), str):
+        raise ValueError("Invalid project rename receipt")
+    return data
+
+
+def rename_record(root, origin, storage, identity):
+    key = project_key(origin)
+    if (root.parent != origin.parent or not root.name or not origin.name
+            or ".." in root.parts or ".." in origin.parts or not root.is_absolute()
+            or storage.parts[-3:] != ("projects", key, "storage")
+            or ordinary(storage) != storage or not storage.is_dir()):
+        raise ValueError("Invalid project rename scope or missing private storage")
+    separate(root, storage)
+    return dict(schemaVersion=1, originalRoot=str(origin), projectRoot=str(root),
+                device=str(identity.st_dev), inode=str(identity.st_ino),
+                projectId="project-"+key, checkoutId="checkout-"+key, storageRoot=str(storage))
+
+
+def project_origin(root, cache):
+    saved = read_rename(root)
+    if saved is None:
+        return root
+    origin = Path(saved["originalRoot"])
+    storage = cache / "projects" / project_key(origin) / "storage"
+    if saved != rename_record(root, origin, storage, root.stat()):
+        raise ValueError("This path belongs to another checkout or private storage")
+    return origin
+
+
+def prepare_rename(config, destination):
+    """Prepare private continuity data before the native same-parent move."""
+    root, storage = ordinary(Path(config["projectRoot"])), ordinary(Path(config["storageRoot"]))
+    origin = project_origin(root, storage.parents[2])
+    data = rename_record(root, origin, storage, root.stat())
+    if any(config[k] != data[k] for k in ("projectId", "checkoutId", "storageRoot", "projectRoot")):
+        raise ValueError("The bootstrap binding does not match the checkout")
+    destination = Path(destination)
+    if destination.parent != root.parent or not destination.name or destination == root or ".." in destination.parts:
+        raise ValueError("Choose a distinct name under the same parent")
+    # Never follow a destination junction here. The native mover verifies it separately.
+    if read_rename(destination) is not None:
+        raise ValueError("The new name has a prior project rename receipt")
+    if (storage.parents[1] / project_key(destination)).exists():
+        raise ValueError("The new name already has private bootstrap state")
+    return dict(data, previousRoot=str(root), projectRoot=str(destination))
+
+
+def publish_rename(root, data):
+    path = rename_file(root)
+    path.parent.parent.mkdir(mode=0o700, exist_ok=True)
+    path.parent.mkdir(mode=0o700, exist_ok=True)
+    ordinary(path.parent)
+    encoded = json.dumps(data, sort_keys=True).encode()
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as stage:
+        stage.write(encoded)
+        stage.flush()
+        os.fsync(stage.fileno())
+    try:
+        try:
+            if os.name == "nt":
+                os.rename(stage.name, path)
+            else:
+                os.link(stage.name, path)
+        except FileExistsError:
+            pass
+    finally:
+        Path(stage.name).unlink(missing_ok=True)
+    if read_rename(root) != data:
+        raise ValueError("Conflicting private project rename receipt")
+    return path
+
+
+def rename_pair(receipt, live):
+    previous, current = Path(receipt["previousRoot"]), Path(receipt["projectRoot"])
+    origin, storage = Path(receipt["originalRoot"]), Path(receipt["storageRoot"])
+    actual = ordinary(Path(receipt[live]))
+    if not actual.is_dir() or str(actual) != receipt[live] or previous == current:
+        raise ValueError("Invalid live checkout for rename")
+    identity = actual.stat()
+    before = rename_record(previous, origin, storage, identity)
+    after = rename_record(current, origin, storage, identity)
+    if dict(after, previousRoot=str(previous)) != receipt:
+        raise ValueError("The moved checkout differs from the prepared identity")
+    return before, after
+
+
+def commit_rename(receipt):
+    """Publish only after the caller has verified the native transaction."""
+    before, after = rename_pair(receipt, "projectRoot")
+    # Reserve every historical name against accidental reuse with another directory.
+    publish_rename(Path(before["projectRoot"]), before)
+    return publish_rename(Path(after["projectRoot"]), after)
+
+
+def cancel_rename(receipt):
+    """Undo the destination registration after a verified physical rollback."""
+    _, after = rename_pair(receipt, "previousRoot")
+    current = Path(after["projectRoot"])
+    saved = read_rename(current)
+    if saved is not None:
+        if saved != after:
+            raise ValueError("Conflicting private project rename receipt")
+        rename_file(current).unlink()
+
+
 def extract_archive(archive, dest):
     dest.mkdir(parents=True, exist_ok=True)
     if zipfile.is_zipfile(archive):
@@ -344,6 +473,7 @@ def main():
     separate(codex_home, project)
     if not project.is_dir():
         raise ValueError("Open the intended project directory before setup")
+    origin = project_origin(project, cache)
     releases = ordinary(cache / "releases")
     releases.mkdir(parents=True, exist_ok=True)
     downloads = ordinary(cache / "downloads")
@@ -385,14 +515,15 @@ def main():
             raise ValueError("Previously selected system tools are unavailable")
         codex = payload / "codex.exe"
     pin = catalog_pin(node, helper, entry, env)
-    project_key = str(project).lower() if windows else str(project)
-    key = hashlib.sha256(project_key.encode()).hexdigest()[:24]
+    key = project_key(origin)
     storage = ordinary(cache / "projects" / key / "storage")
     storage.mkdir(parents=True, exist_ok=True)
     config = dict(schemaVersion=1 if windows else 2, nodeExecutable=str(node), helperRoot=str(helper),
         entrypoint=str(entry), pinDigest=pin, gitExecutable=str(git), codexExecutable=str(codex),
         codexHome=str(codex_home), projectRoot=str(project), storageRoot=str(storage),
         projectId="project-"+key, checkoutId="checkout-"+key)
+    if origin != project:
+        config.update(originalRoot=str(origin))
     if windows:
         # Status refresh is optional. Never fall back to a project-local Python or PATH.
         try:

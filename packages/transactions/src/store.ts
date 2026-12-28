@@ -1,8 +1,8 @@
 import { closeSync, fstatSync, lstatSync, openSync, readSync } from "node:fs";
-import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { constants, DatabaseSync } from "node:sqlite";
 import { digestInstallationState, validateInstallationState, type InstallationState } from "../../contracts/src/installation.js";
-import { digestRecord, MAX_PREVIEW_ARTIFACTS, validateReconciliationRequest } from "../../contracts/src/reconciliation.js";
+import { contentOf, digestRecord, MAX_PREVIEW_ARTIFACTS, validateReconciliationRequest } from "../../contracts/src/reconciliation.js";
 import { type MutationEdge, type MutationIntent, type TransactionRecord } from "./index.js";
 
 export const TRANSACTION_STORE_FILENAME = "state.sqlite3";
@@ -10,6 +10,8 @@ const MAX_JOURNAL_BYTES = 96 * 1024 * 1024;
 const MAX_INSTALLATION_BYTES = 12 * 1024 * 1024;
 const MAX_MUTATION_BYTES = 3 * 1024 * 1024;
 const MAX_RECORDS = 1000;
+// One SHA-256 per frozen receipt plus the original binding budget.
+const MAX_BINDING_BYTES = 65536 + MAX_RECORDS * 68 + 64;
 // Keep both full-history readers within the existing physical read-only limit.
 const MAX_STORE_BYTES = 256 * 1024 * 1024;
 const RECOVERY_RESERVE_BYTES = 32 * 1024 * 1024;
@@ -34,7 +36,11 @@ export interface OpenTransactionStoreOptions {
   /** Create-only candidate, ignored for an existing valid database. */
   initialInstallation?: unknown;
 }
-interface BoundIdentity extends Required<StoreBinding> { storageRoot: string; }
+interface BoundIdentity extends Required<StoreBinding> {
+  storageRoot: string;
+  /** Only these exact terminal records can be read under their former paths. */
+  frozenReceipts?: string[];
+}
 interface StoredMutation { transactionId: string; intent: MutationIntent; }
 type Row = Record<string, unknown>;
 
@@ -82,6 +88,32 @@ function checkedState(value: unknown): InstallationState {
 function within(parent: string, child: string): boolean {
   const path = relative(parent,child);
   return path === "" || (!isAbsolute(path) && path !== ".." && !path.startsWith(`..${sep}`));
+}
+
+/** Build the exact post-rename baseline without granting any other artifact edits. */
+export function renamedInstallation(value: InstallationState, newRoot: string): InstallationState {
+  const state = checkedState(value);
+  const previousRoot = state.canonicalProjectRoot;
+  if (newRoot === previousRoot || dirname(newRoot) !== dirname(previousRoot) || resolve(newRoot) !== newRoot) {
+    fail("rename-scope", "A rename requires distinct canonical sibling directories.");
+  }
+  state.canonicalProjectRoot = newRoot;
+  const manifest = state.artifacts.find(item => item.path === ".thoth/render-manifest.json");
+  if (manifest) {
+    if (manifest.ownership !== "managed" || !manifest.baseline) return fail("rename-manifest", "Expected a managed render manifest baseline.");
+    const raw = Buffer.from(manifest.baseline.contentBase64,"base64");
+    const data = decoded(raw.toString("utf8"),MAX_INSTALLATION_BYTES);
+    if (!data || typeof data !== "object" || Array.isArray(data)) return fail("rename-manifest","Invalid manifest baseline.");
+    const {configurationDigest,...configuration} = data as Record<string,unknown>;
+    if (configuration.recordType !== "codex-render-manifest" || configuration.projectRoot !== previousRoot ||
+        configuration.projectId !== state.projectId || configurationDigest !== digestRecord(configuration) ||
+        !raw.equals(Buffer.from(JSON.stringify({...configuration,configurationDigest},null,2)+"\n"))) {
+      fail("rename-manifest", "Render manifest scope, format or configuration digest differs from the pinned baseline.");
+    }
+    configuration.projectRoot = newRoot;
+    manifest.baseline = contentOf(Buffer.from(JSON.stringify({...configuration,configurationDigest:digestRecord(configuration)},null,2)+"\n"));
+  }
+  return checkedState(state);
 }
 function regularIfPresent(path: string): boolean {
   try {
@@ -131,6 +163,7 @@ export class TransactionStore {
   readonly databasePath: string;
   private readonly db: DatabaseSync;
   private readonly bound: BoundIdentity;
+  private readonly frozen = new Set<string>();
   private readonly assertLease: () => void;
   private closed = false;
 
@@ -188,8 +221,16 @@ export class TransactionStore {
       if (this.db.prepare("PRAGMA quick_check(1)").get()?.quick_check !== "ok") fail("store-corrupt", "SQLite reports an inconsistent database.");
       const meta = this.db.prepare("SELECT schema_version,binding_json FROM metadata WHERE id=1").get();
       if (!meta || meta.schema_version !== 1) fail("unsupported-store-version", "Private store metadata is missing or unsupported.");
-      const bound = decoded(meta!.binding_json,65536) as BoundIdentity;
-      if (!bound || !exact(bound,["canonicalProjectRoot","rootIdentity","storageRootIdentity","projectId","checkoutId","storageRoot"]) || bound.storageRoot !== options.storageRoot || bound.storageRootIdentity !== binding.storageRootIdentity || bound.canonicalProjectRoot !== binding.canonicalProjectRoot || bound.rootIdentity !== binding.rootIdentity || (binding.projectId !== undefined && bound.projectId !== binding.projectId) || (binding.checkoutId !== undefined && bound.checkoutId !== binding.checkoutId)) fail("binding-mismatch", "Private storage belongs to another project, checkout, or filesystem root.");
+      const bound = decoded(meta!.binding_json,MAX_BINDING_BYTES) as BoundIdentity;
+      if (!bound || !exact(bound,["canonicalProjectRoot","rootIdentity","storageRootIdentity","projectId","checkoutId","storageRoot",...(Object.hasOwn(bound,"frozenReceipts")?["frozenReceipts"]:[])]) || bound.storageRoot !== options.storageRoot || bound.storageRootIdentity !== binding.storageRootIdentity || bound.canonicalProjectRoot !== binding.canonicalProjectRoot || bound.rootIdentity !== binding.rootIdentity || (binding.projectId !== undefined && bound.projectId !== binding.projectId) || (binding.checkoutId !== undefined && bound.checkoutId !== binding.checkoutId)) fail("binding-mismatch", "Private storage belongs to another project, checkout, or filesystem root.");
+      if (bound.frozenReceipts !== undefined) {
+        const receipts = bound.frozenReceipts;
+        if (!Array.isArray(receipts) || receipts.length > MAX_RECORDS || receipts.some(hash => typeof hash !== "string" || !/^[a-f0-9]{64}$/.test(hash))) {
+          fail("store-corrupt","Invalid frozen receipt index.");
+        }
+        for (const hash of receipts) this.frozen.add(hash);
+        if (this.frozen.size !== receipts.length) fail("store-corrupt","Duplicate frozen receipt.");
+      }
       this.bound = bound;
       this.db.setAuthorizer((action,table,functionName,database,origin) => {
         if (origin !== null || database !== null && database !== "main") return constants.SQLITE_DENY;
@@ -222,9 +263,10 @@ export class TransactionStore {
       fail("record-limit", "New transaction exceeds the private storage limit including the 32 MiB recovery reserve. Retained history was preserved.");
     }
   }
-  private state(value: unknown): InstallationState {
+  private state(value: unknown, root = this.bound.canonicalProjectRoot): InstallationState {
     const state = checkedState(value);
-    for (const key of ["projectId","checkoutId","canonicalProjectRoot","rootIdentity"] as const) if (state[key] !== this.bound[key]) fail("binding-mismatch", "Installation differs from the store's pinned checkout identity.");
+    if (state.canonicalProjectRoot !== root) fail("binding-mismatch","Installation differs from the store's pinned checkout path.");
+    for (const key of ["projectId","checkoutId","rootIdentity"] as const) if (state[key] !== this.bound[key]) fail("binding-mismatch", "Installation differs from the store's pinned checkout identity.");
     return state;
   }
   readInstallation(): InstallationState {
@@ -265,16 +307,18 @@ export class TransactionStore {
     if (saved.intent.token !== token) return fail("store-corrupt", "Staging token differs from its saved record.");
     return saved;
   }
-  private record(value: TransactionRecord): TransactionRecord {
+  private record(value: TransactionRecord, frozen = false): TransactionRecord {
     const record = snapshot(value,MAX_JOURNAL_BYTES);
     if (!record || !exact(record,["schemaVersion","recordType","core","coreDigest","progress","direction","phase","conflict",...(record.schemaVersion===3?['forwardPublished']:[])]) || ![2,3].includes(record.schemaVersion) || record.recordType !== "update-transaction" || !["forward","rollback"].includes(record.direction) || !["prepared","running","conflict","complete"].includes(record.phase) || !(record.conflict === null || typeof record.conflict === "string" && record.conflict.length <= 8192)) return fail("invalid-journal", "Journal envelope is invalid or unsupported.");
     if(record.schemaVersion===3&&(typeof record.forwardPublished!=='boolean'||record.phase==='prepared'&&record.forwardPublished||record.phase==='complete'&&record.direction==='forward'&&!record.forwardPublished))return fail('invalid-journal','Invalid publication provenance.');
     const core = record.core;
     if (!core || !exact(core,["transactionId","planDigest","plan","readSet","before","after","rollback","mutations"]) || typeof core.transactionId !== "string" || !identifier.test(core.transactionId) || record.coreDigest !== digestRecord(core) || !Array.isArray(core.mutations) || core.mutations.length > MAX_PREVIEW_ARTIFACTS || !Array.isArray(core.readSet) || core.readSet.length > MAX_PREVIEW_ARTIFACTS) return fail("invalid-journal", "Prepared journal core is invalid or inconsistent.");
-    const before = this.state(core.before), after = this.state(core.after), rollback = this.state(core.rollback);
+    if (frozen && record.phase !== "complete") fail("store-corrupt", "A pre-rename receipt must remain complete.");
+    const root = frozen ? core.before?.canonicalProjectRoot : this.bound.canonicalProjectRoot;
+    const before = this.state(core.before,root), after = this.state(core.after,root), rollback = this.state(core.rollback,root);
     if (after.revision !== before.revision+1 || rollback.revision !== before.revision+2 || after.lastTransactionId !== core.transactionId || rollback.lastTransactionId !== core.transactionId || !same({...rollback,revision:before.revision,lastTransactionId:before.lastTransactionId},before)) fail("invalid-journal", "Prepared installation generations are inconsistent.");
     const plan = core.plan;
-    if (!plan || !exact(plan,["schemaVersion","recordType","projectRoot","projectId","checkoutId","taskId","fromVersion","toVersion","requestDigest","planDigest","status","artifacts","limitations"]) || ![1,2,3,4].includes(plan.schemaVersion) || plan.recordType !== "reconciliation-preview" || plan.status !== "clean" || !Array.isArray(plan.artifacts) || !Array.isArray(plan.limitations) || !plan.limitations.every(item => typeof item === "string") || core.planDigest !== plan.planDigest || plan.projectRoot !== this.bound.canonicalProjectRoot || plan.projectId !== this.bound.projectId || plan.checkoutId !== this.bound.checkoutId || plan.fromVersion !== before.installedVersion || plan.toVersion !== after.installedVersion) fail("invalid-journal", "Retained plan differs from its pinned checkout or generations.");
+    if (!plan || !exact(plan,["schemaVersion","recordType","projectRoot","projectId","checkoutId","taskId","fromVersion","toVersion","requestDigest","planDigest","status","artifacts","limitations"]) || ![1,2,3,4].includes(plan.schemaVersion) || plan.recordType !== "reconciliation-preview" || plan.status !== "clean" || !Array.isArray(plan.artifacts) || !Array.isArray(plan.limitations) || !plan.limitations.every(item => typeof item === "string") || core.planDigest !== plan.planDigest || plan.projectRoot !== root || plan.projectId !== this.bound.projectId || plan.checkoutId !== this.bound.checkoutId || plan.fromVersion !== before.installedVersion || plan.toVersion !== after.installedVersion) fail("invalid-journal", "Retained plan differs from its pinned checkout or generations.");
     const {planDigest,...planBody} = plan;
     if (planDigest !== digestRecord(planBody)) fail("invalid-journal", "Retained preview fingerprint does not match.");
     for (const artifact of plan.artifacts) {
@@ -311,7 +355,7 @@ export class TransactionStore {
     return record;
   }
   private recordRow(row: Row): TransactionRecord {
-    const record = this.record(decoded(row.record_json,MAX_JOURNAL_BYTES) as TransactionRecord);
+    const record = this.record(decoded(row.record_json,MAX_JOURNAL_BYTES) as TransactionRecord,this.frozen.has(row.record_digest as string));
     if (row.transaction_id !== record.core.transactionId || row.core_digest !== record.coreDigest || row.record_digest !== digestRecord(record) || row.phase !== record.phase || row.direction !== record.direction) return fail("store-corrupt", "Saved journal indexes/fingerprints differ from the record.");
     return record;
   }
@@ -333,11 +377,14 @@ export class TransactionStore {
     // Validate indexes against every retained record, so corrupt phase metadata
     // cannot silently hide unfinished work from a WHERE phase filter.
     const pending: string[] = []; let count = 0;
+    const missing = new Set(this.frozen);
     for (const row of this.db.prepare("SELECT * FROM transactions ORDER BY transaction_id LIMIT 1001").iterate()) {
       if (++count > MAX_RECORDS) fail("record-limit", "Private transaction receipt limit exceeded.");
       const record = this.recordRow(row);
+      missing.delete(row.record_digest as string);
       if (record.phase !== "complete") pending.push(record.core.transactionId);
     }
+    if (missing.size) fail("store-corrupt","A pre-rename transaction receipt is missing or changed.");
     return pending;
   }
   private transition(previous: TransactionRecord, next: TransactionRecord): void {
@@ -370,6 +417,7 @@ export class TransactionStore {
       const currentDigest = digestInstallationState(this.readInstallation());
       if (existing) {
         const previous = this.recordRow(existing);
+        if (this.frozen.has(existing.record_digest as string)) fail("immutable-receipt", "Transactions from before a rename cannot be reopened.");
         this.transition(previous,record);
         if (previous.phase === "complete" && previous.direction !== record.direction && currentDigest !== digestInstallationState(previous.core.after)) fail("state-cas-conflict", "A superseded receipt cannot be reopened for rollback.");
       } else {
@@ -415,7 +463,41 @@ export class TransactionStore {
   }
   /** Closing releases SQLite resources even after the caller's native lease was lost. */
   close(): void { if (!this.closed) { this.db.close(); this.closed = true; } }
+
+  /** The caller holds the native lease on the renamed directory and its existing vault.
+   * Use its observed identities, never IDs inferred from a new path or a copied marker.
+   * The checkout's file operations and their recovery receipt belong to the caller.
+   */
+  static rebind(
+    options: Omit<OpenTransactionStoreOptions,"initialInstallation">,
+    request: {previousRoot:string;expectedDigest:string},
+  ): InstallationState {
+    const {storageRoot,assertLease} = options;
+    const {previousRoot,expectedDigest} = request;
+    const binding = snapshot(options.binding,65536);
+    const newRoot = binding.canonicalProjectRoot;
+    if (!binding.projectId || !binding.checkoutId || within(newRoot,storageRoot) || within(storageRoot,newRoot)) {
+      fail("rename-scope","Specify both original IDs and a destination disjoint from private storage.");
+    }
+    const store = new TransactionStore({storageRoot,binding:{...binding,canonicalProjectRoot:previousRoot},assertLease});
+    try {
+      return store.write(() => {
+        const current = store.readInstallation();
+        if (digestInstallationState(current) !== expectedDigest) fail("state-cas-conflict","The reviewed installation changed before rename.");
+        if (store.pendingTransactions().length) fail("rename-pending","Resolve pending transactions before renaming the checkout.");
+        const next = renamedInstallation(current,newRoot);
+        const frozenReceipts = store.db.prepare("SELECT record_digest FROM transactions ORDER BY transaction_id LIMIT 1001").all().map(row => row.record_digest as string);
+        const updated = {...store.bound,canonicalProjectRoot:newRoot,frozenReceipts};
+        store.db.prepare("UPDATE metadata SET binding_json=? WHERE id=1").run(encoded(updated,MAX_BINDING_BYTES));
+        store.db.prepare("UPDATE installation SET record_json=?,record_digest=? WHERE id=1").run(encoded(next,MAX_INSTALLATION_BYTES),digestInstallationState(next));
+        store.checkAdmissionCapacity();
+        return next;
+      });
+    } finally { store.close(); }
+  }
 }
+
+export const rebindTransactionStore = TransactionStore.rebind;
 
 export function openTransactionStore(options: OpenTransactionStoreOptions): TransactionStore { return new TransactionStore(options); }
 

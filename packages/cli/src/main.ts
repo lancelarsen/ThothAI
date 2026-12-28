@@ -22,6 +22,7 @@ Usage:
   thoth helper [--json]
   thoth helper --project <directory> [--pin <relative-json-path>] [--json]
   thoth setup <init|review|apply|status|resume|rollback> [options]
+  thoth rename --project <old> --destination <new> --storage <container> --project-id <id> --checkout-id <id> [--apply-review <digest>]
   thoth doctor --project <directory> --storage <directory> [--json]
   thoth learn --project <directory> --storage <directory> --request-stdin [--json]
   thoth recall --project <directory> --project-id <id> --role <role> --query <text> [--json]
@@ -78,6 +79,7 @@ async function main(): Promise<number> {
   if(process.argv[2]==="learning-index"){const {learningIndexCommand}=await import("./learning.js");return learningIndexCommand(process.argv.slice(3));}
   if(process.argv[2]==="learn"||process.argv[2]==="recall"){const {learningCommand}=await import("./learning.js");return learningCommand(process.argv[2],process.argv.slice(3));}
   if(process.argv[2]==="setup"){const {setupCommand}=await import("./setup.js");return setupCommand(process.argv.slice(3));}
+  if(process.argv[2]==="rename"){const {renameCommand}=await import("./rename.js");return renameCommand(process.argv.slice(3));}
   if(process.argv[2]==="doctor"){const {doctorCommand}=await import("./doctor.js");return doctorCommand(process.argv.slice(3));}
   const { values, positionals } = parseArgs({
     allowPositionals: true, strict: true,

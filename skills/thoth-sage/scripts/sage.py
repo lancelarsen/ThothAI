@@ -78,6 +78,39 @@ def now():
     return datetime.datetime.now(datetime.timezone.utc).isoformat()
 
 
+def journal_identity(root):
+    # Rename receipts live outside the checkout. Only the original path participates
+    # in the journal digest, so old lessons, permissions and ticket hashes survive.
+    identity=root.stat()
+    name=os.path.normcase(str(root))
+    directory=Path.home()/'.thoth-sage'/'renames'
+    check(not directory.is_relative_to(root) and directory.resolve()==Path.home().resolve()/'.thoth-sage'/'renames',
+          'Redirected project rename directory')
+    path=directory/(hashlib.sha256(name.encode()).hexdigest()+'.json')
+    try:
+        info=plain(path)
+    except FileNotFoundError:
+        return digest([name,identity.st_dev,identity.st_ino])
+    plain(directory.parent)
+    plain(directory)
+    check(stat.S_ISREG(info.st_mode) and info.st_nlink==1 and info.st_size<=16384,'Unsafe project rename receipt')
+    with path.open('rb') as stream:
+        check(os.path.samestat(info,os.fstat(stream.fileno())),'Project rename receipt changed')
+        receipt=json.loads(stream.read(16385))
+    check(isinstance(receipt,dict) and type(receipt.get('schemaVersion')) is int and
+          isinstance(receipt.get('originalRoot'),str) and isinstance(receipt.get('storageRoot'),str),
+          'Invalid project rename receipt')
+    original=Path(receipt['originalRoot'])
+    key=hashlib.sha256((str(original).lower() if os.name=='nt' else str(original)).encode()).hexdigest()[:24]
+    storage=Path(receipt['storageRoot'])
+    check(original.parent==root.parent and original.name and '..' not in original.parts and
+          storage.is_absolute() and storage.parts[-3:]==('projects',key,'storage') and
+          receipt==dict(schemaVersion=1,originalRoot=str(original),projectRoot=str(root),device=str(identity.st_dev),
+                        inode=str(identity.st_ino),projectId='project-'+key,checkoutId='checkout-'+key,storageRoot=str(storage)),
+          'This path belongs to another checkout')
+    return digest([os.path.normcase(str(original)),identity.st_dev,identity.st_ino])
+
+
 def journal():
     # Only the trusted user profile owns Sage data. Never follow a repo config path.
     base = Path.home() / '.thoth-sage'
@@ -1414,7 +1447,7 @@ def training_cases(role,n,coach):
     return cases
 
 
-METHOD_RELEASE='2026.1216.6'
+METHOD_RELEASE='2026.1228.1'
 
 
 # Public catalog names identify methods, never evidence of activation. @1 is
@@ -4311,8 +4344,7 @@ def main():
         args.role=ALIASES[args.role]
     root=Path.cwd().resolve()
     check(root!=Path.home().resolve(),'Need a project directory')
-    identity=root.stat()
-    project=digest([os.path.normcase(str(root)),identity.st_dev,identity.st_ino])
+    project=journal_identity(root)
     db=journal()
     try:
         with db:

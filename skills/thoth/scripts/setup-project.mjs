@@ -56,7 +56,16 @@ async function main() {
     native.push('--native-codex',c.codexExecutable,'--native-codex-sha256',c.codexSha256,'--native-codex-version',c.codexVersion);
   }
   if(c.nativePrefix) requireThat(JSON.stringify(c.nativePrefix)===JSON.stringify(native),'The native tools differ from the bootstrap observation.');
-  const records = path.join(storage,'guided-setup',sha(root).slice(0,32));
+  // Setup evidence belongs to the original checkout, even after a folder rename.
+  const origin = c.originalRoot ?? root;
+  if (c.originalRoot !== undefined) {
+    requireThat(path.isAbsolute(origin) && path.dirname(origin)===path.dirname(root) &&
+      path.resolve(origin)===origin, 'Invalid project rename origin');
+    const key = sha(unix ? origin : origin.toLowerCase()).slice(0,24);
+    requireThat(c.projectId==='project-'+key && c.checkoutId==='checkout-'+key &&
+      path.basename(path.dirname(storage))===key,'Project rename differs from bootstrap identity');
+  }
+  const records = path.join(storage,'guided-setup',sha(origin).slice(0,32));
   let receiptDirectoryVerified=false;
   function runHelper(args, input) {
     const proc = spawnSync(c.nodeExecutable,[c.entrypoint,...native,...args],{
@@ -236,7 +245,9 @@ async function main() {
     if (existingState && attached(existingState)) {
       // A verified pre-upgrade memory checkpoint needs only readback on repeat.
       const ready=marker && await maybeJson(path.join(records,'memory-'+marker.sha256+'.json'));
-      const intent=ready?.status==='ready' ? null : await committedIntent(existingState,marker);
+      // A moved, installed checkout is read back as-is. Never replay the original
+      // guide seeding operation against a newer render manifest.
+      const intent=ready?.status==='ready' || c.originalRoot ? null : await committedIntent(existingState,marker);
       return finish(existingState,intent?.memorySource);
     }
     requireThat(!existing && !marker,'Existing Thoth project markers lack a matching installation. Recover the original external state.');
