@@ -3,6 +3,7 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { constants, DatabaseSync } from "node:sqlite";
 import { digestInstallationState, validateInstallationState, type InstallationState } from "../../contracts/src/installation.js";
 import { contentOf, digestRecord, MAX_PREVIEW_ARTIFACTS, validateReconciliationRequest } from "../../contracts/src/reconciliation.js";
+import { parseSyncState, SYNC_STATE_PATH } from "../../contracts/src/sync.js";
 import { type MutationEdge, type MutationIntent, type TransactionRecord } from "./index.js";
 
 export const TRANSACTION_STORE_FILENAME = "state.sqlite3";
@@ -98,9 +99,12 @@ export function renamedInstallation(value: InstallationState, newRoot: string): 
     fail("rename-scope", "A rename requires distinct canonical sibling directories.");
   }
   state.canonicalProjectRoot = newRoot;
-  const manifest = state.artifacts.find(item => item.path === ".thoth/render-manifest.json");
+  const manifestPath = ".thoth/render-manifest.json";
+  const manifest = state.artifacts.find(item => item.path.toLowerCase() === manifestPath);
+  const sync = state.artifacts.find(item => item.path.toLowerCase() === SYNC_STATE_PATH);
+  if (sync && !manifest) fail("rename-sync", "A synced installation requires its render manifest.");
   if (manifest) {
-    if (manifest.ownership !== "managed" || !manifest.baseline) return fail("rename-manifest", "Expected a managed render manifest baseline.");
+    if (manifest.path !== manifestPath || manifest.ownership !== "managed" || !manifest.baseline) return fail("rename-manifest", "Expected a managed render manifest baseline.");
     const raw = Buffer.from(manifest.baseline.contentBase64,"base64");
     const data = decoded(raw.toString("utf8"),MAX_INSTALLATION_BYTES);
     if (!data || typeof data !== "object" || Array.isArray(data)) return fail("rename-manifest","Invalid manifest baseline.");
@@ -111,7 +115,23 @@ export function renamedInstallation(value: InstallationState, newRoot: string): 
       fail("rename-manifest", "Render manifest scope, format or configuration digest differs from the pinned baseline.");
     }
     configuration.projectRoot = newRoot;
-    manifest.baseline = contentOf(Buffer.from(JSON.stringify({...configuration,configurationDigest:digestRecord(configuration)},null,2)+"\n"));
+    const nextDigest = digestRecord(configuration);
+    const nextManifest = contentOf(Buffer.from(JSON.stringify({...configuration,configurationDigest:nextDigest},null,2)+"\n"));
+    if (sync) {
+      if (sync.path !== SYNC_STATE_PATH || sync.ownership !== "managed" || !sync.baseline) return fail("rename-sync", "Expected a managed sync state baseline.");
+      const bytes = Buffer.from(sync.baseline.contentBase64,"base64");
+      const current = parseSyncState(decoded(bytes.toString("utf8"),MAX_INSTALLATION_BYTES));
+      const control = current.assets.find(item => item.id === "control.render-manifest");
+      if (current.projectId !== state.projectId || current.release.version !== state.installedVersion ||
+          current.configurationDigest !== configurationDigest || control?.upstreamSha256 !== manifest.baseline.sha256 ||
+          !bytes.equals(Buffer.from(JSON.stringify(current,null,2)+"\n"))) {
+        fail("rename-sync", "Sync state scope, format or manifest fingerprints differ from the pinned baseline.");
+      }
+      const assets = current.assets.map(item => item === control ? {...item,upstreamSha256:nextManifest.sha256} : item);
+      const nextSync = parseSyncState({...current,configurationDigest:nextDigest,assets});
+      sync.baseline = contentOf(Buffer.from(JSON.stringify(nextSync,null,2)+"\n"));
+    }
+    manifest.baseline = nextManifest;
   }
   return checkedState(state);
 }

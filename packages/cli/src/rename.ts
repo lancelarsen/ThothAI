@@ -57,35 +57,51 @@ export async function renameCommand(args:string[]):Promise<number>{
     const reviewDigest=digestRecord({old,next,expectedDigest,after:digestInstallationState(after),storage,storageIdentity:bound.storageRootIdentity});
     const original=manifest(before),replacement=manifest(after);
     const inspect=(path:string)=>bridge.request<Snapshot|null>("inspect",{path});
-    const live=await inspect(target);
+    const controls=[target,".thoth/sync-state.json"].flatMap((path,index)=>{
+      const find=(s:InstallationState)=>s.artifacts.find(a=>a.path===path)?.baseline;
+      const prior=find(before), incoming=find(after);
+      if(index && !prior && !incoming)return [];
+      requireThat(prior && incoming,"Missing managed control baseline.");
+      const base=".thoth/local/transactions/rename-"+reviewDigest+(index?"/sync":"/manifest");
+      return [{path,prior,incoming,base,saved:base+"/original",staged:base+"/replacement"}];
+    });
     if(!apply){
-      requireThat(live?.sha256===original.sha256,"Local manifest differs from the installation.");
+      for(const c of controls)requireThat((await inspect(c.path))?.sha256===c.prior.sha256,
+        "Local control differs from the installation: "+c.path);
     }else{
       requireThat(review===reviewDigest,"Rename review is stale or belongs to another checkout.");
       await bridge.requireLocalProtection();
-      const base=".thoth/local/transactions/rename-"+reviewDigest+"/manifest";
-      const saved=base+"/original", staged=base+"/replacement";
-      await bridge.request("ensureDirectory",{path:base});
       const move=async(source:string,destination:string,hash:string)=>{
         const item=await inspect(source);
-        requireThat(item?.sha256===hash && !(await inspect(destination)),"Rename manifest slots changed.");
+        requireThat(item?.sha256===hash && !(await inspect(destination)),"Rename control slots changed.");
         const {identity,sha256,securitySha256,attributes}=item;
         await bridge.request("move",{source,destination,identity,sha256,securitySha256,attributes});
       };
-      if(!rebound || live?.sha256!==replacement.sha256){
+      // Stage both controls before committing either baseline. Recovery may
+      // encounter each slot at a different step after an interrupted swap.
+      for(const c of controls){
+        const live=await inspect(c.path);
+        if(rebound && live?.sha256===c.incoming.sha256)continue;
+        await bridge.request("ensureDirectory",{path:c.base});
         if(live){
-          requireThat(live.sha256===original.sha256 && !(await inspect(saved)),"Refusing to replace an edited manifest.");
-          if(!(await inspect(staged)))await bridge.request("stage",{path:staged,contentBase64:replacement.contentBase64,metadataTarget:target});
-        }else requireThat(rebound && (await inspect(saved))?.sha256===original.sha256,"Missing original manifest.");
-        const prior=live ?? await inspect(saved), incoming=await inspect(staged);
-        requireThat(prior && incoming && incoming.sha256===replacement.sha256 &&
+          requireThat(live.sha256===c.prior.sha256 && !(await inspect(c.saved)),"Refusing to replace an edited control.");
+          if(!(await inspect(c.staged)))await bridge.request("stage",{path:c.staged,contentBase64:c.incoming.contentBase64,metadataTarget:c.path});
+        }else requireThat(rebound && (await inspect(c.saved))?.sha256===c.prior.sha256,"Missing original control.");
+        const prior=live ?? await inspect(c.saved), incoming=await inspect(c.staged);
+        requireThat(prior && incoming && incoming.sha256===c.incoming.sha256 &&
           incoming.attributes===prior.attributes && incoming.securitySha256===prior.securitySha256,
-          "Unexpected staged manifest or file protection.");
-        await bridge.request("verify");
-        if(!rebound)rebindTransactionStore(options(next),{previousRoot:old,expectedDigest});
-        if(live)await move(target,saved,original.sha256);
-        await move(staged,target,replacement.sha256);
+          "Unexpected staged control or file protection.");
       }
+      await bridge.request("verify");
+      if(!rebound)rebindTransactionStore(options(next),{previousRoot:old,expectedDigest});
+      for(const c of controls){
+        const live=await inspect(c.path);
+        if(live?.sha256===c.incoming.sha256)continue;
+        if(live)await move(c.path,c.saved,c.prior.sha256);
+        await move(c.staged,c.path,c.incoming.sha256);
+        requireThat((await inspect(c.path))?.sha256===c.incoming.sha256,"Control publication mismatch.");
+      }
+
       const final=readTransactionBinding(options(next));
       requireThat(!final.pendingTransactionIds.length && digestInstallationState(final.installation)===digestInstallationState(after)
         && (await inspect(target))?.sha256===replacement.sha256,"Recheck the original rename intent.");
