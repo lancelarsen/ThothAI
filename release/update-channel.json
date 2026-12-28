@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "version": "2026.1216.6",
-  "summary": "Sage separates coordination from rework, measures lesson reuse and reports impact. Opt in to local token measurement or future numeric counts.",
-  "installerCommit": "4cf98be90961ba6815f0d4984c3e00e99cfa8608",
-  "helperSourceCommit": "206d9bfce057a6ece6fb1a4fcd66348ba1013571"
+  "version": "2026.1228.2",
+  "summary": "Rename Windows project folders while preserving Thoth settings, completed transactions, Sage learning and private history.",
+  "installerCommit": "22153254535a84e88fa477e92cbeee73844061d4",
+  "helperSourceCommit": "58bf67b433e83d64c9303d2654846b830f781a0f"
 }
