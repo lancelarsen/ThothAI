@@ -253,8 +253,12 @@ async function main() {
     if (result.status!=='installed') return result;
     const tx=state.installation.lastTransactionId;
     const done=path.join(records,'feedback-'+tx+'.json');
+    // A retry reads the completed memory seed without creating it again.
     const pending=intent?.feedbackPending && state.installation.revision===1 &&
-      !c.originalRoot && result.memory?.status==='ready' && !await maybeJson(done);
+      !c.originalRoot && !await maybeJson(done) &&
+      (result.memory?.status==='ready' ||
+        (result.memory?.status==='readable' && result.memory.seed==='unchanged' &&
+          (await maybeJson(path.join(records,'memory-'+intent.manifestHash+'.json')))?.status==='ready'));
     if (!pending) {
       if (!recovering) {
         result.statusSnapshot=await refreshStatus();
@@ -290,7 +294,7 @@ async function main() {
       const manifestHash=await controlHash('.thoth/render-manifest.json');
       const pinHash=await controlHash('.thoth/helper-pin.json');
       requireThat(manifestHash===receipt.manifestHash,'Changed setup manifest.');
-      const proof={schemaVersion:1,transactionId:tx,projectRoot:root,projectId:c.projectId,
+      const proof={schemaVersion:1,transactionId:tx,projectRoot:root,storageRoot:storage,projectId:c.projectId,
         checkoutId:c.checkoutId,taskId:plan.taskId,planDigest,manifestHash,pinHash};
       const snapshot=await refreshStatus(['--new-install',file,'--install-transaction',tx],proof);
       result.statusSnapshot=snapshot;

@@ -1458,7 +1458,7 @@ def training_cases(role,n,coach):
     return cases
 
 
-METHOD_RELEASE='2026.1230.1'
+METHOD_RELEASE='2026.1230.2'
 
 
 # Public catalog names identify methods, never evidence of activation. @1 is
@@ -2271,13 +2271,13 @@ def unique_fields(pairs):
     return dict(pairs)
 
 
-def verify_install_witness(root,transaction,intent,task,plan,manifest_hash,pin_hash):
+def verify_install_witness(root,storage,transaction,intent,task,plan,manifest_hash,pin_hash):
     """Match the trusted wizard's input while it holds the native checkout and storage locks."""
     check(sys.stdin is not None and not sys.stdin.isatty(),'Expected wizard input')
     raw=sys.stdin.buffer.read(16385)
     check(0<len(raw)<=16384,'Invalid setup input size')
     witness=json.loads(raw.decode('utf-8'),object_pairs_hook=unique_fields)
-    expected=dict(schemaVersion=1,transactionId=transaction,projectRoot=str(root),
+    expected=dict(schemaVersion=1,transactionId=transaction,projectRoot=str(root),storageRoot=str(storage),
                   projectId=intent['projectId'],checkoutId=intent['checkoutId'],taskId=task,
                   planDigest=plan,manifestHash=manifest_hash,pinHash=pin_hash)
     check(re.fullmatch(r'[0-9a-f]{64}',plan) and witness==expected
@@ -2310,8 +2310,8 @@ def install_intent(root,receipt,transaction):
     for folder in (*reversed(directory.parents),directory,storage/'vault',root/'.thoth',root/'.thoth/local'):
         check(stat.S_ISDIR(plain(folder).st_mode),'Unsafe setup directory')
     check(not os.path.lexists(directory/('feedback-'+transaction+'.json')),'Setup feedback already processed')
-    route,_=read(root/'.thoth/local/storage.json')
-    check(route['schemaVersion']==1 and route['storagePath']==str(storage/'vault'),'Different storage')
+    # The native workspace verifies storage.json and holds it exclusively on Windows.
+    # Match its locked storage root to this external receipt instead of reopening the file.
     review,_=read(path,16*1024*1024)
     proof,_=read(directory/('transaction-'+transaction+'.json'))
     manifest,fingerprint=read(root/'.thoth/render-manifest.json',4*1024*1024)
@@ -2335,7 +2335,7 @@ def install_intent(root,receipt,transaction):
           and any(r['role']=='sage' for r in manifest['learning']['roles']),'Different installation')
     task='guided-setup-'+sha(json.dumps(intent,separators=(',',':')).encode())[:36]
     check(review['workflow']['taskId']==task,'Changed installation preference')
-    verify_install_witness(root,transaction,intent,task,review['planDigest'],fingerprint,pin_hash)
+    verify_install_witness(root,storage,transaction,intent,task,review['planDigest'],fingerprint,pin_hash)
     return datetime.datetime.fromisoformat(intent['issuedAt']),intent['sageMode']
 
 

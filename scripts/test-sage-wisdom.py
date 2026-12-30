@@ -83,7 +83,7 @@ class Wisdom(unittest.TestCase):
                            feedback=feedback,pinDigest=pin))
         tx=str(uuid.uuid4())
         write(directory/('transaction-'+tx+'.json'),dict(reviewDigest=digest,manifestHash=manifest,feedbackPending=True))
-        self.witness=dict(schemaVersion=1,transactionId=tx,projectRoot=str(root),projectId='project-'+key,
+        self.witness=dict(schemaVersion=1,transactionId=tx,projectRoot=str(root),storageRoot=str(storage),projectId='project-'+key,
                           checkoutId='checkout-'+key,taskId=task,planDigest=plan_digest,manifestHash=manifest,pinHash=pin_hash)
         return ['refresh-status','--new-install',receipt,'--install-transaction',tx]
 
@@ -180,9 +180,32 @@ class Wisdom(unittest.TestCase):
         (self.checkout/'.thoth/render-manifest.json').write_text('{}')
         self.assertEqual(self.install(command),'ineligible')
         command=self.setup_receipt()
-        (self.checkout/'.thoth/local/storage.json').write_text('{}')
+        self.witness['storageRoot']=str(self.home/'other-storage')
         self.assertEqual(self.install(command),'ineligible')
         self.assertEqual(self.call('wisdom --status')['sharing'],'unset')
+
+    @unittest.skipUnless(os.name=='nt','Windows native file sharing')
+    def test_install_with_exclusive_native_route(self):
+        import ctypes
+        from ctypes import wintypes
+        self.call('register-main',main=True)
+        self.call('wisdom --new-projects on',main=True)
+        command=self.setup_receipt()
+        # Reproduce the native lease on the disposable fixture's existing file.
+        marker=self.checkout/'.thoth/local/storage.json'
+        kernel=ctypes.WinDLL('kernel32',use_last_error=True)
+        open_file=kernel.CreateFileW
+        open_file.restype=wintypes.HANDLE
+        open_file.argtypes=[wintypes.LPCWSTR,wintypes.DWORD,wintypes.DWORD,wintypes.LPVOID,
+                            wintypes.DWORD,wintypes.DWORD,wintypes.HANDLE]
+        handle=open_file(str(marker),0x80000000,0,None,3,0,None)
+        self.assertNotEqual(handle,wintypes.HANDLE(-1).value)
+        try:
+            with self.assertRaises(PermissionError):
+                marker.read_bytes()
+            self.assertEqual(self.install(command),'enabled')
+        finally:
+            kernel.CloseHandle(wintypes.HANDLE(handle))
 
     def test_install_initial_mode_only(self):
         self.call('register-main',main=True)

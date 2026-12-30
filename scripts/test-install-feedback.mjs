@@ -84,7 +84,11 @@ function fixture(t) {
   const codexHome = path.join(base,'home');
   const wizard = file('home/skills/thoth/scripts/setup-project.mjs','');
   copyFileSync(new URL('../skills/thoth/scripts/setup-project.mjs',import.meta.url),wizard);
-  file('home/skills/thoth/scripts/setup-memory.mjs','export async function initializeMemory(){ return {status:"ready"}; }');
+  file('home/skills/thoth/scripts/setup-memory.mjs',`
+    export async function initializeMemory({config}) {
+      return config.memorySource ? {status:"ready"} : {status:"readable",seed:"unchanged"};
+    }
+  `);
   const sage = file('home/skills/thoth-sage/scripts/sage.py','mock');
   file('Sample project/.thoth/agents/sage/ROLE.md','Sage');
   file('Sample project/PROJECT.md','Fixture');
@@ -182,7 +186,7 @@ function fixture(t) {
     assert.equal(numericFeedback,preview.numericFeedback);
     return {id,preview,file:path.join(records,id+'.json')};
   }
-  return {run,review,initialize,attempts,change,state,projectRoot,sage,tx,done,records};
+  return {run,review,initialize,attempts,change,state,projectRoot,storageRoot,sage,tx,done,records};
 }
 
 test('First review binds the default choice to the task and sends exactly one verified invitation',t=>{
@@ -197,7 +201,7 @@ test('First review binds the default choice to the task and sends exactly one ve
   assert.deepEqual(read(f.done),{reviewDigest:id});
   assert.equal(f.run('prepare').status,'installed');
   assert.equal(f.run('apply',id).status,'installed');
-  const proof={schemaVersion:1,transactionId:f.tx,projectRoot:f.projectRoot,projectId:feedback.projectId,
+  const proof={schemaVersion:1,transactionId:f.tx,projectRoot:f.projectRoot,storageRoot:f.storageRoot,projectId:feedback.projectId,
     checkoutId:feedback.checkoutId,taskId:workflow.taskId,planDigest,manifestHash,
     pinHash:hash(readFileSync(path.join(f.projectRoot,'.thoth/helper-pin.json')))};
   assert.deepEqual(f.attempts(),[{cwd:f.projectRoot,lease:{readInstallation:true,transactionId:f.tx},proof,
@@ -237,7 +241,9 @@ test('Interrupted refresh resumes from the committed plan and stops after an exp
   assert.equal(f.run('apply',id).statusSnapshot.status,'not-refreshed');
   assert.equal(existsSync(f.done),false);
   f.change({interrupt:false,outcome:'off'});
-  assert.equal(f.run('prepare').statusSnapshot.numericFeedback,'off');
+  const resumed=f.run('prepare');
+  assert.equal(resumed.memory.status,'readable');
+  assert.equal(resumed.statusSnapshot.numericFeedback,'off');
   assert.equal(f.run('prepare').status,'installed');
   assert.equal(f.attempts().length,2);
   assert.deepEqual(f.attempts()[0],f.attempts()[1]);
