@@ -163,6 +163,17 @@ def summarize(rows):
     return out
 
 
+def known_identifier(value):
+    """Use the same evidence standard for model attribution and Overview matching."""
+    return (isinstance(value,str) and value.lower() not in ('unknown','auto','default','unavailable','unspecified')
+            and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,127}',value) is not None)
+
+
+def known_setting(row,key):
+    value=row.get(key)
+    return known_identifier(value) if key=='model' else (value or 'unknown').lower()!='unknown'
+
+
 def report(rows, window):
     groups = collections.defaultdict(list)
     for row in rows:
@@ -174,7 +185,7 @@ def report(rows, window):
         flags, metrics, delta = [], [], {}
         for key in METRICS:
             a, b = before[key], after[key]
-            if model.lower()=='unknown' or min(a['n'], b['n']) != window:
+            if not known_identifier(model) or min(a['n'], b['n']) != window:
                 continue
             metrics.append(key)
             delta[key]=round(b['mean']-a['mean'],3)
@@ -218,7 +229,7 @@ def observations(db, project):
 
 
 def measured(row):
-    return (row.get('scope')!='personal' and row.get('trigger','task')=='task' and row['model'].lower()!='unknown'
+    return (row.get('scope')!='personal' and row.get('trigger','task')=='task' and known_identifier(row.get('model'))
             and any(row.get(k) is not None for k in EXTRA+('first_pass','correct','redo','repeat','missed')))
 
 
@@ -386,7 +397,7 @@ def sweep(db,project,periods,rows,alerts,active=False):
 
 def changes(entry,rows):
     # Compare each known identifier with its last known value, skipping missing labels.
-    fields={k for k in ('model','release') if (entry.get(k) or 'unknown').lower()!='unknown'}
+    fields={k for k in ('model','release') if known_setting(entry,k)}
     changed=[]
     for row in reversed(rows):
         if not fields:
@@ -394,7 +405,7 @@ def changes(entry,rows):
         if row.get('scope')=='personal' or (row['role'],row['task'])!=(entry['role'],entry['task']) or row.get('trigger','task') not in ('task','model','release'):
             continue
         for field in fields.copy():
-            if (row.get(field) or 'unknown').lower()!='unknown':
+            if known_setting(row,field):
                 fields.remove(field)
                 if row[field]!=entry[field]:
                     changed.append(field)
@@ -796,9 +807,8 @@ def academy_action(db,project,main,args):
         ticket=args.ticket
         q=queue[args.role]
         check(q['ticket']==ticket,'Stale trial')
-        check(re.fullmatch('[A-DX]{2}',args.answers) and re.fullmatch('[a-f0-9]{64}',args.session)
-              and re.fullmatch('[A-Za-z0-9][A-Za-z0-9._-]{0,127}',args.model) and args.model.lower() not in ('auto','unknown'),
-              'Invalid session, answers or model')
+        check(re.fullmatch('[A-DX]{2}',args.answers) and re.fullmatch('[a-f0-9]{64}',args.session),
+              'Invalid session or answers')
         result=[grade_case(args.role,v,a,q['focus']) if a!='X' else dict(passed=False,diagnosis='Invalid response')
                 for v,a in zip(variants(ticket),args.answers)]
         data=dict(answers=args.answers,model=args.model,session=args.session,results=result,
@@ -809,6 +819,7 @@ def academy_action(db,project,main,args):
         if not q['due']:
             check(q['last']==data,'Trial already graded')
             return dict(data,replayed=True)
+        check(known_identifier(args.model),'Invalid model')
         if args.reservation:
             changed=db.execute("""UPDATE practice_cost SET state='completed',tokens=?
                                   WHERE project=? AND id=? AND ticket=? AND state='reserved'""",
@@ -1410,7 +1421,7 @@ def adaptive_coach(role,tasks):
             review='Ask the owner to resolve the conflicting rules and test both scopes.'
         if lesson and lesson in retired:
             trend='Lesson retired. Check the replacement before reuse.'
-        elif lesson and (prior.get('model') or 'unknown').lower()!='unknown':
+        elif lesson and known_identifier(prior.get('model')):
             matches=[r for r in local if (r['trigger']=='task' or r is prior) and r.get('lesson')==lesson
                      and r.get('model')==prior['model'] and r.get('task')==prior.get('task')
                      and r.get('competency',COMPETENCY[role])==prior.get('competency',COMPETENCY[role]) and r.get('evidence')]
@@ -1447,7 +1458,7 @@ def training_cases(role,n,coach):
     return cases
 
 
-METHOD_RELEASE='2026.1228.1'
+METHOD_RELEASE='2026.1229.1'
 
 
 # Public catalog names identify methods, never evidence of activation. @1 is
@@ -1751,7 +1762,7 @@ def _skill_batches(tasks):
             continue
         key=tuple(r.get(k) for k in ('role','task','risk','model','instruction_version','release'))
         key=(*key,r.get('stack','unspecified'))
-        if not all(v and v.lower() not in ('unknown','auto') for v in key):
+        if not known_identifier(r.get('model')) or not all(v and v.lower() not in ('unknown','auto') for v in key):
             continue
         names=tuple(sorted(u['name'] for u in r.get('skill') or []))
         if bool(names)==bool(r.get('no_skills')):
@@ -2298,7 +2309,7 @@ def screen_action(db,project,args):
               'Supply the matching ticket')
         return dict(plan=plan,budget=budget(db,project))
     check(args.ticket==plan['ticket'] and args.reservation and args.model and slug(args.model)
-          and args.model.lower() not in ('auto','unknown','default') and args.effort,'Invalid trial settings')
+          and known_identifier(args.model) and args.effort,'Invalid trial settings')
     check((not args.answers if exam else args.answers and re.fullmatch('[ABX]{6}',args.answers)) and args.session
           and re.fullmatch('[a-f0-9]{64},[a-f0-9]{64}',args.session),'Expected two fresh method answers')
     check(args.costs and re.fullmatch(r'[1-9]\d{0,10},[1-9]\d{0,10}',args.costs)
@@ -2406,7 +2417,7 @@ def _contrasts(tasks):
     fields=('model','instruction_version','release')
     names=('Model','Instructions','Release')
     def settings(r):
-        return tuple(None if (r.get(k) or 'unknown').lower()=='unknown' else r[k] for k in fields)
+        return tuple(r[k] if known_setting(r,k) else None for k in fields)
 
     for (role,task,risk),rows in groups.items():
         label=f"{TITLES[role]} / {task} / {risk or 'risk unknown'}"
@@ -2814,7 +2825,7 @@ def ledger_hook(db,project):
     tokens=usage.get('total_tokens') if isinstance(usage,dict) else None
     if type(tokens)!=int or not 0<=tokens<=10**12:
         tokens=None
-    if not slug(model) or model.lower() in ('auto','default'):
+    if not slug(model) or not known_identifier(model):
         model='unknown'
     if len(open_ids)>1:
         # Never bill the same generation to two roles.
@@ -2958,10 +2969,15 @@ def finish_assignment(db,project,entry):
         db.execute('UPDATE assignments SET closed=? WHERE project=? AND id=?',(stamp,*key))
 
 
+def has_measurement(entry,key):
+    value=entry.get(key)
+    return known_identifier(value) if key=='model' else value not in (None,'unknown')
+
+
 def coverage(tasks):
     fields=('first_pass','correct','redo','repeat','seconds','elapsed','tokens','model','missed','verification','judgment',
             'adaptability','collaboration','indicators','skill','lesson')
-    values={k:sum(r.get(k) not in (None,'unknown') for r in tasks) for k in fields}
+    values={k:sum(has_measurement(r,k) for r in tasks) for k in fields}
     values.update(classified=sum(r.get('generation')==1 for r in tasks),
                   exempt=sum(r.get('classification')=='exempt' for r in tasks),
                   verifiedFirst=sum(r.get('generation')==1 and r.get('first_pass') is not None for r in tasks),
@@ -2979,7 +2995,7 @@ def coverage(tasks):
 
 def ledger_gaps(entry):
     return [k for k in ('first_pass','correct','redo','verification','model','tokens','elapsed','indicators')
-            if entry.get(k) in (None,'unknown') and (k!='indicators' or role_fields(entry['role']))]
+            if not has_measurement(entry,k) and (k!='indicators' or role_fields(entry['role']))]
 
 
 """Local dashboard presentation. The renderer owns all measurements and panel markup."""
@@ -3571,8 +3587,9 @@ def action(db, project, args):
             left,right=pair['original'],pair['draft']
             for row in (left,right):
                 check(isinstance(row,dict) and set(row)=={'model','effort','pass','words'}
-                      and all(isinstance(row[k],str) and re.fullmatch('[a-zA-Z0-9._-]{1,80}',row[k])
-                              and row[k].lower() not in ('unknown','auto') for k in ('model','effort'))
+                      and known_identifier(row['model']) and len(row['model'])<=80
+                      and isinstance(row['effort'],str) and re.fullmatch('[a-zA-Z0-9._-]{1,80}',row['effort'])
+                      and row['effort'].lower() not in ('unknown','auto')
                       and type(row['pass']) is bool and type(row['words']) is int and row['words']>0,
                       'Incomplete comparison')
             check(all(left[k]==right[k] for k in ('model','effort')),'Unmatched settings')
@@ -3599,6 +3616,15 @@ def action(db, project, args):
                 hint=council.follow_up(db,project,mode,rows,args.role,args.task)
                 if hint:
                     result['followUp']=hint
+                    if hint['step']=='test':
+                        # A generated trial handle has no lesson history yet.
+                        # Keep free-form evidence out of the assignment brief.
+                        source=next(r for r in rows if r['id']==hint['event'])
+                        if slug(source.get('evidence')):
+                            hint['sourceEvidence']=source['evidence']
+                        hint['action']='Check history --event EVENT. Report --lesson and --level only for actual use. Set --repeat only if checked.'
+                    else:
+                        hint['action']='Check a different task without this lesson. Use fresh evidence.'
             kit=toolkit(db,project,args.role,[r for r in rows if r.get('scope')!='task'],args.task,args.risk,args.stack)
             result['kit']={k:v[:2] for k,v in kit.items() if v}
             advice=adaptive_coach(args.role,rows)
@@ -3609,7 +3635,12 @@ def action(db, project, args):
                 result['limited']=True
             for key in ('shared','skills','retrospective','setbacks','personal','project','lessons'):
                 if key=='personal' and len(encode(result).encode())>2450:
-                    result.pop('followUp',None)
+                    # Drop the extra explanation before sacrificing the offer.
+                    if 'followUp' in result:
+                        result['followUp'].pop('action',None)
+                        result['followUp'].pop('sourceEvidence',None)
+                        if len(encode(result).encode())>2450:
+                            result.pop('followUp')
                 while len(encode(result).encode())>2450 and result[key]:
                     result[key].pop()
                     result['limited']=True
@@ -3818,7 +3849,7 @@ def action(db, project, args):
         rows = observations(db,project)
         rows = [r for r in rows if (not args.role or r['role']==args.role) and (not args.lesson or r['lesson']==args.lesson)]
         if op=='history':
-            return rows
+            return [r for r in rows if not args.event or r.get('id')==args.event]
         check(2<=args.window<=1000,'Window must be 2 through 1000')
         return report(rows,args.window)
     if op in ('collect','contribute','export'):
@@ -3959,7 +3990,7 @@ def coaching(role, rows, info):
         return keys + [key for key in ('redo', 'repeat') if row.get(key)]
 
     def matched(a, b):
-        return (a.get('model') and a['model'].lower() != 'unknown' and a.get('task')
+        return (known_identifier(a.get('model')) and a.get('task')
                 and (a['model'], a['task']) == (b.get('model'), b.get('task')))
 
     issue = next((i for i in range(len(tasks)-1, -1, -1) if gaps(tasks[i])), None)
@@ -4019,7 +4050,7 @@ def follow_up(rows):
         flags=issues.intersection(signals(issue))
         if not flags:
             continue
-        if issue['model'].lower()=='unknown':
+        if not known_identifier(issue.get('model')):
             return 'The latest issue lacks a known model. A matched follow-up is unavailable.'
         clean=0
         for task in rows[i+1:]:
@@ -4048,7 +4079,7 @@ def performance(role,title,rows,info):
     if conflicts or repeated:
         lines.append('Check the flagged lines with the charter owner before changing instructions.')
     lines.extend(['','## Coaching and Reassessment','',PRACTICE[role],''])
-    unknown=sum(row['model'].lower()=='unknown' for row in rows)
+    unknown=sum(not known_identifier(row.get('model')) for row in rows)
     if unknown:
         lines.extend([f'Observations without a known model ({unknown}) inform coaching only.',''])
     follow=follow_up(rows)
@@ -4317,6 +4348,8 @@ def main():
     for op in ('report','history','benchmark'):
         p=sub.add_parser(op)
         role_option(p)
+        if op=='history':
+            p.add_argument('--event',type=bounded,help='Return only the named local event')
         p.add_argument('--lesson',type=bounded)
         p.add_argument('--window',type=int,default=5)
     p=sub.add_parser('health')
@@ -4407,6 +4440,12 @@ def main():
         if args.command=='checkpoint' and args.scope!='personal':
             if args.trigger=='task':
                 entry=json.loads(db.execute('SELECT data FROM events WHERE project=? AND id=?',(project,args.id)).fetchone()[0])
+                if args.compact:
+                    # 'repeat' is the coaching signal. Only the recorded check
+                    # can distinguish an explicit zero from missing evidence.
+                    output['repeatCheck']=entry.get('repeat')
+                    if entry.get('opportunity'):
+                        output['priorUse']='reported' if entry.get('used_prior') else 'unreported'
                 if 'coordination' in entry:
                     output['coordination']=entry['coordination']['advice']
                 gaps=ledger_gaps(entry)
@@ -4430,9 +4469,9 @@ def load_council():
     from types import ModuleType
     path=Path(__file__).with_name('council.py')
     source=small(path,256*1024).replace(b'\r\n',b'\n')
-    check(hashlib.sha256(source).hexdigest()=='b0d365bd4fd9c1da708b9bef105e2433a8a661a58b94ced2f5c0424dd4b9f82a','Unverified Council helper')
+    check(hashlib.sha256(source).hexdigest()=='84cac56c27a5acf88eec4ba669aa8080eec7a27010fc9c1b44762ade9c05383e','Unverified Council helper')
     module=ModuleType('thoth_council')
-    for key in ('ROLES','TITLES','FIELDS','lessons','signals','weakness','setback','summarize','submit',
+    for key in ('ROLES','TITLES','FIELDS','known_identifier','lessons','signals','weakness','setback','summarize','submit',
                 'validate','encode','digest','observations','route','check','bounded','now','peer_pass'):
         setattr(module,key,globals()[key])
     exec(compile(source,str(path),'exec'),vars(module))
@@ -4446,9 +4485,9 @@ def load_delegation():
     from types import ModuleType
     path=Path(__file__).with_name('delegation.py')
     source=small(path,256*1024).replace(b'\r\n',b'\n')
-    check(hashlib.sha256(source).hexdigest()=='02a655995099bcbd547ebfa72539e5e308ab1a627a150af6a72889eb33862ab0','Unverified delegation helper')
+    check(hashlib.sha256(source).hexdigest()=='a464b330d55960d659e45456b1457c91de43c810f53c0a962269bc661058f4e9','Unverified delegation helper')
     module=ModuleType('thoth_delegation')
-    for key in 'opted_in channel digest now observations gold_icon ALIASES PRACTICE RESPONSIBILITY ROLES ROLE_INDICATORS TITLES TOOLKITS check collective_counts collective_methods collective_summary combined_usage council coverage encode measurement merge_public_methods peer_plan peer_summary plain public_methods role_metrics slug small usage_counts'.split():
+    for key in 'opted_in channel digest now observations gold_icon ALIASES PRACTICE RESPONSIBILITY ROLES ROLE_INDICATORS TITLES TOOLKITS check collective_counts collective_methods collective_summary combined_usage council coverage encode known_identifier measurement merge_public_methods peer_plan peer_summary plain public_methods role_metrics slug small usage_counts'.split():
         setattr(module,key,globals()[key])
     exec(compile(source,str(path),'exec'),vars(module))
     return module

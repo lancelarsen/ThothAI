@@ -168,7 +168,8 @@ class Council(unittest.TestCase):
         self.assertEqual(result['after']['samples'],5)
         self.assertEqual(result['after']['first_pass']['sum'],4)
         self.assertEqual(result['retained'],1)
-        self.assertEqual(m.case_comparison(dict(anchor,model='unknown'),before,2,'trial'),{'status':'unmatched'})
+        for model in ('unknown','Default','UNAVAILABLE','unspecified',None):
+            self.assertEqual(m.case_comparison(dict(anchor,model=model),before,2,'trial'),{'status':'unmatched'})
         self.assertEqual(m.case_comparison(anchor,[*before,*after[:4],task(5,tokens=None)],2,'trial')['status'],'partial')
 
     def test_method_release_matches_package(self):
@@ -180,6 +181,7 @@ class Council(unittest.TestCase):
 
     def test_invalid_anchor(self):
         for change in (dict(scope='personal'),dict(scope='task'),dict(model='unknown'),dict(model='auto'),
+                       dict(model='Unavailable'),dict(model='unspecified'),
                        dict(task='unknown'),dict(recorded='bad'),dict(id='unknown')):
             bad=self.effect([row(-2,**change),row(1)],'event--2',start.isoformat())
             self.assertEqual(bad['status'],'unavailable')

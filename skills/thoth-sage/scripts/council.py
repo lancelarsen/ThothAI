@@ -89,8 +89,8 @@ def council_effect(rows,anchor_id,published_at):
     fields=('role','task','model')
     boundary=stamp(published_at)
     at=stamp(anchor.get('recorded')) if anchor else None
-    if not at or not boundary or at>=boundary or any(
-            (anchor.get(k) or 'unknown').lower() in ('unknown','auto','default') for k in fields):
+    if not at or not boundary or at>=boundary or not known_identifier(anchor.get('model')) or any(
+            (anchor.get(k) or 'unknown').lower() in ('unknown','auto','default') for k in ('role','task')):
         return dict(status='unavailable',before=metrics([]),after=metrics([]))
 
     before,after=[],[]
@@ -301,7 +301,7 @@ def case_comparison(anchor,window,first,lesson):
     def metrics(group):
         sample=summarize([dict(r,level=None) for r in group])
         return {k:sample[k] for k in ('samples',*keys)}
-    if (anchor.get('model') or '').lower() in ('unknown','auto','default'):
+    if not known_identifier(anchor.get('model')):
         return {'status':'unmatched'}
     before=sorted(((end,r) for start,end,r,_ in window if end<first),key=lambda pair:pair[0])
     after=[(r,offered) for start,end,r,offered in window if start>=first][:5]

@@ -39,7 +39,7 @@ Use `--missed 1` for a verified missed learning opportunity and `--missed 0` for
 
 Check `recorded` against the event ID. Inspect `signals`, `comparison`, due `sweeps`, `summary`, `routing`, `alerts` and outstanding `attention` when present. In registered Main, run `review` for new inbox items and check the current state before acting. A flag prompts investigation. Use Inquisitor to verify a claimed regression or improvement. Keep normal success, replay and unchanged warnings quiet. Surface a new actionable issue once with its owner, supporting evidence and proposed next step. Retain unresolved items for follow-up.
 
-- **Every ten comparable outcomes.** Compare the preceding five completed observations with the latest five for the same role, model and task category. Each compared metric requires both complete windows. Exclude unknown models, intermediate events and tasks without comparable measurements. Check the underlying sample before drawing conclusions.
+- **Every ten comparable outcomes.** Compare the preceding five completed observations with the latest five for the same role, model and task category. Each metric requires both complete windows. Exclude intermediate events and tasks without comparable measurements. Sage treats `unknown`, `auto`, `default`, `unavailable` and `unspecified` as missing model names regardless of capitalization. Those records remain available for coaching and stay out of model comparisons.
 - **Weekly.** At the next eligible checkpoint, review recent work, repeat mistakes, missed lessons, missing checks and open feedback. Confirm the prior change helped its intended owner.
 - **Monthly.** Examine all applicable role charters, routing rules and instruction sources with `health` and semantic review. Compare with earlier snapshots where authorized. Report gaps in source coverage. A due sweep alone cannot establish a completed instruction review.
 - **Model or Thoth release change.** Compare matching tasks with the previous version, preserving actual settings, evidence and failed trials. Use the fresh-session method below when an experiment is authorized. A journal trend alone cannot prove a version caused the change.
@@ -97,14 +97,18 @@ Open **Library** in the project dashboard for status. Run `council list` for loc
 
 ### Follow Up on Real Work
 
-With Sage and the Library enabled, a brief can offer one `followUp` for the assigned specialist. Check the original `event`, its `signal` and evidence against current project guidance. If the case had no lesson ID, `lesson` suggests a local trial ID. Skip an irrelevant suggestion. No extra model call or synthetic assignment is needed.
+With Sage and the Library enabled, a brief can offer one `followUp`. Read `signal` and any suggested `action`. Run `history --role ROLE --event EVENT` locally with the assigned role and the original event ID. Check that record against current project guidance. A test brief may include `sourceEvidence`, the reference for that earlier check. If the original event had no lesson, Sage supplies a new trial ID in `lesson`. Searching history by that ID can miss the original event. Skip irrelevant suggestions. Use real work without an extra model call.
 
-1. For `step: test`, check the fix on real work in the original task category. Only after verification, add `--lesson HANDLE --level validated --verification test --evidence REF` to the ordinary task checkpoint. Replace `HANDLE` with the lesson ID and `REF` with fresh evidence. Match the verification method to the check. Use `--level adapted` if you tested a revision. Preserve the first result and all rework.
-2. For `step: control`, check a different relevant category without that lesson. Record the outcome with a separate evidence reference. Never relabel work to complete a pair.
+1. For `step: test`, try the fix in the original task category. Report `--lesson HANDLE --level applied` only if you used it. Replace `HANDLE` with the exact `lesson` from the brief. For a successful check, use `--level validated` or `--level adapted` for a verified revision.
+2. For `step: control`, check a nearby task in a different category where the lesson should stay out. Leave that lesson and its level off the checkpoint. Never relabel work to complete a pair.
 
-When the case advances, the compact task result gives its `event` and next `step` in `followUp`. Expect `control` or `classify`. Check `next` in `council list` or the next action in **Library**. Sage stops prompting once it has a pair, the case is withdrawn or the project opts out. A suggestion changes no version or permission. Classification, confirmation and contribution still require the checks below.
+On each ordinary task checkpoint, preserve the first result and any rework. Use a fresh `--evidence` reference and match `--verification` to the check. Report `--repeat 1` if you confirmed the mistake recurred or `--repeat 0` if you checked and ruled it out. Otherwise omit the flag. A passing task alone cannot rule out a repeat.
 
-Report `--repeat 1` if the original mistake recurred or `--repeat 0` if you checked and ruled it out. Omit the flag if you could not tell. A passing task alone cannot rule out a repeat.
+Read the compact task result before moving on.
+
+- `repeatCheck` shows the explicit result, `1` or `0`, or `null` when unknown. The separate `repeat` flag can also reflect a pattern Sage detected.
+- When the brief offered prior guidance, `priorUse` shows `reported` for a matching application, validation or adaptation. `unreported` leaves use unknown. A control alone earns no credit.
+- When a case advances, `followUp` gives its `event` and next `step`, either `control` or `classify`. Check `next` in `council list` or the next action in **Library**. Sage stops prompting once it has a pair, the case is withdrawn or the project opts out. A suggestion changes no version or permission. Classification, confirmation and contribution still require the checks below.
 
 ### Read Local Case Outcomes
 

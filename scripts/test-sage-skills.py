@@ -54,6 +54,25 @@ class SkillEvidence(unittest.TestCase):
         for k in ('tokens','tokenSamples','firstChecked','checked','secondSamples'):
             self.assertEqual(probe[k],0,k)
 
+    def test_model_coverage_matches_comparisons(self):
+        api=self.api
+        baseline=[task(scope='project',level=None)]*5
+        decline=[task('probe@1',scope='project',level=None,first_pass=0)]*5
+        for model in ('Unknown','Auto','Default','unavailable','Unspecified',None,'m-2.4'):
+            with self.subTest(model=model):
+                rows=[dict(r,id=str(i),model=model) for i,r in enumerate(baseline+decline)]
+                expected=10 if model=='m-2.4' else 0
+                self.assertEqual(api['delegation'].comparison(rows)['modelSamples'],expected)
+                self.assertEqual(api['delegation'].impact(rows)['developer']['modeled'],expected)
+                self.assertEqual(api['coverage'](rows)['model'],expected)
+                self.assertEqual(api['measurement'](rows)['measured'],expected)
+                self.assertEqual(api['report'](rows,5)[0]['investigate'],['first_pass'] if expected else [])
+                self.assertEqual(bool(api['collective_counts'](rows)),bool(expected))
+                self.assertEqual(bool(api['collective_counts'](baseline+rows[5:])),bool(expected))
+                self.assertEqual(api['changes'](rows[0],baseline),['model'] if expected else [])
+                self.assertEqual(api['changes'](baseline[0],rows),['model'] if expected else [])
+                self.assertEqual(rows[0]['model'],model)
+
     def test_bundle_matching_and_privacy(self):
         a=[task('core@1','extra@2') for i in range(5)]
         b=[task('probe@1','extra@2','core@1',tokens=120,first_pass=0) for i in range(5)]

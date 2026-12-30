@@ -78,7 +78,7 @@ class Sage(unittest.TestCase):
             self.assertEqual(read(),'example-1')
             for bad in [meta+ctx+call, base+ctx, base+usage.replace('example-1','other'),
                         base.replace(session,'unrelated'),base.replace(thread,'unrelated'),
-                        base.replace('example-1','bad/model'),base.replace(call,''),
+                        base.replace('example-1','bad/model'),base.replace('example-1','Unavailable'),base.replace(call,''),
                         base.replace(now.isoformat(),(now-datetime.timedelta(hours=1)).isoformat()),
                         base + record('response_item',type='custom_tool_call_output'),base[:-2]]:
                 path.write_text(bad)
@@ -1277,24 +1277,38 @@ class Sage(unittest.TestCase):
         brief=self.followup_case()
         first=self.call(brief)['followUp']
         self.assertEqual((first['event'],first['signal'],first['step']),('private-anchor','missed','test'))
+        self.assertEqual(first['sourceEvidence'],'local-evidence')
+        self.assertIn('--lesson',first['action'])
+        self.assertEqual(self.call('history --lesson '+first['lesson']),[])
         self.assertTrue(first['lesson'])
         start=brief+' --assignment proof --risk low'
         assigned=self.call(start)
         self.assertEqual(assigned['followUp'],first)
         self.assertLessEqual(len(json.dumps(assigned,separators=(',',':')).encode()),2450)
         self.assertEqual(self.call(start)['followUp'],first)
-        cmd=self.followup_proof('proof',first['lesson'])
+        cmd=self.followup_proof('proof',first['lesson'])+' --repeat 0'
         result=self.call(cmd)
+        self.assertEqual((result['priorUse'],result['repeatCheck']),('reported',0))
         self.assertEqual(result['followUp']['step'],'control')
         self.assertEqual(result['followUp']['event'],'private-anchor')
-        self.assertTrue(self.call(cmd)['replayed'])
+        replay=self.call(cmd)
+        self.assertTrue(replay['replayed'])
+        self.assertEqual((replay['priorUse'],replay['repeatCheck']),('reported',0))
         control=brief.replace('--task map','--task export')
-        self.assertEqual(self.call(control)['followUp']['step'],'control')
+        boundary=self.call(control)['followUp']
+        self.assertEqual(boundary['step'],'control')
+        self.assertIn('without this lesson',boundary['action'])
+        self.assertNotIn('sourceEvidence',boundary)
         done=self.call(self.followup_proof('boundary',task='export'))
+        self.assertNotIn('priorUse',done)
         self.assertEqual(done['followUp']['step'],'classify')
         self.assertEqual(done['followUp']['event'],'private-anchor')
         self.assertEqual(self.call('council list')['cases'][0]['next'],'classify')
         self.assertEqual(len(self.call('history')),3)
+        anchor=self.call('history --role designer --event '+first['event'])
+        self.assertEqual([r['evidence'] for r in anchor],['local-evidence'])
+        self.assertEqual(self.call('history --role builder --event '+first['event']),[])
+        self.assertEqual(self.call('history --event '+first['event'],'other'),[])
         for request in (brief,control):
             self.assertNotIn('followUp',self.call(request))
         self.assertEqual(self.call('review','main'),[])
@@ -1311,12 +1325,25 @@ class Sage(unittest.TestCase):
 
     def test_followup_no_inferred_credit(self):
         brief=self.followup_case()
-        hint=self.call(brief+' --assignment unused --risk low')['followUp']
-        self.call(self.followup_proof('unused'))
+        hint=self.call(brief+' --assignment unused --risk low --lean')['followUp']
+        unreported=self.call(self.followup_proof('unused'))
+        self.assertEqual(unreported['priorUse'],'unreported')
+        self.assertIsNone(unreported['repeatCheck'])
         row=self.call('history')[-1]
         self.assertFalse(row.get('lesson'))
         self.assertFalse(row.get('level'))
         self.assertEqual(self.call(brief)['followUp'],hint)
+
+    def test_followup_private_reference_and_repeat(self):
+        self.call('register-main','main')
+        self.call(CHECKPOINT.replace('local-evidence','x'*70)+
+                  ' --trigger task --id original --correct 0 --first-pass 0 --missed 1')
+        self.call('council discover')
+        brief=self.call('brief --role designer --task map --assignment retry --risk low --lean')
+        self.assertNotIn('sourceEvidence',brief['followUp'])
+        self.assertIn('--repeat',brief['followUp']['action'])
+        result=self.call(self.followup_proof('retry','unrelated')+' --repeat 1')
+        self.assertEqual((result['repeatCheck'],result['priorUse']),(1,'unreported'))
 
     def test_followup_proof_boundaries(self):
         brief=self.followup_case('private-fix')
@@ -1615,6 +1642,15 @@ class Sage(unittest.TestCase):
         self.call('automation on','other')
         self.call('configure isolated','other')
         self.assertEqual(self.call(counts,'main')['active_projects']['projects'],0)
+
+    def test_placeholder_model_replay(self):
+        cmd=CHECKPOINT.replace('model-a','Default')+' --trigger task --correct 1 --id gap'
+        result=self.call(cmd)
+        self.assertIn('model',result['unmeasured'])
+        self.assertIsNone(result['development']['comparableTasks'])
+        self.assertTrue(self.call(cmd)['replayed'])
+        self.assertEqual([r['model'] for r in self.call('history')],['Default'])
+        self.assertEqual(self.call(CHECKPOINT+' --trigger task --correct 1 --id known')['signals'],['task'])
 
     def test_automatic_changes(self):
         task=CHECKPOINT+' --trigger task --correct 1'

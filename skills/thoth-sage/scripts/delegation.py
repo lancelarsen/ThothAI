@@ -108,8 +108,7 @@ def effective_model(snapshot=False):
         # Nested shell exec-UUIDs differ from outer call IDs. Require an active,
         # recently issued exec in the same turn with corroborating model usage.
         if (observed and context['turn_id'] and Path(context['cwd']) == cwd
-                and models == {context['model']} and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,63}',context['model'])
-                and context['model'].lower() not in {'unknown','auto','default'}
+                and models == {context['model']} and known_identifier(context['model']) and len(context['model'])<=64
                 and 0 <= (datetime.datetime.now(datetime.timezone.utc) - datetime.datetime.fromisoformat(stamp)).total_seconds() < 120):
             if snapshot:
                 if type(total) is int and total>=0:
@@ -240,7 +239,7 @@ def impact(tasks):
             meter=t.get('metered',{})
             m['automatic']+=bool(t.get('tokens') is not None and meter.get('missing')==0
                                  and not meter.get('override') and meter.get('tokens')==t['tokens'])
-            m['modeled']+=t.get('model') not in (None,'unknown','auto')
+            m['modeled']+=known_identifier(t.get('model'))
             m['elapsedMs']+=round((t.get('elapsed') or 0)*1000)
             m['timed']+=t.get('elapsed') is not None
             for key in ('first_pass','correct','repeat','missed'):
@@ -843,24 +842,20 @@ def portfolio_data(db,period='all'):
 def comparison(tasks):
     """Two adjacent five-assignment windows per known local group, in journal order."""
     import collections
-    import re
     roles='chief architect designer developer documentation gatekeeper qa researcher scribe security sage'.split()
     risks=('low','standard','high','security','release')
     # Match on exact local categories but display only fixed, public workflow labels.
     labels=('build ui design test review security release docs research architecture memory learning '
             'implementation development coding fix feature migration testing verification deployment '
             'documentation discovery coordination maps forms api tooling').split()
-    def known(value):
-        return (isinstance(value,str) and value.lower() not in ('unknown','auto','default','unavailable','unspecified')
-                and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,127}',value))
     counts=dict(better=0,worse=0,same=0,excluded=0,modelSamples=0)
     groups=collections.defaultdict(lambda:collections.deque(maxlen=10))
     for i,r in enumerate(tasks):
-        if r.get('trigger')!='task' or r.get('scope') not in ('project','universal') or not known(r.get('model')):
+        if r.get('trigger')!='task' or r.get('scope') not in ('project','universal') or not known_identifier(r.get('model')):
             continue
         counts['modelSamples']+=1
         role,task,risk=r.get('role'),r.get('task'),r.get('risk')
-        if role in roles and risk in risks and known(task) and len(task)<=64:
+        if role in roles and risk in risks and known_identifier(task) and len(task)<=64:
             # Keep missing checks in their original positions until the window is full.
             groups[role,task,risk,r['model']].append((i,r))
 
@@ -875,7 +870,7 @@ def comparison(tasks):
         before,after=sum(first[:5]),sum(first[5:])
         delta=after-before
         counts['better' if delta>0 else 'worse' if delta<0 else 'same']+=1
-        changed=any(len({r[k] for r in rows if known(r.get(k))})>1 for k in ('release','instruction_version'))
+        changed=any(len({r[k] for r in rows if known_identifier(r.get(k))})>1 for k in ('release','instruction_version'))
         rank=(delta<0,abs(delta),not changed,group[-1][0])
         if rank>best:
             best=rank
