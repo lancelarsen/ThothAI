@@ -1,6 +1,7 @@
 """Wisdom integration checks. Use a disposable home and synthetic metadata only."""
 from contextlib import closing
 import datetime
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -32,9 +33,10 @@ class Wisdom(unittest.TestCase):
         self.env.pop('CODEX_THREAD_ID',None)
         self.order=self.home/'.thoth-sage/order.html'
 
-    def call(self,args,ok=True,main=False):
-        ret=subprocess.run([sys.executable,'-I',SCRIPT,*args.split()],env=self.env,
-                           cwd=self.main if main else self.checkout,capture_output=True,text=True)
+    def call(self,args,ok=True,main=False,input_data=''):
+        parts=args.split() if isinstance(args,str) else args
+        ret=subprocess.run([sys.executable,'-I',SCRIPT,*parts],env=self.env,
+                           cwd=self.main if main else self.checkout,capture_output=True,text=True,input=input_data,timeout=30)
         self.assertEqual(ret.returncode==0,ok,(args,ret.stderr[-400:]))
         if ok:
             return json.loads(ret.stdout)
@@ -45,6 +47,178 @@ class Wisdom(unittest.TestCase):
     def finish(self,key,extra='',role='builder'):
         return self.call(f'checkpoint --role {role} --task private-task --trigger task --model auto --id {key} '
                          '--first-check pass --correct 1 --verification test --evidence secret-'+key+' '+extra)
+
+    def setup_receipt(self,**choices):
+        def sha(value):
+            return hashlib.sha256(value.encode()).hexdigest()
+        root=self.checkout.resolve()
+        key=sha(str(root).lower() if os.name=='nt' else str(root))[:24]
+        storage=root.parent/'external storage'/'projects'/key/'storage'
+        directory=storage/'guided-setup'/sha(str(root))[:32]
+        local=root/'.thoth/local'
+        for folder in (storage/'vault',directory,local):
+            folder.mkdir(parents=True,exist_ok=True)
+        def write(path,data):
+            text=json.dumps(data)
+            path.write_text(text,encoding='utf8')
+            return sha(text)
+        (local/'.gitignore').write_bytes(b'*\n')
+        write(local/'storage.json',dict(schemaVersion=1,storagePath=str(storage/'vault'),storageRootIdentity='fixture'))
+        pin='f'*64
+        pin_hash=write(local.parent/'helper-pin.json',dict(schemaVersion=1,recordType='helper-pin',digest=pin,
+                       package=dict(name='thoth-workspace',version='2026.1230.1')))
+        manifest=write(local.parent/'render-manifest.json',dict(recordType='codex-render-manifest',
+            projectId='project-'+key,projectRoot=str(root),helperBinding=dict(pinDigest=pin),
+            roles=[dict(role='sage',status='selected')],learning=dict(roles=[dict(role='sage')])))
+        stamp=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='milliseconds').replace('+00:00','Z')
+        feedback=dict(schemaVersion=1,issuedAt=stamp,sageMode='suggest',numericFeedback='inherit',
+                      previewDigest='d'*64,nonce=str(uuid.uuid4()),projectId='project-'+key,
+                      checkoutId='checkout-'+key,pinDigest=pin)
+        feedback.update(choices)
+        task='guided-setup-'+sha(json.dumps(feedback,separators=(',',':')))[:36]
+        digest=sha(task)
+        receipt=directory/(digest+'.json')
+        plan_digest=sha('plan-'+task)
+        write(receipt,dict(reviewDigest=digest,manifestHash=manifest,workflow=dict(taskId=task),planDigest=plan_digest,
+                           feedback=feedback,pinDigest=pin))
+        tx=str(uuid.uuid4())
+        write(directory/('transaction-'+tx+'.json'),dict(reviewDigest=digest,manifestHash=manifest,feedbackPending=True))
+        self.witness=dict(schemaVersion=1,transactionId=tx,projectRoot=str(root),projectId='project-'+key,
+                          checkoutId='checkout-'+key,taskId=task,planDigest=plan_digest,manifestHash=manifest,pinHash=pin_hash)
+        return ['refresh-status','--new-install',receipt,'--install-transaction',tx]
+
+    def install(self,command=None,**options):
+        command=command or self.setup_receipt()
+        options.setdefault('input_data',json.dumps(self.witness))
+        return self.call(command,**options)['numericFeedback']
+
+    def test_new_projects_grant_and_replay(self):
+        self.call('register-main',main=True)
+        self.assertEqual(self.call('wisdom --status',main=True)['newProjects'],'off')
+        self.call('wisdom --new-projects on',ok=False)
+        self.assertNotIn('newProjects',self.call('wisdom --status'))
+        self.assertEqual(self.call('wisdom --new-projects on',main=True)['newProjects'],'on')
+        command=self.setup_receipt()
+        self.call('wisdom --new-projects on',main=True)
+        self.assertNotIn('numericFeedback',self.call('refresh-status'))
+        self.assertEqual(self.call('wisdom --status')['sharing'],'unset')
+        self.begin('prior')
+        self.assertEqual(self.install(command),'enabled')
+        participants=self.call('wisdom --portfolio',main=True)['participants']
+        self.assertEqual((participants['enrolled'],participants['reporting']),(1,0))
+        self.finish('prior')
+        self.assertEqual(self.call('wisdom --portfolio',main=True)['participants']['reporting'],0)
+        self.begin('new')
+        self.finish('new')
+        self.assertEqual(self.call('wisdom --portfolio',main=True)['participants']['reporting'],1)
+        self.assertEqual(self.install(command),'already-enabled')
+        self.assertEqual(self.call('wisdom --portfolio',main=True)['participants']['roles']['developer']['tasks'],1)
+        status=self.call('wisdom --status')
+        self.assertEqual((status['sharing'],status['meter'],status['modelSource'],status['mode']),
+                         ('on','unset','unset','suggest'))
+        self.call('wisdom --new-projects off',main=True)
+        self.assertEqual(self.call('wisdom --status')['sharing'],'on')
+        self.call('wisdom --sharing off')
+        self.call('wisdom --new-projects on',main=True)
+        self.assertEqual(self.install(),'off')
+        self.assertEqual(self.call('wisdom --status')['sharing'],'off')
+
+    def test_new_projects_cutoff_and_disabled_state(self):
+        self.call('wisdom --new-projects on',main=True,ok=False)
+        self.call('register-main',main=True)
+        self.call('wisdom --new-projects on',main=True)
+        self.assertEqual(self.install(main=True),'ineligible')
+        command=self.setup_receipt()
+        self.call('wisdom --new-projects off',main=True)
+        self.call('wisdom --new-projects on',main=True)
+        self.call(command[:3],ok=False)
+        self.call([command[0],*command[3:]],ok=False)
+        self.assertEqual(self.install(command),'ineligible')
+        self.assertEqual(self.install(self.setup_receipt(issuedAt='9999-12-31T23:59:59.999Z')),'ineligible')
+        self.assertEqual(self.call('wisdom --status')['sharing'],'unset')
+        for command,undo in [('automation off','automation on'),('configure isolated','configure suggest')]:
+            self.call(command,main=True)
+            self.call('wisdom --new-projects on',main=True,ok=False)
+            self.assertEqual(self.install(),'unavailable')
+            self.call(undo,main=True)
+            self.call('wisdom --new-projects on',main=True)
+            self.call(command)
+            skipped=self.setup_receipt()
+            self.assertEqual(self.install(skipped),'ineligible')
+            self.call(undo)
+            self.assertEqual(self.install(skipped),'ineligible')
+            self.assertEqual(self.call('wisdom --status')['sharing'],'unset')
+
+    def test_new_projects_local_choices(self):
+        self.assertEqual(self.install(),'unavailable')
+        self.call('register-main',main=True)
+        self.assertEqual(self.install(),'off')
+        self.call('wisdom --sharing off')
+        self.call('wisdom --new-projects on',main=True)
+        self.assertEqual(self.install(),'off')
+        self.call('wisdom --sharing on')
+        self.assertEqual(self.install(),'already-enabled')
+        self.call('automation off')
+        self.call('automation on')
+        self.assertEqual(self.install(),'off')
+
+    def test_install_receipt_guards(self):
+        self.call('register-main',main=True)
+        self.call('wisdom --new-projects on',main=True)
+        for bad in (dict(sageMode='isolated'),dict(numericFeedback='off'),dict(checkoutId='other'),
+                    dict(projectId='other'),dict(pinDigest='a'*64),dict(issuedAt='2026-02-30T00:00:00.000Z')):
+            with self.subTest(choice=bad):
+                self.assertEqual(self.install(self.setup_receipt(**bad)),'ineligible')
+        command=self.setup_receipt()
+        self.assertEqual(self.install([*command[:-1],str(uuid.uuid4())]),'unavailable')
+        path=command[2]
+        data=json.loads(path.read_bytes())
+        data['feedback']['nonce']=str(uuid.uuid4())
+        path.write_text(json.dumps(data),encoding='utf-8')
+        self.assertEqual(self.install(command),'ineligible')
+        command=self.setup_receipt()
+        (self.checkout/'.thoth/render-manifest.json').write_text('{}')
+        self.assertEqual(self.install(command),'ineligible')
+        command=self.setup_receipt()
+        (self.checkout/'.thoth/local/storage.json').write_text('{}')
+        self.assertEqual(self.install(command),'ineligible')
+        self.assertEqual(self.call('wisdom --status')['sharing'],'unset')
+
+    def test_install_initial_mode_only(self):
+        self.call('register-main',main=True)
+        self.call('wisdom --new-projects on',main=True)
+        command=self.setup_receipt(sageMode='manual')
+        self.assertEqual(self.install(command),'enabled')
+        self.assertEqual(self.call('wisdom --status')['mode'],'suggest')
+        self.call('configure manual')
+        self.assertEqual(self.call('wisdom --status')['sharing'],'on')
+        self.call('configure suggest')
+        self.assertEqual(self.call('wisdom --status')['sharing'],'off')
+        self.assertEqual(self.install(command),'off')
+
+    def test_install_different_mode(self):
+        self.call('register-main',main=True)
+        self.call('wisdom --new-projects on',main=True)
+        self.assertEqual(self.install(self.setup_receipt(sageMode='private')),'enabled')
+        self.call('configure manual')
+        self.assertEqual(self.call('wisdom --status')['sharing'],'off')
+
+    def test_install_authoritative_binding(self):
+        self.call('register-main',main=True)
+        self.call('wisdom --new-projects on',main=True)
+        command=self.setup_receipt()
+        command[2].with_name('feedback-'+command[-1]+'.json').write_text('{}')
+        self.assertEqual(self.install(command),'ineligible')
+        command=self.setup_receipt()
+        original=json.dumps(self.witness)
+        for bad in ('','null','{}','truncated',' '*16385+original,original[:-1]+',"schemaVersion":1}',
+                    json.dumps(dict(self.witness,schemaVersion=True)),json.dumps(dict(self.witness,extra=1))):
+            self.assertEqual(self.install(command,input_data=bad),'ineligible')
+        for key in self.witness:
+            with self.subTest(changed=key):
+                changed=dict(self.witness,**{key:'other'})
+                self.assertEqual(self.install(command,input_data=json.dumps(changed)),'ineligible')
+        self.assertEqual(self.call('wisdom --status')['sharing'],'unset')
 
     def test_local_opt_in_and_withdraw(self):
         self.call('register-main',main=True)

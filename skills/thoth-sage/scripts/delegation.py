@@ -9,6 +9,7 @@ import datetime
 import json
 import os
 import re
+import sqlite3
 import stat
 from pathlib import Path
 
@@ -127,6 +128,8 @@ def init_wisdom(db):
     db.execute("CREATE TABLE IF NOT EXISTS interval_consent(project TEXT PRIMARY KEY, state TEXT)")
     db.execute("CREATE TABLE IF NOT EXISTS outcome_consent(project TEXT PRIMARY KEY, since TEXT)")
     db.execute("CREATE TABLE IF NOT EXISTS outcome_totals(project TEXT PRIMARY KEY, data TEXT)")
+    db.execute("CREATE TABLE IF NOT EXISTS new_project_consent(project TEXT PRIMARY KEY, since TEXT NOT NULL)")
+    db.execute("CREATE TABLE IF NOT EXISTS outcome_install(project TEXT PRIMARY KEY, first_mode TEXT)")
 
 
 def interval_enabled(db,project):
@@ -266,10 +269,57 @@ def stop_intervals(db,project):
 def withdraw_counts(db,project):
     db.execute('DELETE FROM outcome_totals WHERE project=?',(project,))
     db.execute('UPDATE outcome_consent SET since=NULL WHERE project=?',(project,))
+    db.execute('UPDATE outcome_install SET first_mode=NULL WHERE project=?',(project,))
 
 
 def consent(db,project):
     return db.execute('SELECT since FROM outcome_consent WHERE project=?',(project,)).fetchone()
+
+
+def first_mode(db,project,mode):
+    # The wizard records the reviewed choice, but only an explicit configure applies it.
+    # Consume this one exception even if the operator selects a different first mode.
+    pending=db.execute('SELECT first_mode FROM outcome_install WHERE project=?',(project,)).fetchone()
+    if not pending or not pending[0]:
+        return False
+    db.execute('UPDATE outcome_install SET first_mode=NULL WHERE project=?',(project,))
+    return (mode in ('manual','private') and mode==pending[0]
+            and not db.execute('SELECT 1 FROM settings WHERE project=?',(project,)).fetchone())
+
+
+def install_feedback(db,project,root,args,mode,automation):
+    """Run only within the wizard refresh transaction, never during ordinary refresh or sync."""
+    authority=db.execute("""SELECT a.project,c.since,COALESCE(s.mode,'suggest'),COALESCE(x.state,'on')
+        FROM authority a LEFT JOIN new_project_consent c ON c.project=a.project
+        LEFT JOIN settings s ON s.project=a.project LEFT JOIN automation x ON x.project=a.project
+        WHERE a.id=1""").fetchone()
+    if not authority or authority[2] not in ('suggest','manual','private') or authority[3]!='on':
+        return 'unavailable'
+    if project==authority[0]:
+        return 'ineligible'
+    prior=consent(db,project)
+    if prior:
+        return 'already-enabled' if prior[0] else 'off'
+    if not authority[1]:
+        return 'off'
+    try:
+        issued,choice=install_intent(root,args.new_install,args.install_transaction)
+        stamp=now()
+        if not datetime.datetime.fromisoformat(authority[1])<=issued<=datetime.datetime.fromisoformat(stamp):
+            return 'ineligible'
+    except (OSError,sqlite3.Error):
+        return 'unavailable'
+    except (ValueError,TypeError,KeyError,RecursionError):
+        return 'ineligible'
+    eligible=(automation=='on' and mode in ('suggest','manual','private'))
+    first=(eligible and choice in ('private','manual')
+           and not db.execute('SELECT 1 FROM settings WHERE project=?',(project,)).fetchone())
+    # A skipped install cannot be replayed after lifting isolation or resuming automation.
+    seen=db.execute('INSERT OR IGNORE INTO outcome_install VALUES(?,?)',(project,choice if first else None))
+    if not eligible or seen.rowcount!=1:
+        return 'ineligible'
+    db.execute('INSERT INTO outcome_consent VALUES(?,?)',(project,stamp))
+    return 'enabled'
 
 
 def publish_outcomes(db,project,mode,enabled,rows):
@@ -308,6 +358,13 @@ def shared_outcomes(db):
 
 
 def wisdom(db,project,args,main,mode,automation):
+    if args.new_projects:
+        check(main,'Requires registered Main')
+        if args.new_projects=='on':
+            check(automation=='on' and mode in ('suggest','manual','private'),'Requires active Main')
+            db.execute('INSERT OR IGNORE INTO new_project_consent VALUES(?,?)',(project,now()))
+        else:
+            db.execute('DELETE FROM new_project_consent WHERE project=?',(project,))
     if args.meter:
         if args.meter=='on':
             check(automation=='on' and opted_in(db,project),'Enable model-source first with owner permission')
@@ -319,6 +376,7 @@ def wisdom(db,project,args,main,mode,automation):
         withdraw_counts(db,project)
     if args.sharing=='on':
         check(not main and mode!='isolated' and automation=='on','Sharing requires an active participant')
+        db.execute('UPDATE outcome_install SET first_mode=NULL WHERE project=?',(project,))
         db.execute("""INSERT INTO outcome_consent VALUES(?,?) ON CONFLICT(project) DO UPDATE SET
                       since=COALESCE(since,excluded.since)""",(project,now()))
     granted=consent(db,project)
@@ -326,7 +384,10 @@ def wisdom(db,project,args,main,mode,automation):
     interval_state=db.execute('SELECT state FROM interval_consent WHERE project=?',(project,)).fetchone()
     out=dict(meter=interval_state[0] if interval_state else 'unset',modelSource=source[0] if source else 'unset',automation=automation,mode=mode,main=main,
              sharing=('on' if granted[0] else 'off') if granted else 'unset')
-    if args.status or args.meter or args.sharing or automation!='on':
+    if main and (args.status or args.new_projects):
+        grant=db.execute('SELECT 1 FROM new_project_consent WHERE project=?',(project,)).fetchone()
+        out['newProjects']='on' if grant else 'off'
+    if args.status or args.meter or args.sharing or args.new_projects or automation!='on':
         return out
     if args.portfolio:
         check(main and mode!='isolated','Requires non-isolated Main')

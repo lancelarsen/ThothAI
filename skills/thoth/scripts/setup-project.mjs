@@ -9,6 +9,15 @@ const requireThat = (condition, message) => { if (!condition) throw new Error(me
 const json = async file => JSON.parse((await readFile(file, 'utf8')).replace(/^\uFEFF/u, ''));
 const nonempty = value => typeof value === 'string' && value.trim().length > 0;
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
+// The setup plan covers its task ID. Bind the external interview choice and
+// wizard timestamp to that plan without putting them in the project guides.
+const guidedTask = feedback => 'guided-setup-'+sha(JSON.stringify(feedback)).slice(0,36);
+const inheritsFeedback = receipt => receipt.feedback?.numericFeedback==='inherit' &&
+  ['suggest','private','manual'].includes(receipt.feedback.sageMode);
+const transactionRecord = receipt => ({
+  reviewDigest:receipt.reviewDigest,manifestHash:receipt.manifestHash,memorySource:receipt.memorySource,
+  ...(inheritsFeedback(receipt)?{feedbackPending:true}:receipt.feedback?{feedbackOff:true}:{})
+});
 const inside = (parent, child) => {
   const rel = path.relative(parent, child);
   return !rel || (!rel.startsWith('..' + path.sep) && rel !== '..' && !path.isAbsolute(rel));
@@ -98,7 +107,7 @@ async function main() {
   receiptDirectoryVerified=true;
   const status = () => runHelper(['setup','status',...args,'--json']);
   const doctor = () => runHelper(['doctor',...args,'--json']);
-  async function refreshStatus() {
+  async function refreshStatus(installArgs=[], proof) {
     const skipped = reason => ({status:'not-refreshed',reason});
     try {
       const python=c.pythonExecutable;
@@ -117,7 +126,8 @@ async function main() {
       const script=await realpath(path.join(skills,relative));
       if (inside(root,script) || !inside(await realpath(skills),script))
         return skipped('The Sage script must reside in the external skill installation.');
-      const proc=spawnSync(interpreter,['-I',script,'refresh-status'],{
+      const proc=spawnSync(interpreter,['-I',script,'refresh-status',...installArgs],{
+        input:proof ? JSON.stringify(proof) : undefined,
         cwd:root,encoding:'utf8',windowsHide:true,timeout:30000,maxBuffer:1024*1024,
       });
       if (proc.status!==0) return skipped('Sage could not refresh the local snapshot. Check project protection and Sage status.');
@@ -139,35 +149,42 @@ async function main() {
     try { return await json(file); }
     catch(error) { if(error.code==='ENOENT') return null; throw error; }
   };
-  // A manifest describes routing. Multiple reviews can share that exact routing while
-  // preserving different user-owned guide bytes. Only a committed transaction selects a review.
-  async function committedIntent(state, marker) {
-    const tx=state.installation.lastTransactionId;
-    requireThat(/^[a-zA-Z0-9-]{1,128}$/.test(tx),'Invalid installed transaction identity.');
-    const identity=path.join(records,'transaction-'+tx+'.json');
-    const saved=await maybeJson(identity);
-    if(saved) {
-      requireThat(saved.manifestHash===marker?.sha256,'Recorded transaction manifest differs from the installed manifest.');
-      return saved;
+  let nativeReady=false;
+  async function withTransaction(tx, inspect) {
+    if (!nativeReady) {
+      const {consumeNativeLaunchPrefix}=await load('filesystem','launch-context');
+      await consumeNativeLaunchPrefix([...native,'setup']);
+      nativeReady=true;
     }
-    const {consumeNativeLaunchPrefix}=await load('filesystem','launch-context');
-    await consumeNativeLaunchPrefix([...native,'setup']);
     const {openWindowsWorkspace}=await load('transactions','windows-workspace');
     const {digestRecord}=await load('contracts','reconciliation');
     const ws=await openWindowsWorkspace({projectRoot:root,storageRoot:storage,projectId:c.projectId,checkoutId:c.checkoutId,creationPolicy:'existing-only'});
-    let taskId,planDigest;
     try {
-      await ws.withExclusiveLock(async()=>{
+      return await ws.withExclusiveLock(async()=>{
         requireThat(!(await ws.pendingTransactions()).length,'A pending transaction requires recovery.');
         const current=await ws.readInstallation();
         requireThat(current.lastTransactionId===tx,'The installed transaction changed during recovery.');
         const journal=await ws.loadTransaction(tx);
         requireThat(journal.coreDigest===digestRecord(journal.core) && journal.core.transactionId===tx,
           'The installed transaction receipt is invalid.');
-        taskId=journal.core.plan.taskId;
-        planDigest=journal.core.planDigest;
+        return inspect(current,journal);
       });
     } finally { await ws.close(); }
+  }
+  // A manifest describes routing. Multiple reviews can share that exact routing while
+  // preserving different user-owned guide bytes. Only a committed transaction selects a review.
+  async function committedIntent(state, marker, verifyPlan=false) {
+    const tx=state.installation.lastTransactionId;
+    requireThat(/^[a-zA-Z0-9-]{1,128}$/.test(tx),'Invalid installed transaction identity.');
+    const identity=path.join(records,'transaction-'+tx+'.json');
+    const saved=await maybeJson(identity);
+    if(saved) {
+      requireThat(saved.manifestHash===marker?.sha256,'Recorded transaction manifest differs from the installed manifest.');
+      if (!verifyPlan || !saved.feedbackPending) return saved;
+    }
+    const {taskId,planDigest}=await withTransaction(tx,(_,journal)=>({
+      taskId:journal.core.plan.taskId,planDigest:journal.core.planDigest
+    }));
     const reviewFile=async digest=>{
       requireThat(/^[0-9a-f]{64}$/.test(digest),'Invalid stored review digest.');
       return json(path.join(records,digest+'.json'));
@@ -193,7 +210,7 @@ async function main() {
       if(candidates.length!==1) throw new Error('The legacy guided setup has no unique review matching its committed transaction and project authority. Retain original receipts and recover its decision source before seeding memory.');
       receipt=candidates[0];
     } else return null;
-    const record={reviewDigest:receipt.reviewDigest,manifestHash:receipt.manifestHash,memorySource:receipt.memorySource};
+    const record=transactionRecord(receipt);
     await putOnce(identity,record);
     return record;
   }
@@ -229,6 +246,60 @@ async function main() {
       return {status:'repair-needed',installation:state.installation,doctor:diagnosis.status,memory,documents,issues:documents.findings??[]};
     return {status:'installed',installation:state.installation,doctor:diagnosis.status,memory,documents,semanticReview:'not-run',authorityCount:DOCUMENT_TOPICS.length,roleCount:AGENT_ROLES.length};
   }
+  // Only the verified first guided installation can invite Sage to consult
+  // Main. Older receipts, existing installations and sync never imply consent.
+  async function completeSetup(state, intent, recovering=false) {
+    const result=await finish(state,intent?.memorySource);
+    if (result.status!=='installed') return result;
+    const tx=state.installation.lastTransactionId;
+    const done=path.join(records,'feedback-'+tx+'.json');
+    const pending=intent?.feedbackPending && state.installation.revision===1 &&
+      !c.originalRoot && result.memory?.status==='ready' && !await maybeJson(done);
+    if (!pending) {
+      if (!recovering) {
+        result.statusSnapshot=await refreshStatus();
+        if (intent?.feedbackOff) result.statusSnapshot.numericFeedback='off';
+      }
+      return result;
+    }
+    const file=path.join(records,intent.reviewDigest+'.json');
+    const receipt=await json(file);
+    const f=receipt.feedback;
+    requireThat(inheritsFeedback(receipt) && receipt.workflow.taskId===guidedTask(f) &&
+      receipt.reviewDigest===intent.reviewDigest && receipt.manifestHash===intent.manifestHash &&
+      f.pinDigest===c.pinDigest && receipt.pinDigest===c.pinDigest &&
+      f.projectId===c.projectId && f.checkoutId===c.checkoutId,
+      'The numeric feedback preference does not match the installed setup review.');
+    // Keep the lease through the local grant. Sage never opens the workspace database.
+    await withTransaction(tx,async(current,journal)=>{
+      if (await maybeJson(done)) return;
+      const {plan,planDigest}=journal.core;
+      requireThat(current.revision===1 && current.canonicalProjectRoot===root &&
+        current.projectId===c.projectId && current.checkoutId===c.checkoutId &&
+        journal.phase==='complete' && journal.direction==='forward' && journal.forwardPublished===true &&
+        plan.fromVersion===null && plan.projectRoot===root && plan.projectId===c.projectId &&
+        plan.checkoutId===c.checkoutId && plan.taskId===receipt.workflow.taskId &&
+        plan.planDigest===planDigest && planDigest===receipt.planDigest,
+        'The feedback review differs from the installed transaction.');
+      const controlHash=async name=>{
+        const items=plan.artifacts.filter(item=>item.path===name);
+        const hash=(await readArtifact(root,name))?.sha256;
+        requireThat(hash && items.length===1 && items[0].incoming?.sha256===hash,'Changed setup controls.');
+        return hash;
+      };
+      const manifestHash=await controlHash('.thoth/render-manifest.json');
+      const pinHash=await controlHash('.thoth/helper-pin.json');
+      requireThat(manifestHash===receipt.manifestHash,'Changed setup manifest.');
+      const proof={schemaVersion:1,transactionId:tx,projectRoot:root,projectId:c.projectId,
+        checkoutId:c.checkoutId,taskId:plan.taskId,planDigest,manifestHash,pinHash};
+      const snapshot=await refreshStatus(['--new-install',file,'--install-transaction',tx],proof);
+      result.statusSnapshot=snapshot;
+      if (['enabled','already-enabled','off','ineligible'].includes(snapshot.numericFeedback)) {
+        await putOnce(done,{reviewDigest:intent.reviewDigest});
+      }
+    });
+    return result;
+  }
   if (action === 'status') return status();
   if (action === 'resume' || action === 'rollback') {
     requireThat(nonempty(argument),'Supply the original transaction ID');
@@ -247,42 +318,49 @@ async function main() {
       const ready=marker && await maybeJson(path.join(records,'memory-'+marker.sha256+'.json'));
       // A moved, installed checkout is read back as-is. Never replay the original
       // guide seeding operation against a newer render manifest.
-      const intent=ready?.status==='ready' || c.originalRoot ? null : await committedIntent(existingState,marker);
-      return finish(existingState,intent?.memorySource);
+      const tx=existingState.installation.lastTransactionId;
+      const recoverFeedback=!c.originalRoot && existingState.installation.revision===1 &&
+        /^[a-zA-Z0-9-]{1,128}$/.test(tx) && !await maybeJson(path.join(records,'feedback-'+tx+'.json')) &&
+        (await maybeJson(path.join(records,'transaction-'+tx+'.json')))?.feedbackPending===true;
+      const intent=c.originalRoot || (ready?.status==='ready' && !recoverFeedback)
+        ? null : await committedIntent(existingState,marker,true);
+      return completeSetup(existingState,intent,true);
     }
     requireThat(!existing && !marker,'Existing Thoth project markers lack a matching installation. Recover the original external state.');
     const scan = runHelper(['discover','--project',root,'--json']);
     const defaults = Object.fromEntries(DOCUMENT_TOPICS.map(topic=>[topic,{path:topic.toUpperCase().replace('-','_')+'.md',content:null}]));
     return {status:'interview',existingAuthorities:scan.authorities,commands:scan.commands,instructions:scan.instructions,coverage:scan.coverage,
-      interviewFileDirectory:records,template:{sageMode:'suggest',summary:'',intentSource:null,hostEvidence:{source:null,summary:'',availability:'unknown',compatibility:'unknown',configuration:'unknown'},documents:defaults,
+      interviewFileDirectory:records,template:{sageMode:'suggest',numericFeedback:'inherit',summary:'',intentSource:null,hostEvidence:{source:null,summary:'',availability:'unknown',compatibility:'unknown',configuration:'unknown'},documents:defaults,
       procedureReviews:Object.fromEntries(DEFAULT_PROCEDURES.map(p=>[p.capabilityId,'']))},
-      instructions:'Offer Sage isolated, suggest (default), private or manual. This is a preference only. Confirm and configure separately after setup. Supply project intent and an actual observation of the current host delegation facility. Include genuine source locators when available. Set availability, compatibility and configuration only from actual observation. Without a locator, authorized initialization saves each agent-authored summary as a curated input capture under .thoth, with unknown original identity and time. Omit secrets and raw transcripts. Map each topic to its current guide, or draft project-specific Markdown in content for a missing path. Leave content null to preserve existing files. Read the packaged defaults and give each an honest compatibility review based on the interview. Save this JSON outside the project and pass its path to review.'};
+      instructions:'Offer Sage isolated, suggest (default), private or manual. Confirm and configure the lesson mode separately after setup. Numeric feedback inherits the owner\'s local Main preference on new installations. Use off to opt out. Isolated projects never enroll. Supply project intent and an actual observation of the current host delegation facility. Include genuine source locators when available. Set availability, compatibility and configuration only from actual observation. Without a locator, authorized initialization saves each agent-authored summary as a curated input capture under .thoth, with unknown original identity and time. Omit secrets and raw transcripts. Map each topic to its current guide, or draft project-specific Markdown in content for a missing path. Leave content null to preserve existing files. Read the packaged defaults and give each an honest compatibility review based on the interview. Save this JSON outside the project and pass its path to review.'};
   }
   if (action === 'apply') {
     requireThat(/^[a-f0-9]{64}$/.test(argument),'Supply the digest returned by review');
     const receipt=await json(path.join(records,argument+'.json'));
     requireThat(receipt.pinDigest === c.pinDigest && receipt.reviewDigest === argument,'Review identity mismatch');
+    if (receipt.feedback) requireThat(receipt.workflow.taskId===guidedTask(receipt.feedback),'Setup feedback choice changed after review.');
     const before=status();
     let after=before;
-    if (!attached(before)) {
+    const installed=attached(before);
+    if (!installed) {
       if(receipt.planDigest) await putOnce(path.join(records,'intent-'+receipt.workflow.taskId+'.json'),{reviewDigest:argument});
       const applied=runHelper(['setup','apply',...args,...host,'--request-stdin','--expected-review',argument,'--json'],receipt.workflow);
       after=status();
       requireThat(attached(after) && applied.status==='applied' && applied.reviewDigest===argument && applied.transactionId===after.installation.lastTransactionId,
         'The completed apply does not match the current installed transaction. Inspect its original receipt.');
-      await putOnce(path.join(records,'transaction-'+applied.transactionId+'.json'),{reviewDigest:argument,manifestHash:receipt.manifestHash,memorySource:receipt.memorySource});
+      await putOnce(path.join(records,'transaction-'+applied.transactionId+'.json'),transactionRecord(receipt));
     }
-    const intent=await committedIntent(after,await readArtifact(root,'.thoth/render-manifest.json'));
+    const intent=await committedIntent(after,await readArtifact(root,'.thoth/render-manifest.json'),installed);
     requireThat(intent?.reviewDigest===argument,'This review did not produce the installed transaction.');
-    const result=await finish(after,intent.memorySource);
-    if (result.status==='installed') result.statusSnapshot=await refreshStatus();
-    return result;
+    return completeSetup(after,intent);
   }
   const initializing=action==='initialize';
   if(initializing) requireThat(/^[a-f0-9]{64}$/.test(argument),'Supply the provisional preview digest');
   else requireThat(nonempty(argument) && !inside(root,await realpath(argument)),'Supply an external interview file');
   const interview=initializing ? (await json(path.join(records,'provisional-'+argument+'.json'))).interview : await json(argument);
-  requireThat(['isolated','suggest','private','manual'].includes(interview.sageMode ?? 'suggest'),'Unknown Sage mode');
+  requireThat((interview.sageMode===undefined || ['isolated','suggest','private','manual'].includes(interview.sageMode)),'Unknown Sage mode');
+  const numericFeedback=interview.numericFeedback===undefined?'inherit':interview.numericFeedback;
+  requireThat(['inherit','off'].includes(numericFeedback),'Use inherit or off for numeric feedback.');
   requireThat(nonempty(interview.summary) && nonempty(interview.hostEvidence?.summary),'Interview summary and observed delegation evidence are required');
   const observedHost=interview.hostEvidence;
   requireThat(observedHost.availability==='available' && observedHost.compatibility==='compatible' &&
@@ -302,7 +380,7 @@ async function main() {
   if(!initializing){
     const previewPath=path.join(records,'provisional-'+previewDigest+'.json');
     await putOnce(previewPath,provisional);
-    return {status:'provisional',sagePreference:interview.sageMode ?? 'suggest',previewDigest,previewPath,documents,roles:AGENT_ROLES,exercise:'not-run',
+    return {status:'provisional',sagePreference:interview.sageMode ?? 'suggest',numericFeedback:interview.sageMode==='isolated'?'off':numericFeedback,previewDigest,previewPath,documents,roles:AGENT_ROLES,exercise:'not-run',
       next:'Review drafts and mappings. Only when authorized to write setup controls and curated summaries, run initialize with previewDigest. Inspect the resulting concrete review before apply.'};
   }
   requireThat(argument===previewDigest,'The project or interview changed. Repeat review before initialization.');
@@ -381,15 +459,18 @@ async function main() {
     const resources=p.requiredPaths.map(file=>({path:file,sha256:bundle.files.find(b=>b.path===file).content.sha256}));
     return {capabilityId:p.capabilityId,selection:{selection:'procedure',procedureId:p.procedureId,review:{proposalDigest:digestSetupProposal(proposal),sourceDigest:procedureSourceDigest(p.procedureId,resources),status:'compatible',summary}}};
   });
-  const workflow={schemaVersion:4,recordType:'setup-workflow-request',setup,taskId:'guided-setup-'+randomUUID(),routingPath:'AGENTS.md',roleMode:'delegated',documents:drafts,baseline:{schemaVersion:2,profile:'thoth-defaults',revision:2,capabilities}};
+  const feedback={schemaVersion:1,issuedAt:at,sageMode:interview.sageMode ?? 'suggest',
+    numericFeedback:interview.sageMode==='isolated'?'off':numericFeedback,previewDigest,nonce:randomUUID(),
+    projectId:c.projectId,checkoutId:c.checkoutId,pinDigest:c.pinDigest};
+  const workflow={schemaVersion:4,recordType:'setup-workflow-request',setup,taskId:guidedTask(feedback),routingPath:'AGENTS.md',roleMode:'delegated',documents:drafts,baseline:{schemaVersion:2,profile:'thoth-defaults',revision:2,capabilities}};
   const review=runHelper(['setup','review',...args,...host,'--request-stdin','--json'],workflow);
   requireThat(review.status==='reviewed' && /^[a-f0-9]{64}$/.test(review.reviewDigest),'Setup review was ineligible');
   const manifestHash=review.preview.artifacts.find(item=>item.path==='.thoth/render-manifest.json')?.incoming?.sha256;
   requireThat(/^[a-f0-9]{64}$/.test(manifestHash),'Expected the reviewed managed manifest.');
-  await putOnce(path.join(records,review.reviewDigest+'.json'),{pinDigest:c.pinDigest,reviewDigest:review.reviewDigest,planDigest:review.preview.planDigest,manifestHash,workflow,memorySource});
+  await putOnce(path.join(records,review.reviewDigest+'.json'),{pinDigest:c.pinDigest,reviewDigest:review.reviewDigest,planDigest:review.preview.planDigest,manifestHash,workflow,memorySource,feedback});
   const previewPath=path.join(records,review.reviewDigest+'-preview.json');
   await putOnce(previewPath,review.preview);
-  return {status:'reviewed', reviewDigest:review.reviewDigest, previewPath, changes:review.preview.artifacts.map(({path,action,ownership,conflict})=>({path,action,ownership,...(conflict?{conflict}: {})})), roles:AGENT_ROLES,authorities:authorities.map(({topic,path,choice})=>({topic,path,choice})), memorySource};
+  return {status:'reviewed', reviewDigest:review.reviewDigest, previewPath, numericFeedback:feedback.numericFeedback,sagePreference:feedback.sageMode, changes:review.preview.artifacts.map(({path,action,ownership,conflict})=>({path,action,ownership,...(conflict?{conflict}: {})})), roles:AGENT_ROLES,authorities:authorities.map(({topic,path,choice})=>({topic,path,choice})), memorySource};
 }
 try {const result=await main(); console.log(JSON.stringify(result,null,2)); if(result.status==='repair-needed') process.exitCode=1;}
 catch(error) {

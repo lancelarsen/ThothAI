@@ -1458,7 +1458,7 @@ def training_cases(role,n,coach):
     return cases
 
 
-METHOD_RELEASE='2026.1229.1'
+METHOD_RELEASE='2026.1230.1'
 
 
 # Public catalog names identify methods, never evidence of activation. @1 is
@@ -2269,6 +2269,74 @@ def skill_queue(db,project,selected,rows):
 def unique_fields(pairs):
     check(len(dict(pairs))==len(pairs),'Duplicate field')
     return dict(pairs)
+
+
+def verify_install_witness(root,transaction,intent,task,plan,manifest_hash,pin_hash):
+    """Match the trusted wizard's input while it holds the native checkout and storage locks."""
+    check(sys.stdin is not None and not sys.stdin.isatty(),'Expected wizard input')
+    raw=sys.stdin.buffer.read(16385)
+    check(0<len(raw)<=16384,'Invalid setup input size')
+    witness=json.loads(raw.decode('utf-8'),object_pairs_hook=unique_fields)
+    expected=dict(schemaVersion=1,transactionId=transaction,projectRoot=str(root),
+                  projectId=intent['projectId'],checkoutId=intent['checkoutId'],taskId=task,
+                  planDigest=plan,manifestHash=manifest_hash,pinHash=pin_hash)
+    check(re.fullmatch(r'[0-9a-f]{64}',plan) and witness==expected
+          and type(witness['schemaVersion']) is int,'Mismatched setup evidence')
+
+
+def install_intent(root,receipt,transaction):
+    """Check the wizard's committed first-install intent. Never follow a project-supplied path."""
+    def sha(raw):
+        return hashlib.sha256(raw).hexdigest()
+
+    def read(path,limit=65536):
+        info=plain(path)
+        check(stat.S_ISREG(info.st_mode) and info.st_nlink==1 and info.st_size<=limit,'Unsafe setup file')
+        with path.open('rb') as stream:
+            check(os.path.samestat(info,os.fstat(stream.fileno())),'Setup file changed')
+            data=stream.read(limit+1)
+        check(len(data)==info.st_size,'Setup file changed')
+        return json.loads(data.decode('utf-8'),object_pairs_hook=unique_fields),sha(data)
+
+    path=Path(receipt)
+    uuid=r'[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}'
+    check(re.fullmatch(uuid,transaction) and path.is_absolute() and '..' not in path.parts
+          and not path.drive.startswith('\\\\') and re.fullmatch(r'[0-9a-f]{64}\.json',path.name),
+          'Invalid setup receipt')
+    directory=path.parent
+    storage=directory.parent.parent
+    check(directory==storage/'guided-setup'/sha(str(root).encode())[:32] and not storage.is_relative_to(root)
+          and not root.is_relative_to(storage),'Invalid setup directory')
+    for folder in (*reversed(directory.parents),directory,storage/'vault',root/'.thoth',root/'.thoth/local'):
+        check(stat.S_ISDIR(plain(folder).st_mode),'Unsafe setup directory')
+    check(not os.path.lexists(directory/('feedback-'+transaction+'.json')),'Setup feedback already processed')
+    route,_=read(root/'.thoth/local/storage.json')
+    check(route['schemaVersion']==1 and route['storagePath']==str(storage/'vault'),'Different storage')
+    review,_=read(path,16*1024*1024)
+    proof,_=read(directory/('transaction-'+transaction+'.json'))
+    manifest,fingerprint=read(root/'.thoth/render-manifest.json',4*1024*1024)
+    pin,pin_hash=read(root/'.thoth/helper-pin.json')
+    check(proof['feedbackPending'] is True and path.stem==proof['reviewDigest']==review['reviewDigest'] and
+          proof['manifestHash']==review['manifestHash']==fingerprint,'Unexpected setup transaction')
+    intent=review['feedback']
+    fields=('schemaVersion','issuedAt','sageMode','numericFeedback','previewDigest','nonce','projectId','checkoutId','pinDigest')
+    check(tuple(intent)==fields and type(intent['schemaVersion']) is int and intent['schemaVersion']==1
+          and intent['sageMode'] in ('suggest','private','manual') and intent['numericFeedback']=='inherit'
+          and re.fullmatch(r'[0-9a-f]{64}',intent['previewDigest']) and re.fullmatch(uuid,intent['nonce'])
+          and re.fullmatch(r'[0-9a-f]{64}',intent['pinDigest'])
+          and re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}Z',intent['issuedAt']),
+          'Invalid installation preference')
+    key=sha((str(root).lower() if os.name=='nt' else str(root)).encode())[:24]
+    check(manifest['recordType']=='codex-render-manifest' and manifest['projectRoot']==str(root)
+          and manifest['projectId']==intent['projectId']=='project-'+key and intent['checkoutId']=='checkout-'+key
+          and pin['recordType']=='helper-pin' and pin['digest']==manifest['helperBinding']['pinDigest']
+          ==intent['pinDigest']==review['pinDigest']
+          and [r['status'] for r in manifest['roles'] if r['role']=='sage']==['selected']
+          and any(r['role']=='sage' for r in manifest['learning']['roles']),'Different installation')
+    task='guided-setup-'+sha(json.dumps(intent,separators=(',',':')).encode())[:36]
+    check(review['workflow']['taskId']==task,'Changed installation preference')
+    verify_install_witness(root,transaction,intent,task,review['planDigest'],fingerprint,pin_hash)
+    return datetime.datetime.fromisoformat(intent['issuedAt']),intent['sageMode']
 
 
 def exam_payload():
@@ -3545,11 +3613,17 @@ def action(db, project, args):
     automation=one('SELECT state FROM automation WHERE project=?',project) or 'on'
     main=one('SELECT project FROM authority')==project
     op = args.command
+    keep_counts=False
+    if op=='configure':
+        keep_counts=delegation.first_mode(db,project,args.mode)
+    if main and (op=='configure' and args.mode=='isolated' or op=='automation' and args.state=='off'):
+        db.execute('DELETE FROM new_project_consent WHERE project=?',(project,))
     if (op=='configure' and (args.mode=='isolated' or (not main and args.mode!='private'))) or (op=='automation' and args.state=='off'):
         withdraw_methods(db,project)
     if (op=='configure' and args.mode!=mode) or (op=='automation' and args.state=='off'):
         council.withdraw(db,project)
-        delegation.withdraw_counts(db,project)
+        if not keep_counts:
+            delegation.withdraw_counts(db,project)
     if op=='wisdom':
         return delegation.wisdom(db,project,args,main,mode,automation)
     if op=='council':
@@ -4271,8 +4345,11 @@ def main():
                              metavar='{'+','.join(name.lower() for name in TITLES.values())+'}',
                              help='Current titles and legacy role identifiers are accepted.')
     sub=parser.add_subparsers(dest='command',required=True)
-    for op in ('status','register-main','review','refresh-status','compare-guides'):
+    for op in ('status','register-main','review','compare-guides'):
         sub.add_parser(op)
+    refresh_command=sub.add_parser('refresh-status',allow_abbrev=False)
+    refresh_command.add_argument('--new-install',type=Path,metavar='REVIEW_RECEIPT')
+    refresh_command.add_argument('--install-transaction',metavar='UUID')
     council.parser(sub)
     skills_parser(sub,role_option)
     library_parser(sub,role_option)
@@ -4287,6 +4364,7 @@ def main():
     choice=report.add_mutually_exclusive_group()
     choice.add_argument('--meter',choices=('on','off'))
     choice.add_argument('--sharing',choices=('on','off'))
+    choice.add_argument('--new-projects',choices=('on','off'))
     choice.add_argument('--status',action='store_true')
     choice.add_argument('--portfolio',action='store_true')
     sub.add_parser('model-source').add_argument('state',choices=('on','off'))
@@ -4373,6 +4451,8 @@ def main():
     p.add_argument('--inquisitor','--qa',dest='qa',type=bounded)
     delegation.options(sub.choices['brief'],sub.choices['checkpoint'])
     args=parser.parse_args()
+    if args.command=='refresh-status' and (args.new_install is None)!=(args.install_transaction is None):
+        parser.error('Supply --new-install and --install-transaction together')
     if getattr(args,'role',None):
         args.role=ALIASES[args.role]
     root=Path.cwd().resolve()
@@ -4386,6 +4466,8 @@ def main():
             if args.command=='refresh-status':
                 output=None
                 mode,enabled=db.execute("SELECT COALESCE((SELECT mode FROM settings WHERE project=?),'suggest'),COALESCE((SELECT state FROM automation WHERE project=?),'on')",(project,project)).fetchone()
+                if args.new_install is not None:
+                    feedback=delegation.install_feedback(db,project,root,args,mode,enabled)
                 if enabled=='on' and mode!='isolated':
                     rows=observations(db,project)
                     council.retry(db,project,mode,rows)
@@ -4394,6 +4476,8 @@ def main():
                 output=action(db,project,args)
         if args.command=='refresh-status':
             output=refresh(db,project,root)
+            if args.new_install is not None:
+                output['numericFeedback']=feedback
         elif args.command in ('configure','register-main','record','checkpoint','sweep','decide','import','contribute','automation','council') or getattr(args,'save',False):
             refreshed=refresh(db,project,root)
             if args.command=='checkpoint' and not output.get('replayed') and args.trigger in ('task','goal','milestone','release') and args.scope!='personal':
@@ -4485,9 +4569,9 @@ def load_delegation():
     from types import ModuleType
     path=Path(__file__).with_name('delegation.py')
     source=small(path,256*1024).replace(b'\r\n',b'\n')
-    check(hashlib.sha256(source).hexdigest()=='a464b330d55960d659e45456b1457c91de43c810f53c0a962269bc661058f4e9','Unverified delegation helper')
+    check(hashlib.sha256(source).hexdigest()=='b512bc502b06e4b81361cc6ec7a709e20590c54f5b9d51c7ea944d90c2bbdf2b','Unverified delegation helper')
     module=ModuleType('thoth_delegation')
-    for key in 'opted_in channel digest now observations gold_icon ALIASES PRACTICE RESPONSIBILITY ROLES ROLE_INDICATORS TITLES TOOLKITS check collective_counts collective_methods collective_summary combined_usage council coverage encode known_identifier measurement merge_public_methods peer_plan peer_summary plain public_methods role_metrics slug small usage_counts'.split():
+    for key in 'opted_in channel digest now observations gold_icon ALIASES PRACTICE RESPONSIBILITY ROLES ROLE_INDICATORS TITLES TOOLKITS check collective_counts collective_methods collective_summary combined_usage council coverage encode install_intent known_identifier measurement merge_public_methods peer_plan peer_summary plain public_methods role_metrics slug small usage_counts'.split():
         setattr(module,key,globals()[key])
     exec(compile(source,str(path),'exec'),vars(module))
     return module

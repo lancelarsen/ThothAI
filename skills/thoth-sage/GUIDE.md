@@ -325,7 +325,15 @@ Sage checks local metadata for the same session, thread, turn, project and model
 
 #### Numeric Outcomes
 
-With explicit permission in each participating checkout, use `wisdom --sharing on`. Main can read `wisdom --portfolio` on this computer. Only future project or universal assignments opened and closed under that grant count. This cumulative group stays separate from period charts. Automation off, a mode change or `wisdom --sharing off` withdraws counts. Enabling it again starts fresh. No lesson setting changes.
+Main can read future numeric outcome counts on this computer with `wisdom --portfolio`. Only project or universal assignments opened and closed under the same grant count. These cumulative totals stay separate from period charts. This permission does not enable lesson sharing, conversation capture, model identification or token measurement.
+
+Automatic enrollment is off by default. With the owner's permission, run `wisdom --new-projects on` in the registered Main checkout. Confirm `newProjects` is `on` with `wisdom --status` in Main. The setting stays private to this installation. Use `wisdom --new-projects off` to stop future enrollment. Disabling automation or choosing Isolated in Main also ends this grant. Existing projects keep their own settings.
+
+During [Full Project Setup](../thoth/SKILL.md#full-project-setup), the trusted wizard defaults `numericFeedback` to `"inherit"`. Use `"off"` for a project opt-out. The wizard checks the new installation against Main's active grant. Earlier reviews cannot qualify under a later grant. The project must have Sage and automation enabled, allow participation and use a mode other than Isolated. Ordinary updates, Markdown-only setup and unrelated repositories do not trigger enrollment.
+
+Check `statusSnapshot.numericFeedback` after installation. For `enabled` or `already-enabled`, confirm `sharing` is `on` with the trusted helper's `wisdom --status` in the project. Verify again after a mode change. Report `off`, `ineligible` or `unavailable` as returned. If the result is missing, leave enrollment unverified. Never override a project opt-out.
+
+In a participating project, `wisdom --sharing off` withdraws its counts. Turning automation off or changing contribution mode also withdraws them. The initial switch to the Manual or Private mode approved in the same installation interview preserves the new grant. To enable reporting for an existing project, use `wisdom --sharing on` with explicit permission there. Rejoining starts fresh.
 
 ### Two Private Dashboards
 

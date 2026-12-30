@@ -63,6 +63,9 @@ def exercise(project, env, assets, cache, existing):
     assert inventory() == original
     assert plan["status"] == "interview"
     interview = plan["template"]
+    assert interview["numericFeedback"] == "inherit"
+    if existing:
+        interview["numericFeedback"] = "off"
     interview["summary"] = "Synthetic onboarding test for a garden journal, used by a home gardener."
     interview["intentSource"] = {"kind": "project-file", "path": "README.md"} if existing else None
     interview["hostEvidence"] = {
@@ -91,6 +94,7 @@ def exercise(project, env, assets, cache, existing):
     answer.write_text(json.dumps(interview), encoding="utf-8")
     preview = wizard("review", [answer])
     assert preview["status"] == "provisional" and preview["exercise"] == "not-run"
+    assert preview["numericFeedback"] == interview["numericFeedback"]
     assert inventory() == original
     wizard("apply", [preview["previewDigest"]], "-provisional", False)
     assert inventory() == original
@@ -102,6 +106,7 @@ def exercise(project, env, assets, cache, existing):
         (project / "README.md").write_text(existing_readme, encoding="utf-8")
         preview = wizard("review", [answer], "-current")
     reviewed = wizard("initialize", [preview["previewDigest"]])
+    assert reviewed["numericFeedback"] == interview["numericFeedback"]
     assert reviewed["status"] == "reviewed" and len(reviewed["roles"]) == 11
     wizard("apply", ["0" * 64], "-unissued", False)
     assert not status_path.exists()
@@ -118,6 +123,7 @@ def exercise(project, env, assets, cache, existing):
     installed = wizard("apply", [reviewed["reviewDigest"]])
     assert installed["status"] == "installed" and installed["memory"]["status"] == "ready"
     assert installed["statusSnapshot"]["status"] == "refreshed", installed["statusSnapshot"]
+    assert installed["statusSnapshot"]["numericFeedback"] == ("off" if existing else "enabled"), installed["statusSnapshot"]
     local_status = json.loads(status_path.read_text(encoding="utf-8"))
     assert local_status["lastInstalledVersion"] == installed["installation"]["installedVersion"]
     seed_hash = installed["memory"]["sha256"]
@@ -191,6 +197,9 @@ def exercise(project, env, assets, cache, existing):
     assert digest(project / ".agents/skills/thoth-sage/scripts/scenarios.json") == digest(assets.parents[1] / "thoth-sage/scripts/scenarios.json")
     sage = [sys.executable, "-I", assets.parents[1] / "thoth-sage/scripts/sage.py"]
     assert json.loads(check([*sage, "status"], project, env))["automation"] == "on"
+    prefs = json.loads(check([*sage, "wisdom", "--status"], project, env))
+    assert prefs["sharing"] == ("unset" if existing else "on")
+    assert prefs["meter"] == prefs["modelSource"] == "unset" and prefs["mode"] == "suggest"
     assert json.loads(check([*sage, "refresh-status"], project, env))["performanceProfiles"] == 11
     queue = json.loads(check([*sage, "academy"], project, env))
     assert "Specialist Mastery" in (project / "AGENTS.md").read_text(encoding="utf8")
@@ -222,6 +231,9 @@ def exercise(project, env, assets, cache, existing):
     closed=observe("vizier", "goal", "end", "--roster", "work")
     assert closed["retrospective"]["roles"]["developer"]["corrections"] == 1
     assert observe("vizier", "goal", "end", "--roster", "work")["replayed"]
+    portfolio = json.loads(check([*sage, "wisdom", "--portfolio"], project.parent / "main", env))["participants"]
+    assert portfolio["enrolled"] == portfolio["reporting"] == 1
+    assert portfolio["roles"]["developer"]["tasks"] == 1
     assert len(queue["due"]) == 11 and all(len(item["cases"]) == 2 for item in queue["due"])
     for role in prefixes:
         report = (project / ".thoth/local/agents" / role / "PERFORMANCE.md").read_text(encoding="utf8")
@@ -267,6 +279,13 @@ def main():
     expected = {p.parent.name for p in (Path(__file__).resolve().parents[1] / "skills").glob("*/SKILL.md")}
     assert {p.parent.name for p in (home / "skills").glob("*/SKILL.md")} == expected
     assets = home / "skills" / "thoth" / "scripts"
+    # Opt in only in the synthetic user's Main, before either reviewed setup.
+    owner = base / "main"
+    owner.mkdir()
+    sage = [sys.executable, "-I", home / "skills/thoth-sage/scripts/sage.py"]
+    assert json.loads(check([*sage, "register-main"], owner, env))["main"]
+    assert json.loads(check([*sage, "wisdom", "--status"], owner, env))["newProjects"] == "off"
+    assert json.loads(check([*sage, "wisdom", "--new-projects", "on"], owner, env))["newProjects"] == "on"
     for existing, project in enumerate(projects):
         exercise(project, env, assets, (opt.cache or base / "cache").resolve(), existing)
 
