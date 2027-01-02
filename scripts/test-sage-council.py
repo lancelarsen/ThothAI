@@ -233,7 +233,7 @@ class Council(unittest.TestCase):
         rows[5].update(lesson='sensitive',level='applied')
         rows.extend([row(1,tokens=500000,scope='task',active_eligible=True),
                      row(-1,tokens=700000,active_eligible=False,id='pre-consent')])
-        module.publish_effects(db,'hidden',False,'private',True,rows)
+        module.publish_effects(db,'hidden',False,'private',True,rows,api['delegation'].apply_reviews)
         d=module.inbox(db)
         self.assertEqual(d['counts'],{'published':1})
         for raw in ('sensitive','hidden','no-export','event--1','portal','pre-consent'):
@@ -244,11 +244,23 @@ class Council(unittest.TestCase):
         self.assertEqual(effect['after']['correct']['sum'],5)
         self.assertEqual(effect['after']['tokens']['mean'],100)
         self.assertEqual(effect['before']['tokens']['sum'],500)
+        # A reviewed use requires both assignments inside the same sharing window.
+        rows[5].update(generation=1,risk='high',verification='test',used_prior=1)
+        peer=row(2,id='q',role='qa',delegate='agent-q',goal='g1',generation=1,
+                 evidence='peer-check',reviews='event-1=pass',active_eligible=True,verification='test')
+        cut=(start-dt.timedelta(seconds=6)).isoformat()
+        db.execute("INSERT INTO council_boundaries VALUES('hidden',?)",(cut,))
+        for change,expected in [({},1),({'scope':'task'},0),({'active_eligible':False},0),
+                                ({'recorded':cut},0),({'reviews':'event-1=fail'},0)]:
+            with self.subTest(change=change):
+                module.publish_effects(db,'hidden',False,'private',True,rows+[peer|change],api['delegation'].apply_reviews)
+                self.assertEqual(module.inbox(db)['proposals'][0]['effect']['reviewedUses'],expected)
+                self.assertNotIn('review_result',rows[5])
         db.execute("UPDATE settings SET mode='suggest'")
         self.assertEqual(module.inbox(db)['proposals'][0]['effect']['status'],'unavailable')
         module.withdraw(db,'hidden')
         db.execute("UPDATE settings SET mode='private'")
-        module.publish_effects(db,'hidden',False,'private',True,rows)
+        module.publish_effects(db,'hidden',False,'private',True,rows,api['delegation'].apply_reviews)
         self.assertEqual(module.inbox(db)['proposals'][0]['effect']['status'],'unavailable')
         db.execute("INSERT INTO settings VALUES('home','isolated')")
         self.assertEqual(module.inbox(db)['proposals'],[])

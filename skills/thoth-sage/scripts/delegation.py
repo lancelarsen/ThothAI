@@ -29,6 +29,14 @@ ASSIGNMENT = ('delegate','local_pass','handoff')
 COUNTS = ('expected','covered','missed','blocked','delegated','local','unknown')
 
 
+# The Desktop envelope can contain an opaque encrypted field before the name.
+# Match only tool metadata. Never search the input or decode a response item.
+EXEC_HEADER = re.compile(
+    rb'"payload":\{"type":"(?:custom_tool_call|function_call)",'
+    rb'(?:"(?:encrypted_content|id|status|call_id|namespace)":(?:null|"[^"\\]*"),)*'
+    rb'"name":"(?:exec|exec_command)"[,}]')
+
+
 def effective_model(snapshot=False):
     """Read current local Codex execution metadata only, after project opt-in."""
     import uuid
@@ -84,11 +92,12 @@ def effective_model(snapshot=False):
             return 'unknown'
         context = None
         models = set()
-        active = observed = False
+        active = observed = invalid = False
         for line in tail.splitlines():
             # Skip all message bodies, reasoning, tool arguments and outputs.
             if b'"type":"response_item"' in line[:128]:
-                active = bool(re.search(rb'"payload":\{"type":"(?:custom_tool_call|function_call)"[^{}]{0,300}"name":"(?:exec|exec_command)"',line[:512]))
+                start = line.find(b'"payload":',0,128)
+                active = start >= 0 and bool(EXEC_HEADER.match(line,start,8192))
                 observed = False
                 continue
             if not re.search(rb'"type":"(?:turn_context|token_usage_record)"',line[:128]):
@@ -96,25 +105,31 @@ def effective_model(snapshot=False):
             record = json.loads(line)
             item = record['payload']
             if record['type'] == 'turn_context':
+                if not context or item['turn_id'] != context['turn_id']:
+                    models.clear()
+                    invalid = False
                 context = item
-                models.clear()
+                models.add(item['model'])
+                invalid |= Path(item['cwd']) != cwd
                 active = observed = False
-            elif record['type'] == 'token_usage_record' and context and item['turn_id'] == context['turn_id']:
-                if item['thread_id'] != thread or item['session_id'] != session:
-                    return 'unknown'
+            elif record['type'] == 'token_usage_record' and context:
+                if item['turn_id'] != context['turn_id'] or item['thread_id'] != thread or item['session_id'] != session:
+                    invalid = True
+                    continue
                 models.add(item['model'])
                 observed = active
-                total = item.get('thread_token_usage',{}).get('total_tokens')
+                usage = item.get('thread_token_usage')
+                total = usage.get('total_tokens') if isinstance(usage,dict) else None
                 stamp = record['timestamp']
         # Nested shell exec-UUIDs differ from outer call IDs. Require an active,
         # recently issued exec in the same turn with corroborating model usage.
-        if (observed and context['turn_id'] and Path(context['cwd']) == cwd
+        if (observed and not invalid and context['turn_id']
                 and models == {context['model']} and known_identifier(context['model']) and len(context['model'])<=64
                 and 0 <= (datetime.datetime.now(datetime.timezone.utc) - datetime.datetime.fromisoformat(stamp)).total_seconds() < 120):
             if snapshot:
-                if type(total) is int and total>=0:
-                    return dict(turn=digest([thread,session,context['turn_id']]),model=context['model'],total=total)
-                return 'unknown'
+                # A verified model does not imply that a counter is available.
+                return dict(turn=digest([thread,session,context['turn_id']]),model=context['model'],
+                            total=total if type(total) is int and total>=0 else None)
             return context['model']
     except (OSError, ValueError, OverflowError, KeyError, TypeError, RuntimeError, AttributeError):
         pass
@@ -163,6 +178,7 @@ def baseline(db,project,key,current):
     mark=effective_model(snapshot=True)
     if isinstance(mark,dict):
         db.execute('UPDATE windows SET baseline=? WHERE project=? AND assignment=?',(encode(mark),project,key))
+        return mark
 
 
 def interval(raw):
@@ -170,9 +186,18 @@ def interval(raw):
         before=json.loads(raw)
         after=effective_model(snapshot=True)
         if isinstance(after,dict) and all(before[k]==after[k] for k in ('turn','model')):
-            delta=after['total']-before['total']
-            if 0<delta<=10**12:
-                return dict(model=after['model'],tokens=delta,source='local-window')
+            tokens=None
+            if type(before.get('total')) is int and type(after['total']) is int:
+                delta=after['total']-before['total']
+                if 0<delta<=10**12:
+                    tokens=delta
+            return dict(model=after['model'],tokens=tokens,source='local-window')
+
+
+def window_status(sample,field):
+    if not sample:
+        return 'unknown'
+    return 'model-only' if sample.get(field) is None else 'observed'
 
 
 def bind_child(db,project,args):
@@ -185,14 +210,18 @@ def bind_child(db,project,args):
         if row[1] is None:
             db.execute('UPDATE windows SET channel=? WHERE project=? AND assignment=?',(current,*key))
             db.execute('UPDATE assignments SET channel=? WHERE project=? AND id=? AND closed IS NULL',(current,*key))
-            baseline(db,project,args.assignment,current)
-        return dict(bound=True)
+            mark=baseline(db,project,args.assignment,current)
+        else:
+            mark=json.loads(row[2]) if row[2] else None
+        return dict(bound=True,baseline=window_status(mark,'total'))
     check(row[1]==current,'Wrong specialist channel')
     if row[3] is None:
         sample=interval(row[2])
         db.execute('UPDATE windows SET settled=? WHERE project=? AND assignment=?',(encode(sample),*key))
         db.execute('UPDATE assignments SET channel=NULL WHERE project=? AND id=?',(project,args.assignment))
-    return dict(settled=True)
+    else:
+        sample=json.loads(row[3])
+    return dict(settled=True,interval=window_status(sample,'tokens'))
 
 
 def finish_window(db,project,entry,usage):
@@ -204,13 +233,18 @@ def finish_window(db,project,entry,usage):
     origin,current,raw,settled=row
     child=bool(current and current!=origin)
     if bool(entry.get('delegate'))!=child or child and settled is None:
+        if entry['model']=='auto':
+            entry['model']='unknown'
         return []
     # Trusted hook receipts take precedence, including incomplete windows.
     if usage:
         return usage
     sample=json.loads(settled) if child else interval(raw) if current==local_channel() else None
     if sample:
-        entry['metered']=dict(sample,missing=0)
+        entry['metered']=dict(sample,missing=int(sample['tokens'] is None))
+    elif current and entry['model']=='auto':
+        # The model at close cannot stand in for a mixed or ambiguous window.
+        entry['model']='unknown'
     return []
 
 
@@ -443,7 +477,13 @@ def trim_brief(result):
                 result.pop(key,None)
 
 
+CAUSES=('defect','requirement','missed-lesson','handoff','design','other','coordination','integration','external')
+
+
 def options(brief, checkpoint):
+    checkpoint.add_argument('--reviews',default=argparse.SUPPRESS,metavar='ASSIGNMENT=pass|fail')
+    checkpoint.add_argument('--review-gap',action='append',default=argparse.SUPPRESS,metavar='ASSIGNMENT=REASON')
+    checkpoint.add_argument('--cause',dest='first_cause',choices=CAUSES,default=argparse.SUPPRESS)
     brief.add_argument('--lean',action='store_true')
     brief.add_argument('--work', help='Comma-separated scope: '+','.join(WORK))
     brief.add_argument('--cross-project', action='store_true')
@@ -590,6 +630,179 @@ ADVICE={
 }
 
 
+def ledger_parser(sub,library_label,bounded,VERIFY,_STACKS):
+    brief=sub.choices['brief']
+    brief.add_argument('--stack',choices=_STACKS)
+    brief.add_argument('--assignment',type=library_label)
+    brief.add_argument('--goal',type=library_label)
+    brief.add_argument('--direct',action='store_true')
+    cmds=sub.add_parser('ledger',allow_abbrev=False).add_subparsers(dest='operation',required=True)
+    cmds.add_parser('status')
+    cmds.add_parser('reviews',allow_abbrev=False).add_argument('--goal',required=True,type=library_label)
+    for name in ('bind','settle'):
+        cmds.add_parser(name,allow_abbrev=False).add_argument('--assignment',required=True,type=library_label)
+    cmds.add_parser('hook')
+    cmds.add_parser('invocation')
+    p=cmds.add_parser('skills',allow_abbrev=False)
+    p.add_argument('--assignment',required=True,type=library_label)
+    p.add_argument('--skill',action='append',type=bounded)
+    p.add_argument('--no-skills',action='store_true')
+    p=cmds.add_parser('check',allow_abbrev=False)
+    p.add_argument('--assignment',required=True,type=library_label)
+    p.add_argument('--evidence',required=True,type=library_label)
+    p.add_argument('--verification',required=True,choices=VERIFY)
+    p.add_argument('--result',choices=('pass','revise','fail','unknown'),required=True)
+    p.add_argument('--cause',choices=CAUSES)
+
+
+def reconcile(db,project,goal,roster):
+    assignments=db.execute('''SELECT id,closed FROM assignments
+        WHERE project=? AND json_extract(spec,'$.goal')=?''',(project,goal)).fetchall()
+    pending=[i for i,end in assignments if not end]
+    check(not pending,'Finish assignments before closing goal: '+','.join(pending[:12]))
+    expected=(roster or '').split(',')
+    check(roster and all(slug(k) for k in expected) and len(set(expected))==len(expected)
+          and set(expected)=={k for k,_ in assignments},'Supply --roster with exactly the dispatched assignment IDs')
+    actual={x['id'] for x in observations(db,project) if x.get('trigger')=='task'
+            and x.get('scope')!='personal' and x.get('goal')==goal and x.get('generation')==1}
+    check(actual==set(expected),'Assignment evidence missing from goal')
+
+
+def apply_reviews(rows):
+    """Derive the subject's view. Preserve both original event bodies for replay."""
+    subjects={(r.get('goal'),r['id']):r for r in rows if r.get('generation')==1}
+    for peer in rows:
+        if 'reviews' in peer:
+            key,verdict=peer['reviews'].split('=')
+            target=subjects.get((peer['goal'],key))
+            if target:
+                target.update(reviewer=peer['role'],review_result=verdict,
+                              independent=1,review_ref=peer['evidence'])
+    by_goal=collections.defaultdict(list)
+    for (goal,_),row in subjects.items():
+        if goal:
+            by_goal[goal].append(row)
+    for goal,tasks in by_goal.items():
+        for item in required_checks(tasks):
+            target=subjects[(goal,item["assignment"])]
+            if target.get("reviewer"):
+                target["review_linked"]=item["state"]!="missing"
+    return rows
+
+
+def review_claim(db,project,entry):
+    """Accept an explicit verdict on one reported delegated review task."""
+    claim=entry.get('reviews')
+    check('reviews' not in entry or claim,'Supply --reviews ASSIGNMENT=pass|fail')
+    goal=entry.get('goal')
+    if 'review_gap' in entry:
+        check(entry['trigger']=='goal','Report review exceptions only at goal close')
+    if not claim and not goal:
+        return
+    if not claim and entry['trigger']!='task':
+        return
+    if not claim and entry.get('scope')=='personal':
+        return
+    rows=[json.loads(raw) for raw, in db.execute(
+        """SELECT data FROM events WHERE project=? AND json_extract(data,'$.goal')=?
+           AND json_extract(data,'$.generation')=1""",(project,goal))]
+    linked={r['reviews'].split('=')[0]:r for r in rows if r.get('reviews')}
+    if entry['id'] in linked:
+        check(not entry.get('reviewer') and entry.get('evidence')!=linked[entry['id']]['evidence'],
+              'Keep review evidence separate from the reviewed task')
+    reserved={r['evidence'] for r in linked.values()}
+    check(entry.get('review_ref') not in reserved and entry.get('evidence') not in reserved,
+          'Independent review receipt already used')
+    if not claim:
+        return
+    key,_,verdict=claim.partition('=')
+    check(goal and slug(key) and verdict in ('pass','fail') and key!=entry['id']
+          and entry.get('generation')==1 and entry.get('delegate') and entry.get('first_pass') is not None
+          and entry.get('verification') not in (None,'reported') and entry.get('correct')==1
+          and slug(entry['evidence']),'Require a completed, verified delegated review and --reviews ASSIGNMENT=pass|fail')
+    row=db.execute('SELECT spec FROM assignments WHERE project=? AND id=?',(project,key)).fetchone()
+    check(row,'Unknown review target')
+    spec=json.loads(row[0])
+    peer=peer_plan(spec['role'],spec['risk'],spec['task'])
+    check(spec.get('goal')==goal and peer and peer['independent'] and peer['role']==entry['role']
+          and spec['role']!=entry['role'],'Expected independent reviewer in the same goal')
+    check(key not in linked and not any(r['id']==key and r.get('reviewer') for r in rows),
+          'Target already has a review')
+    check(not any(entry['evidence'] in (r.get('review_ref'),r.get('evidence')) for r in rows),
+          'Use a distinct review receipt')
+
+
+def required_checks(tasks):
+    """Count a receipt only once and never treat a local pass as independent."""
+    used=set()
+    claims={r['evidence']:r['reviews'].split('=')[0] for r in tasks if 'reviews' in r}
+    for t in tasks:
+        peer=peer_plan(t['role'],t.get('risk','standard'),t['task'])
+        if not peer or not peer['independent']:
+            continue
+        receipt=t.get('review_ref')
+        status='missing'
+        if (t.get('independent')==1 and t.get('review_result') in ('pass','fail')
+                and t.get('reviewer')==peer['role'] and receipt and receipt!=t.get('evidence')
+                and receipt not in used and claims.get(receipt,t['id'])==t['id'] and any(
+                    other['role']==peer['role'] and other['role']!='chief' and other.get('delegate') and other['id']!=t['id']
+                    and other.get('correct')==1 and other.get('evidence')==receipt
+                    and other.get('verification') not in (None,'reported')
+                    and other.get('first_pass') is not None for other in tasks)):
+            used.add(receipt)
+            status=t['review_result']
+        yield dict(assignment=t['id'],reviewer=peer['name'],state=status)
+
+
+def review_queue(db,project,goal):
+    tasks=[r for r in observations(db,project) if r.get('goal')==goal and r.get('generation')==1]
+    known={r['id'] for r in tasks}
+    for key,raw in db.execute("""SELECT id,spec FROM assignments WHERE project=?
+                                AND json_extract(spec,'$.goal')=? ORDER BY rowid""",(project,goal)):
+        if key not in known:
+            tasks.append(dict(json.loads(raw),id=key,generation=1))
+    return list(required_checks(apply_reviews(tasks)))
+
+
+def check_review_gaps(tasks,values,plan):
+    pending={r['assignment']:r for r in required_checks(tasks) if r['state']=='missing'}
+    for value in values:
+        name,sep,why=value.partition('=')
+        check(sep and name in pending and why in (*REASONS,'missed','unverified'),
+              'Use --review-gap ASSIGNMENT=unavailable|policy|user|missed|unverified once per missing check')
+        del pending[name]
+    if plan and pending:
+        what=', '.join(k+' needs '+r['reviewer'] for k,r in list(pending.items())[:10])
+        raise ValueError('Missing independent evidence: '+what+
+            '. Record --reviews ASSIGNMENT=pass|fail on a distinct reviewer task or report --review-gap ASSIGNMENT=REASON')
+
+
+def review_hints(db,project,args,result):
+    if not args.goal:
+        return
+    queue=review_queue(db,project,args.goal)
+    targets=[r['assignment'] for r in queue if r['reviewer']==TITLES[args.role] and r['state']=='missing']
+    if targets:
+        result['reviewTargets']=targets[:3]
+        while result['reviewTargets'] and len(encode(result).encode())>2450:
+            result['reviewTargets'].pop()
+        if not result['reviewTargets']:
+            del result['reviewTargets']
+
+
+def revision_stats(db,project,tasks):
+    """Inspect reported work without inferring ownership from simultaneous corrections."""
+    missed=[t for t in tasks if t['role']=='chief' and t.get('first_pass')==0]
+    others={t.get('goal') for t in tasks if t['role']!='chief' and t.get('first_pass')==0 and t.get('goal')}
+    causes={}
+    for key,raw in db.execute('SELECT assignment,data FROM attempts WHERE project=? ORDER BY rowid',(project,)):
+        if key not in causes:
+            causes[key]=json.loads(raw).get('cause')
+    return dict(firstMisses=len(missed),recovered=sum(t.get('correct')==1 for t in missed),
+                sameGoalAsPeer=sum(t.get('goal') in others for t in missed),
+                firstCauses=dict(collections.Counter(t.get('first_cause') or causes.get(t['id']) or 'unknown' for t in missed)))
+
+
 def evaluate(plan,tasks,values):
     chiefs=[t for t in tasks if t['role']=='chief']
     specialists=[t for t in tasks if t['role']!='chief']
@@ -611,22 +824,9 @@ def evaluate(plan,tasks,values):
                       missed=int(r in missed),blocked=int(r in blocked),
                       delegated=sum('delegate' in t for t in local),local=sum('local_pass' in t for t in local),
                       unknown=sum(not ('delegate' in t or 'local_pass' in t) for t in local))
-    due=reviewed=0
-    used=set()
-    for t in tasks:
-        peer=peer_plan(t['role'],t.get('risk','standard'),t['task'])
-        if not peer or not peer['independent']:
-            continue
-        due+=1
-        receipt=t.get('review_ref')
-        if (t.get('independent')==1 and t.get('review_result') in ('pass','fail')
-                and t.get('reviewer')==peer['role'] and receipt and receipt!=t.get('evidence')
-                and receipt not in used and any(
-                    other['role']==peer['role'] and other.get('delegate') and other['id']!=t['id']
-                    and other.get('evidence')==receipt and other.get('verification') not in (None,'reported')
-                    and other.get('first_pass') is not None for other in specialists)):
-            reviewed+=1
-            used.add(receipt)
+    reviews=list(required_checks(tasks))
+    due=len(reviews)
+    reviewed=sum(r['state']!='missing' for r in reviews)
     result={key:sum(row[key] for row in roles.values()) for key in COUNTS}
     result.update(goals=1,planned=int(plan is not None),roles=roles,assignments=len(specialists),
                   handoffs=len(specialists),visible=sum(t.get('handoff')=='both' for t in specialists),
@@ -639,11 +839,11 @@ def evaluate(plan,tasks,values):
     # Check the plan and its execution separately from delivery rework.
     eligible=bool(plan and owners and not blocked)
     result.update(routingChecks=int(eligible),routingPassed=int(eligible and not missed
-                  and reviewed==due and result['visible']==len(specialists)
+                  and all(r['state']=='pass' for r in reviews) and result['visible']==len(specialists)
                   and not result['unknown'] and not result['unnecessary']))
     result['advice']=next(key for key,needed in (
         ('missing',missed),('plan',not plan),('blocked',blocked),('unknown',result['unknown']),
-        ('review',reviewed<due),('visibility',result['visible']<len(specialists)),
+        ('review',any(r['state']!='pass' for r in reviews)),('visibility',result['visible']<len(specialists)),
         ('extra',result['unnecessary'] or result['unplanned']),('covered',True)) if needed)
     return result
 
@@ -652,10 +852,8 @@ def assess(db,project,entry,main,mode):
     if entry['role']!='chief' or entry['scope']=='personal':
         return
     if entry['trigger']=='goal':
-        tasks=[json.loads(raw) for raw, in db.execute(
-            "SELECT data FROM events WHERE project=? AND json_extract(data,'$.goal')=? "
-            "AND json_extract(data,'$.trigger')='task' ORDER BY rowid",(project,entry['goal']))]
-        tasks=[t for t in tasks if t['scope']!='personal' and t.get('generation')==1]
+        tasks=[t for t in observations(db,project) if t.get('goal')==entry['goal'] and t.get('generation')==1]
+        check_review_gaps(tasks,entry.get('review_gap',[]),plan_for(db,project,entry['goal']))
     elif entry['trigger']=='task' and not entry.get('goal'):
         tasks=[entry]
     else:
@@ -795,12 +993,14 @@ def withdraw_methods(db,project):
 
 def publish_counts(db,project,main,mode,enabled,rows):
     publish_outcomes(db,project,mode,enabled,rows)
-    council.publish_effects(db,project,main,mode,enabled,rows)
+    council.publish_effects(db,project,main,mode,enabled,rows,apply_reviews)
     if not enabled or mode=='isolated' or (not main and mode!='private'):
         db.execute('DELETE FROM rollups WHERE project=?',(project,))
         return
     tasks=[r for r in rows if r.get('trigger')=='task' and r.get('scope')!='personal'
            and r.get('scope')!='task' and (main or r.get('active_eligible'))]
+    # Project-only reviews must not change the shared view of a different task.
+    apply_reviews(tasks)
     data=ledger_snapshot(tasks)
     data['insights']=collective_counts(tasks)
     current=[t for t in tasks if t.get('generation')==1]

@@ -6,7 +6,7 @@ Use first-person updates under your role label. Send a start and a result or blo
 
 ## When to Act
 
-Use this role for authorized implementation, refactoring, debugging, or development tooling once required decisions are usable. The primary coding assistant can perform it; an additional Builder agent is not mandatory. A possible future application build is not a current assignment.
+Use this role for authorized implementation, refactoring, debugging, or development tooling once required decisions are usable. For substantive builds, Vizier dispatches Builder and Inquisitor as separate agents when permitted and available. Follow Specialist Routing in thoth-goal for trivial edits, disclosed local passes and any outstanding independent checks. A possible future application build is not a current assignment.
 
 ## Context and Work
 

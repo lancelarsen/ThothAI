@@ -79,7 +79,100 @@ class Routing(unittest.TestCase):
         self.start('inquisitor','q')
         self.finish('inquisitor','q',' --local-pass unavailable'+BOTH)
         self.finish('builder','b',' --delegate worker-b'+BOTH+REVIEW)
-        self.counts(self.close('v,b,q',' --gap designer=user'),reviewsDue=1,reviewed=0,local=1)
+        self.close('v,b,q',' --gap designer=user',ok=False)
+        self.counts(self.close('v,b,q',' --gap designer=user --review-gap b=unverified'),reviewsDue=1,reviewed=0,local=1)
+        self.assertEqual(self.call('mastery --role builder')['openReviews'][0]['event'],'b')
+
+    def review_pair(self):
+        self.start(extra=' --work build')
+        self.finish()
+        self.start('builder','b',risk='high')
+        reviewer=self.start('inquisitor','q')
+        self.assertEqual(reviewer['reviewTargets'],['b'])
+
+    def test_verdict_links_after_target_and_replays(self):
+        self.review_pair()
+        self.finish('builder','b',' --delegate worker-b'+BOTH)
+        self.assertEqual(self.call('ledger reviews --goal g')['checks'][0]['state'],'missing')
+        self.finish('inquisitor','q',' --delegate worker-q --reviews b=pass'+BOTH)
+        self.assertTrue(self.finish('inquisitor','q',' --delegate worker-q --reviews b=pass'+BOTH)['replayed'])
+        self.assertTrue(self.finish('builder','b',' --delegate worker-b'+BOTH)['replayed'])
+        self.finish('inquisitor','q',' --delegate worker-q --reviews b=fail'+BOTH,ok=False)
+        self.assertEqual(self.call('mastery --role builder')['openReviews'],[])
+        self.assertEqual(self.call('ledger reviews --goal g')['checks'][0]['state'],'pass')
+        self.close('v,b,q',' --review-gap b=missed',ok=False)
+        self.counts(self.close('v,b,q'),reviewsDue=1,reviewed=1,routingPassed=1)
+
+    def test_review_before_subject_and_one_receipt_per_task(self):
+        self.review_pair()
+        self.finish('inquisitor','q',' --delegate worker-q --reviews b=pass'+BOTH)
+        self.assertEqual(self.call('ledger reviews --goal g')['checks'][0]['state'],'pass')
+        self.finish('builder','b',' --delegate worker-b'+BOTH+REVIEW,ok=False)
+        self.assertNotIn('peer-review',[a['kind'] for a in
+            self.finish('builder','b',' --delegate worker-b'+BOTH)['alerts']])
+        self.start('builder','c',risk='high')
+        self.finish('builder','c',' --delegate worker-c'+BOTH+REVIEW,ok=False)
+        self.finish('builder','c',' --delegate worker-c'+BOTH)
+        self.close('v,b,c,q',ok=False)
+        self.close('v,b,c,q',' --review-gap c=missed --review-gap c=missed',ok=False)
+        self.counts(self.close('v,b,c,q',' --review-gap c=unavailable'),reviewsDue=2,reviewed=1,routingPassed=0)
+
+    def test_failed_verdict_does_not_become_approval(self):
+        self.review_pair()
+        self.finish('builder','b',' --delegate worker-b'+BOTH)
+        self.finish('inquisitor','q',' --delegate worker-q --reviews b=fail'+BOTH)
+        self.assertTrue(self.call('mastery --role builder')['openReviews'])
+        self.assertEqual(self.call('history --event b')[0]['first_pass'],1)
+        self.counts(self.close('v,b,q'),reviewsDue=1,reviewed=1,routingPassed=0)
+
+    def test_reject_review_by_ineligible_task(self):
+        self.review_pair()
+        self.start('builder','elsewhere',goal='different',risk='high')
+        self.start('watchman','w')
+        self.finish('watchman','w',' --delegate w --reviews b=pass'+BOTH,ok=False)
+        self.finish('inquisitor','q',' --delegate reviewer --reviews='+BOTH,ok=False)
+        for claim in ('elsewhere=pass','q=pass','v=pass','b=skip','b=pass=pass'):
+            self.finish('inquisitor','q',' --delegate reviewer --reviews '+claim+BOTH,ok=False)
+        self.finish('inquisitor','q',' --local-pass small --reviews b=pass'+BOTH,ok=False)
+        self.call('checkpoint --trigger task --role inquisitor --task coordination --id q '
+                  '--evidence unknown-q --first-check unknown --reason unavailable '
+                  '--delegate worker-q --reviews b=pass'+BOTH,ok=False)
+        self.assertEqual(self.call('ledger reviews --goal g')['checks'][0]['state'],'missing')
+
+    def test_failed_reviewer_assignment_cannot_supply_legacy_credit(self):
+        self.review_pair()
+        self.call('checkpoint --trigger task --role inquisitor --task coordination --id q '
+                  '--evidence check-q --first-check fail --verification test --delegate worker-q'+BOTH)
+        self.finish('builder','b',' --delegate worker-b'+BOTH+REVIEW)
+        self.assertEqual(self.call('ledger reviews --goal g')['checks'][0]['state'],'missing')
+        self.close('v,b,q',ok=False)
+
+    def test_task_only_peer_does_not_supply_shared_evidence(self):
+        import runpy
+        api=runpy.run_path(str(SCRIPT))
+        self.call('register-main')
+        self.review_pair()
+        self.finish('builder','b',' --delegate worker-b'+BOTH)
+        self.finish('inquisitor','q',' --delegate worker-q --scope task --reviews b=pass'+BOTH)
+        self.assertFalse(self.call('mastery --role builder')['openReviews'])
+        import sqlite3
+        from contextlib import closing
+        with closing(sqlite3.connect(Path(self.env['HOME'])/'.thoth-sage/journal.sqlite')) as db:
+            local=db.execute('SELECT project FROM authority').fetchone()[0]
+            raw=api['observations'](db,local,False)
+            self.assertFalse(any(r.get('review_ref') for r in raw))
+            summary=json.loads(db.execute('SELECT data FROM rollups WHERE project=?',(local,)).fetchone()[0])
+            self.assertEqual(summary['roles']['developer']['openReviews'],1)
+
+    def test_first_cause_and_routing_are_independent(self):
+        self.start(extra=' --work test')
+        self.delegate('inquisitor','q')
+        self.call('ledger check --assignment v --result revise --verification test --cause integration --evidence first')
+        self.call('ledger check --assignment v --result pass --verification test --evidence final')
+        self.call('checkpoint --trigger task --id v --role vizier --task coordination --evidence final')
+        self.counts(self.close('v,q'),routingPassed=1)
+        summary=self.call('ledger status')['vizierRevisions']
+        self.assertEqual(summary,dict(firstMisses=1,recovered=1,sameGoalAsPeer=0,firstCauses={'integration':1}))
 
     def test_vizier_only_implementation(self):
         self.start(task='implementation')

@@ -47,6 +47,12 @@ When Sage is enabled and authorized, use Specialist Mastery in the selected `tho
 
 ## Automatic Sage Checkpoints
 
+When the selected helper supports `ledger reviews`, plan independent checks at dispatch. Match risk to each assignment. Give the expected peer the target ID and a separate assignment. Ask for a verdict on the target and a separate first result on the review itself. With local metering enabled, include both `ledger bind --assignment ID` and `ledger settle --assignment ID` in the specialist's instructions. The specialist runs them in its own session. Use `--model auto` when the model is unknown.
+
+Record `--reviews TARGET=pass` or `--reviews TARGET=fail` on the reviewer's task checkpoint. Sage joins the evidence in either order. Check `ledger reviews --goal ID` before closing. Get outstanding checks or account for each missing receipt with `--review-gap ID=REASON` per the Sage Guide. A gap gives no credit. Resolve failed findings before release.
+
+Check each owner's actual deliverable. A failed setup command or a specialist's revision alone does not fail Vizier's first check. Record a Vizier revision when a separate scope, handoff or integration criterion failed. Include the observed `--cause` on the first missed check. Keep the original result on retest.
+
 Apply this procedure to ordinary project tasks, including direct role requests. Vizier coordinates one writer for the team. A delegated specialist returns evidence to that writer. Skip help, casual chat and the act of recording a checkpoint. Never create another checkpoint just because Sage ran.
 
 1. Confirm Sage is selected for this project and local measurements are permitted. Respect explicit opt-outs, disabled roles, older installations without Sage and read-only work. Use the verified installed `thoth-sage/GUIDE.md` and its trusted helper from the exact project root. In Thoth itself, use the verified source designated by the owner. Check `status` once, then reuse it unless settings change. With automation off, skip automatic work. An unavailable or untrusted helper leaves a coverage gap. Never install, enable, register or change sharing settings to satisfy this step.

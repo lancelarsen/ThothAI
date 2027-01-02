@@ -312,7 +312,7 @@ class Wisdom(unittest.TestCase):
         tid=str(uuid.UUID(int=(int(now.timestamp()*1000)<<80)|(7<<76)|(2<<62)|uuid.uuid4().int%(1<<60)))
         return dict(CODEX_THREAD_ID=tid,CODEX_SESSION_ID=str(uuid.uuid4()),CODEX_TOOL_CALL_ID='exec-'+str(uuid.uuid4()))
 
-    def stamp(self,env,n,turn='abc'):
+    def stamp(self,env,n,turn='abc',model='observed'):
         self.env.update(env)
         time=datetime.datetime.now(datetime.timezone.utc)
         day=self.home/'.codex/sessions'/time.strftime('%Y/%m/%d')
@@ -321,10 +321,11 @@ class Wisdom(unittest.TestCase):
         def record(kind,**payload):
             return json.dumps(dict(type=kind,timestamp=time.isoformat(),payload=payload),separators=(',',':'))+'\n'
         data=record('session_meta',id=thread,session_id=session,cwd=str(self.checkout))
-        data+=record('turn_context',turn_id=turn,cwd=str(self.checkout),model='observed')
-        data+=record('response_item',type='custom_tool_call',name='exec')
+        data+=record('turn_context',turn_id=turn,cwd=str(self.checkout),model=model)
+        data+=record('response_item',type='custom_tool_call',encrypted_content='X'*524,
+                     id='opaque',status='completed',call_id='call',name='exec',input='private')
         data+=record('token_usage_record',session_id=session,thread_id=thread,turn_id=turn,
-                     model='observed',thread_token_usage=dict(total_tokens=n))
+                     model=model,thread_token_usage=dict(total_tokens=n))
         (day/('rollout-test-'+thread+'.jsonl')).write_text(data,encoding='utf-8')
 
     def test_bound_meter(self):
@@ -341,9 +342,12 @@ class Wisdom(unittest.TestCase):
         self.begin('child')
         self.call('ledger bind --assignment child',ok=False)
         self.stamp(child,120)
-        self.call('ledger bind --assignment child')
+        self.assertEqual(self.call('ledger bind --assignment child'),dict(bound=True,baseline='observed'))
         self.stamp(child,160)
-        self.call('ledger settle --assignment child')
+        self.assertEqual(self.call('ledger bind --assignment child')['baseline'],'observed')
+        self.assertEqual(self.call('ledger settle --assignment child'),dict(settled=True,interval='observed'))
+        self.stamp(child,190)
+        self.assertEqual(self.call('ledger settle --assignment child')['interval'],'observed')
         self.stamp(parent,1900)
         args='--delegate worker --handoff both'
         self.finish('child',args)
@@ -360,6 +364,51 @@ class Wisdom(unittest.TestCase):
         self.stamp(parent,2100)
         self.finish('override','--tokens 92')
         self.assertEqual(self.call('wisdom')['roles']['developer']['automatic'],1)
+
+    def test_partial_and_invalid_windows(self):
+        parent,child=self.channel(),self.channel()
+        self.call('model-source on')
+        self.call('wisdom --meter on')
+        for key,start,end in [('nochange',100,100),('missing',None,130),('invalid',100,True)]:
+            self.stamp(parent,800)
+            self.begin(key)
+            self.stamp(child,start)
+            mark=self.call('ledger bind --assignment '+key)
+            self.assertEqual(mark['baseline'],'model-only' if start is None else 'observed')
+            self.stamp(child,end)
+            self.assertEqual(self.call('ledger settle --assignment '+key)['interval'],'model-only')
+            self.stamp(parent,900,model='parent')
+            self.finish(key,'--delegate worker --handoff both')
+            row=self.call('history')[-1]
+            self.assertEqual((row['model'],row['metered']['missing']),('observed',1))
+            self.assertIsNone(row.get('tokens'))
+            self.assertNotIn('private',json.dumps(row['metered']))
+        for key,fields in [('mixed',dict(model='other')),('turn',dict(turn='new'))]:
+            self.stamp(parent,100)
+            self.begin(key,'--direct')
+            self.stamp(parent,120,**fields)
+            self.finish(key)
+            self.assertTrue(self.finish(key)['replayed'])
+            row=self.call('history')[-1]
+            self.assertEqual(row['model'],'unknown')
+            self.assertIsNone(row.get('tokens'))
+        self.assertEqual(self.call('wisdom')['roles']['developer']['metered'],0)
+
+    def test_mismatched_delegate_never_uses_parent(self):
+        parent,child=self.channel(),self.channel()
+        self.call('model-source on')
+        self.call('wisdom --meter on')
+        self.stamp(parent,100,model='parent')
+        self.begin('mismatch')
+        self.stamp(child,80)
+        self.call('ledger bind --assignment mismatch')
+        self.stamp(child,125,turn='different')
+        self.assertEqual(self.call('ledger settle --assignment mismatch')['interval'],'unknown')
+        self.stamp(parent,180,model='parent')
+        self.finish('mismatch')
+        row=self.call('history')[-1]
+        self.assertEqual(row['model'],'unknown')
+        self.assertIsNone(row.get('tokens'))
 
     def test_overlap_and_withdrawal(self):
         channel=self.channel()

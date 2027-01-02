@@ -76,9 +76,25 @@ class Sage(unittest.TestCase):
         with patch.dict(os.environ,env):
             path.write_text(base)
             self.assertEqual(read(),'example-1')
+            # Current Desktop puts a long opaque field before the tool name.
+            # No tool input, output or message body can establish an active exec.
+            for kind,name in [('custom_tool_call','exec'),('function_call','exec_command')]:
+                current=record('response_item',type=kind,encrypted_content='X'*524,id='opaque',
+                               status='completed',call_id='call',name=name,input='private')
+                path.write_text(base.replace(call,current))
+                self.assertEqual(read(),'example-1')
+                mark=read(snapshot=True)
+                self.assertEqual((mark['model'],mark['total']),('example-1',None))
+                for invalid in (record('response_item',type=kind,name='other',input=dict(name=name)),
+                                record('response_item',type=kind,input=dict(name=name)),
+                                record('response_item',type='message',content=current)):
+                    path.write_text(base.replace(call,invalid))
+                    self.assertEqual(read(),'unknown')
             for bad in [meta+ctx+call, base+ctx, base+usage.replace('example-1','other'),
                         base.replace(session,'unrelated'),base.replace(thread,'unrelated'),
                         base.replace('example-1','bad/model'),base.replace('example-1','Unavailable'),base.replace(call,''),
+                        base+usage.replace('abc','wrong-turn'),
+                        base+usage.replace('example-1','other')+ctx+call+usage,
                         base.replace(now.isoformat(),(now-datetime.timedelta(hours=1)).isoformat()),
                         base + record('response_item',type='custom_tool_call_output'),base[:-2]]:
                 path.write_text(bad)

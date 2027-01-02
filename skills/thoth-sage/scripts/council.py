@@ -571,12 +571,13 @@ def local_effects(db,project,rows):
     return results
 
 
-def publish_effects(db,project,main,mode,enabled,rows):
+def publish_effects(db,project,main,mode,enabled,rows,link_reviews):
     db.execute('DELETE FROM council_effects WHERE project=?',(project,))
     if not enabled or mode=='isolated' or (not main and mode!='private') or not receiving(db):
         return
-    eligible=[r for r in candidate_rows(db,project,rows) if main or r.get('active_eligible') is True]
-    for key,effect in local_effects(db,project,eligible).items():
+    # Link only receipts within Council's consent window. Leave other rollups' inputs untouched.
+    eligible=[dict(r) for r in candidate_rows(db,project,rows) if main or r.get('active_eligible') is True]
+    for key,effect in local_effects(db,project,link_reviews(eligible)).items():
         db.execute('INSERT INTO council_effects VALUES(?,?,?)',(project,key,encode(effect)))
 
 
