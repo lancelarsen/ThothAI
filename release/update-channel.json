@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "version": "2026.1230.2",
-  "summary": "Let Main opt in to numeric feedback from newly installed projects while preserving project opt-outs and separate privacy settings.",
-  "installerCommit": "15b7e8efa038022adb7ad4c05ee8f6312495f7fe",
-  "helperSourceCommit": "afe0a768d69032db79f3865e4404d13d4216b5c4"
+  "version": "2027.101.1",
+  "summary": "Measure attributable model and token usage, link independent reviews to assignments and distinguish delivery revisions from coordination checks.",
+  "installerCommit": "74a3c149e413d820926e369086cb2071ec6c3f9c",
+  "helperSourceCommit": "e604632049b4ed8d3e3f9b286a018644f7b2aecf"
 }
